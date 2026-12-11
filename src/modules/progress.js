@@ -84,8 +84,8 @@ async function prepareProgressPhoto(file){
 export function buildProgressSnapshot({workouts=[],nutrition=[],kegel=[],schedule=[],progress=[]},window=dateWindow()){
  const sessions=workouts.filter(x=>x.kind==="session"&&inRange(x.completedAt,window.start,window.end));
  const workoutSessions=sessions.filter(x=>!["aerobics","yoga"].includes(x.trainingStyle));
- const workoutSets=workoutSessions.reduce((n,x)=>{const stored=Number(x.totalSets),savedSetCount=(x.entries||[]).reduce((m,e)=>m+(Array.isArray(e.sets)?e.sets.length:0),0),hasStored=x.totalSets!=null&&x.totalSets!==""&&Number.isFinite(stored)&&stored>=0;const count=hasStored&&(stored>0||savedSetCount===0)?stored:savedSetCount;return n+count;},0);
- const workoutReps=workoutSessions.reduce((n,x)=>n+(x.entries||[]).reduce((m,e)=>m+(Array.isArray(e.sets)?e.sets.reduce((k,set)=>{const reps=Number(set.reps);return k+(Number.isFinite(reps)&&reps>0?reps:0);},0):0),0),0);
+ const workoutSets=workoutSessions.reduce((n,x)=>{const entries=Array.isArray(x.entries)?x.entries:[],stored=Number(x.totalSets),savedSetCount=entries.reduce((m,e)=>m+(Array.isArray(e?.sets)?e.sets.length:0),0),hasStored=x.totalSets!=null&&x.totalSets!==""&&Number.isFinite(stored)&&stored>=0;const count=hasStored&&(stored>0||savedSetCount===0)?stored:savedSetCount;return n+count;},0);
+ const workoutReps=workoutSessions.reduce((n,x)=>n+(Array.isArray(x.entries)?x.entries:[]).reduce((m,e)=>m+(Array.isArray(e?.sets)?e.sets.reduce((k,set)=>{const reps=Number(set?.reps);return k+(Number.isFinite(reps)&&reps>0?reps:0);},0):0),0),0);
  const workoutMinutes=workoutSessions.reduce((n,x)=>{const minutes=Number(x.durationMinutes);return n+(Number.isFinite(minutes)&&minutes>0?minutes:0);},0);
  const safeTotal=(items,key)=>items.reduce((total,item)=>{const value=Number(item[key]);return total+(Number.isFinite(value)&&value>0?value:0);},0);
  const aerobicsSessions=sessions.filter(x=>x.trainingStyle==="aerobics"),yogaSessions=sessions.filter(x=>x.trainingStyle==="yoga");
@@ -99,12 +99,12 @@ export function buildProgressSnapshot({workouts=[],nutrition=[],kegel=[],schedul
  const kegelSessions=kegel.filter(x=>x.kind==="session"&&inRange(x.completedAt,window.start,window.end));
  const kegelStrength=kegelSessions.filter(x=>x.mode==="strength"),kegelRelax=kegelSessions.filter(x=>x.mode==="relax");
  const completedSchedule=[];
- for(const item of schedule.filter(x=>x.kind==="activity"))for(const day of item.completedDates||[])if(inRange(day,window.start,window.end))completedSchedule.push({date:day,category:item.category,title:item.title});
+ for(const item of schedule.filter(x=>x.kind==="activity"))for(const day of new Set(Array.isArray(item.completedDates)?item.completedDates.filter(value=>typeof value==="string"):[]))if(inRange(day,window.start,window.end))completedSchedule.push({date:day,category:item.category,title:item.title});
  const physicalActivities=[];
- for(const item of schedule.filter(x=>x.kind==="activity"&&x.countsAsPhysicalActivity===true))for(const day of item.completedDates||[])if(inRange(day,window.start,window.end))physicalActivities.push({date:day,category:item.category,title:item.title,minutes:Number.isFinite(Number(item.duration))&&Number(item.duration)>0?Number(item.duration):0});
+ for(const item of schedule.filter(x=>x.kind==="activity"&&x.countsAsPhysicalActivity===true))for(const day of new Set(Array.isArray(item.completedDates)?item.completedDates.filter(value=>typeof value==="string"):[]))if(inRange(day,window.start,window.end))physicalActivities.push({date:day,category:item.category,title:item.title,minutes:Number.isFinite(Number(item.duration))&&Number(item.duration)>0?Number(item.duration):0});
  const physicalMinutes=physicalActivities.reduce((total,item)=>total+item.minutes,0);
  const assessments=progress.filter(x=>x.kind==="fitness-assessment"&&inRange(x.recordedAt,window.start,window.end)).sort((a,b)=>new Date(b.recordedAt)-new Date(a.recordedAt));
- const latestAssessment=progress.filter(x=>x.kind==="fitness-assessment").sort((a,b)=>new Date(b.recordedAt)-new Date(a.recordedAt))[0]||null;
+ const latestAssessment=progress.filter(x=>x.kind==="fitness-assessment"&&Number.isFinite(new Date(x.recordedAt).getTime())).sort((a,b)=>new Date(b.recordedAt)-new Date(a.recordedAt))[0]||null;
  const customMeasurements=progress.filter(x=>x.kind==="custom-measurement"&&x.value!=null&&x.value!==""&&Number.isFinite(Number(x.value))&&inRange(x.recordedAt,window.start,window.end)).sort((a,b)=>new Date(b.recordedAt)-new Date(a.recordedAt));
  const customMeasurementGroups=Object.values(customMeasurements.reduce((groups,item)=>{
   const label=String(item.label||"").trim(),unit=String(item.unit||"").trim(),key=label.toLocaleLowerCase()+"|"+unit.toLocaleLowerCase();
