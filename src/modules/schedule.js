@@ -112,7 +112,7 @@ export const findConflicts = items => {
   }).map(item=>{
     const [hours,minutes]=item.time.split(":").map(Number);
     const duration=Number(item.duration),dayOffset=Number(item.dayOffset??0);
-    const start=hours*60+minutes+dayOffset*1440;
+    const start=hours*60+minutes+Number(item.dayOffset||0)*1440;
     return {...item,start,end:start+duration};
   }).sort((a,b)=>a.start-b.start);
   const conflicts=[];
