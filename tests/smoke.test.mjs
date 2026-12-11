@@ -1322,7 +1322,7 @@ test("Database restore validates records, supports merge and replace, and preser
 test("Backup record validation rejects missing stores, duplicate IDs and unsafe record shapes", async () => {
  const { validateRestoreRecords, STORE_NAMES } = await import("../src/core/database.js");
  const complete=()=>Object.fromEntries(STORE_NAMES.map(name=>[name,[]]));
- const missing=complete();delete missing.photos;
+ const missing=complete();delete missing.workouts;
  assert.throws(()=>validateRestoreRecords(missing),/incomplete or contain unsupported/);
  const duplicate=complete();duplicate.workouts=[{id:"same"},{id:"same"}];
  assert.throws(()=>validateRestoreRecords(duplicate),/Backup records are invalid/);
