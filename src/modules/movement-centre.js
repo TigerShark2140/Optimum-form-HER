@@ -144,7 +144,8 @@ export async function renderMovementCentre(root,kind){
   visibilityHandler=()=>{
    if(document.hidden){
     if(running)void pauseTimer();
-    else if(!pauseStarted){pauseStarted=Date.now();void persistMovement();}
+    else if(!pauseStarted)pauseStarted=Date.now();
+    void persistMovement();
    }else if(pauseStarted){
     pausedTotal+=Date.now()-pauseStarted;pauseStarted=0;void persistMovement();updateTimerUi();
    }
