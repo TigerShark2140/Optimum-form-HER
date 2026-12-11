@@ -1140,6 +1140,32 @@ test("My Progress supports daily, weekly and monthly trend groupings across all 
 });
 
 
+test("My Progress safely handles malformed imported exercise arrays and duplicate schedule dates", () => {
+ const window={start:new Date("2026-05-01T00:00:00"),end:new Date("2026-05-31T23:59:59")};
+ const result=buildProgressSnapshot({
+  workouts:[
+   {id:"bad-entries",kind:"session",trainingStyle:"gym",completedAt:"2026-05-10T12:00:00Z",entries:{sets:[{reps:99}]}},
+   {id:"bad-entry",kind:"session",trainingStyle:"gym",completedAt:"2026-05-11T12:00:00Z",entries:[null,{sets:"not-an-array"},{sets:[null,{reps:3}]}]}
+  ],
+  schedule:[
+   {id:"bad-dates",kind:"activity",completedDates:{date:"2026-05-12"}},
+   {id:"string-dates",kind:"activity",completedDates:"2026-05-12"},
+   {id:"duplicate-dates",kind:"activity",category:"workout",countsAsPhysicalActivity:true,duration:20,completedDates:["2026-05-13","2026-05-13","not-a-date"]}
+  ],
+  progress:[
+   {id:"bad-assessment-date",kind:"fitness-assessment",recordedAt:"not-a-date"},
+   {id:"valid-assessment-date",kind:"fitness-assessment",recordedAt:"2026-05-14T12:00:00Z"}
+  ]
+ },window);
+ assert.equal(result.workout.sessions,2);
+ assert.equal(result.workout.sets,1);
+ assert.equal(result.workout.reps,3);
+ assert.equal(result.activity.completed,1,"Duplicate or malformed completion-date collections must not inflate activity history");
+ assert.equal(result.activity.physical.completed,1);
+ assert.equal(result.activity.physical.minutes,20);
+ assert.equal(result.fitness.latest.id,"valid-assessment-date","Invalid assessment timestamps must not become the latest assessment");
+});
+
 test("My Progress keeps Yoga and Aerobics out of workout trends and ignores invalid workout totals", () => {
  const window={start:new Date("2026-05-01T00:00:00"),end:new Date("2026-05-31T23:59:59")};
  const result=buildProgressSnapshot({workouts:[
