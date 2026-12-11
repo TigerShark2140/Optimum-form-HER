@@ -32,3 +32,12 @@ test("movement sessions exclude time spent while the app is backgrounded, even w
  const movement = await readFile(new URL("../src/modules/movement-centre.js", import.meta.url), "utf8");
  assert.match(movement, /if\(document\.hidden\)\{[\s\S]*if\(running\)void pauseTimer\(\);[\s\S]*else if\(!pauseStarted\)pauseStarted=Date\.now\(\);[\s\S]*\}else if\(pauseStarted\)\{[\s\S]*pausedTotal\+=Date\.now\(\)-pauseStarted;pauseStarted=0;/);
 });
+
+test("Progress camera stops and countdown is cancelled when leaving, hiding or unloading the screen", async () => {
+ const source = await readFile(new URL("../src/modules/progress.js", import.meta.url), "utf8");
+ assert.match(source, /const stopAndHideCamera=\(\)=>\{stopProgressCamera\(\);if\(cameraPanel\)cameraPanel\.hidden=true;\}/);
+ assert.match(source, /document\.addEventListener\("visibilitychange",onCameraVisibilityChange\)/);
+ assert.match(source, /window\.addEventListener\("optimum-form-screen-change",onCameraScreenChange\)/);
+ assert.match(source, /window\.addEventListener\("pagehide",onCameraPageHide\)/);
+ assert.match(source, /const stopProgressCamera=\(\)=>\{stopCameraCountdown\(\);[\s\S]*track\.stop\(\)/);
+});
