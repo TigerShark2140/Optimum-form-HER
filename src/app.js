@@ -348,7 +348,7 @@ function runSectionRenderer(renderer,root,label,page) {
 
 function showScreen(name, options={}) {
   if(currentScreen==="progress"&&name!=="progress")lockProgressPhotoLibrary(main);
-  
+  if(currentScreen&&currentScreen!==name)window.dispatchEvent(new CustomEvent("optimum-form-screen-change",{detail:{screen:name,previous:currentScreen}}));
   if(!options.fromBack&&currentScreen&&currentScreen!==name)screenHistory.push(currentScreen);
   currentScreen=name;
   main.dataset.currentScreen=name;

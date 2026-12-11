@@ -56,7 +56,7 @@ const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now()+"-"+Math.random().to
 export async function renderMovementCentre(root,kind){
  if(!root||!LIBRARIES[kind])return;
  const data=LIBRARIES[kind];
- let filter="All",query="",routine=null,index=0,started=0,timer=null,running=false,lastTick=0;
+ let filter="All",query="",routine=null,index=0,started=0,timer=null,running=false,lastTick=0,pausedTotal=0,pauseStarted=0,screenChangeHandler=null;
  let remainingByIndex=[],completedMoves=new Set(),skippedMoves=new Set(),visibilityHandler=null;
  const history=async()=>(await getAllRecords("workouts")).filter(x=>x.kind==="session"&&x.trainingStyle===kind).sort((a,b)=>String(b.completedAt).localeCompare(String(a.completedAt)));
  const stopTimer=async()=>{
@@ -74,12 +74,13 @@ export async function renderMovementCentre(root,kind){
   if(status)status.textContent=seconds===0?"Timer complete. Mark this movement complete or restart the timer.":running?"Timer running. Keep your pace comfortable.":"Timer paused. You can restart or complete this movement when ready.";
  };
  const pauseTimer=async()=>{
-  if(running){const elapsed=Math.floor((Date.now()-lastTick)/1000);remainingByIndex[index]=Math.max(0,(remainingByIndex[index]??0)-elapsed);}
+  if(running){const elapsed=Math.floor((Date.now()-lastTick)/1000);remainingByIndex[index]=Math.max(0,(remainingByIndex[index]??0)-elapsed);pauseStarted=Date.now();}
   await stopTimer();updateTimerUi();
  };
  const startTimer=async()=>{
   const move=currentMove();if(!move)return;
   if((remainingByIndex[index]??move[2]*60)<=0)remainingByIndex[index]=move[2]*60;
+  if(pauseStarted){pausedTotal+=Date.now()-pauseStarted;pauseStarted=0;}
   running=true;lastTick=Date.now();void keepScreenAwake();void playTrainingCue("Movement timer started",{area:kind});
   timer=setInterval(()=>{
    if(!running)return;
@@ -95,7 +96,8 @@ export async function renderMovementCentre(root,kind){
  };
  const removeSessionListeners=()=>{
   if(visibilityHandler)document.removeEventListener("visibilitychange",visibilityHandler);
-  visibilityHandler=null;
+  if(screenChangeHandler)window.removeEventListener("optimum-form-screen-change",screenChangeHandler);
+  visibilityHandler=null;screenChangeHandler=null;
  };
  const render=async()=>{
   const sessions=await history(),moves=data.moves.filter(m=>(filter==="All"||m[1]===filter)&&(!query||m[0].toLowerCase().includes(query)));
@@ -105,16 +107,18 @@ export async function renderMovementCentre(root,kind){
   root.querySelectorAll("[data-routine]").forEach(b=>b.addEventListener("click",()=>begin(Number(b.dataset.routine))));
  };
  const begin=i=>{
-  routine=data.routines[i];index=0;started=Date.now();remainingByIndex=routine[3].map(name=>(data.moves.find(m=>m[0]===name)?.[2]||1)*60);completedMoves=new Set();skippedMoves=new Set();
+  routine=data.routines[i];index=0;started=Date.now();pausedTotal=0;pauseStarted=0;remainingByIndex=routine[3].map(name=>(data.moves.find(m=>m[0]===name)?.[2]||1)*60);completedMoves=new Set();skippedMoves=new Set();
   visibilityHandler=()=>{if(document.hidden&&running)void pauseTimer();};
+  screenChangeHandler=event=>{if(routine&&event.detail?.screen!==kind)void cancel();};
   document.addEventListener("visibilitychange",visibilityHandler);
+  window.addEventListener("optimum-form-screen-change",screenChangeHandler);
   showStep();
  };
  const showStep=()=>{
   const names=routine[3],move=currentMove(),seconds=remainingByIndex[index]??move[2]*60;
   root.innerHTML='<section class="movement-session movement-panel"><p class="eyebrow">GUIDED '+data.title.toUpperCase()+' · '+(index+1)+' OF '+names.length+'</p><h3>'+esc(routine[0])+'</h3><div class="movement-session-progress"><span style="width:'+Math.round((index+1)/names.length*100)+'%"></span></div><h2>'+esc(move[0])+'</h2><div class="movement-clock" id="movement-clock" aria-live="off">'+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,"0")+'</div><p class="muted small-copy">'+move[2]+' minute guide · Timer is optional; move at a comfortable pace.</p><p>'+esc(move[3])+'</p><p class="muted"><strong>Adaptation:</strong> '+esc(move[4])+'</p><p class="muted small-copy">Breathe normally. Stop if you feel pain, dizziness or unusual discomfort.</p><p class="movement-timer-status muted small-copy" id="movement-timer-status">Timer paused. You can start it when ready.</p><button class="button secondary" id="movement-timer-toggle">'+(seconds===move[2]*60?"Start timer":seconds===0?"Restart timer":"Resume timer")+'</button><div class="movement-session-actions"><button class="button secondary" id="movement-prev" '+(index===0?'disabled':'')+'>Previous</button><button class="button primary" id="movement-next">'+(index===names.length-1?'Complete programme':'Complete movement')+'</button></div><button class="text-button" id="movement-skip">Skip this movement</button><button class="text-button" id="movement-cancel">End session without saving</button></section>';
   root.querySelector("#movement-timer-toggle").addEventListener("click",()=>{if(running)void pauseTimer();else void startTimer();});
-  root.querySelector("#movement-prev").addEventListener("click",async()=>{if(index>0){await stopTimer();index--;showStep();}});
+  root.querySelector("#movement-prev").addEventListener("click",async()=>{if(index>0){await pauseTimer();index--;showStep();}});
   root.querySelector("#movement-next").addEventListener("click",()=>void completeCurrent());
   root.querySelector("#movement-skip").addEventListener("click",()=>void skipCurrent());
   root.querySelector("#movement-cancel").addEventListener("click",()=>void cancel());
@@ -136,7 +140,8 @@ export async function renderMovementCentre(root,kind){
   if(!routine)return;
   await stopTimer();removeSessionListeners();
   if(!completedMoves.size){routine=null;await render();const note=document.createElement("p");note.className="inline-notice";note.textContent="No completed movements were saved. You can start another programme whenever you are ready.";root.querySelector(".movement-centre")?.prepend(note);return;}
-  const minutes=Math.max(1,Math.round((Date.now()-started)/60000));
+  const pausedNow=pauseStarted?Date.now()-pauseStarted:0;
+  const minutes=Math.max(1,Math.round((Date.now()-started-pausedTotal-pausedNow)/60000));
   const record={id:"movement-"+uid(),kind:"session",trainingStyle:kind,title:routine[0],completedAt:new Date().toISOString(),durationMinutes:minutes,totalSets:0,entries:routine[3].map(name=>({exerciseId:name,exerciseName:name,sets:[],status:completedMoves.has(name)?"completed":skippedMoves.has(name)?"skipped":"not-completed"})),completedExercises:[...completedMoves],skippedExercises:[...skippedMoves],notes:"Completed guided "+kind+" programme."};
   await putRecord("workouts",record);routine=null;await render();
   const notice=document.createElement("p");notice.className="inline-notice";notice.textContent="Programme completed and saved to your local training history and My Progress.";root.querySelector(".movement-centre")?.prepend(notice);

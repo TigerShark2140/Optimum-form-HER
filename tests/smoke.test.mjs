@@ -968,6 +968,7 @@ test("Aerobics and Yoga guided sessions include timed coaching and screen-wake s
  assert.ok(centre.includes("keepScreenAwake")&&centre.includes("allowScreenToSleep"));
  assert.ok(centre.includes("playTrainingCue")&&centre.includes("setInterval"));
  assert.ok(centre.includes("movement-clock")&&centre.includes("movement-timer-toggle"));
+ assert.ok(centre.includes("optimum-form-screen-change")&&centre.includes("pausedTotal"),"Leaving a movement session should stop its timer and exclude paused time.");
  assert.ok(centre.includes('trainingStyle:kind'));
  assert.ok(aerobics.includes('renderMovementCentre(root,"aerobics")'));
  assert.ok(yoga.includes('renderMovementCentre(root,"yoga")'));
@@ -1205,7 +1206,7 @@ test("Backup restore verifies and decrypts the selected file before offering des
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/modules/screen-wake.js","src/modules/weekly-planner.js","src/modules/coach-plan-import.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-her-shell-v6"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-her-shell-v7"),"The cache version should change when the app shell expands");
  assert.ok(sw.includes("./styles/app.css?v=106"),"The stylesheet cache version should change with the storage meter styles");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
@@ -2393,7 +2394,7 @@ test("universal layout editor supports every main page and saves per-page arrang
   assert.match(app, /applyPageLayout/);
   assert.ok(app.includes("main.dataset.currentScreen=name"));
   assert.ok(worker.includes('"./src/modules/layout.js"'));
-  assert.match(worker, /optimum-form-her-shell-v6/);
+  assert.match(worker, /optimum-form-her-shell-v7/);
 });
 
 
@@ -2487,7 +2488,7 @@ test("AI Personal Coach provides a private one-way Coach Plan import", async () 
   assert.ok(importer.includes('format !== COACH_PLAN_FORMAT'));
   assert.ok(importer.includes("not in this version of the Optimum Form HER exercise library"));
   assert.ok(importer.includes("addRecords(entries)"));
-  assert.ok(worker.includes("optimum-form-her-shell-v6"));
+  assert.ok(worker.includes("optimum-form-her-shell-v7"));
   assert.ok(worker.includes('"./src/modules/coach-plan-import.js"'));
 });
 
