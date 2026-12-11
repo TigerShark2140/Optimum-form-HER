@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { normalizeKegelHistory } from "../src/modules/kegel.js";
+import { normalizeKegelHistory } from "../src/modules/kegel-history.js";
 
 test("Kegel session duration accumulates active seconds and excludes paused time", async () => {
  const source = await readFile(new URL("../src/modules/kegel.js", import.meta.url), "utf8");
