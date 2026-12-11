@@ -117,7 +117,7 @@
 .schedule-event{padding:11px;margin-top:8px;border-radius:11px;background:#0b1421;border:1px solid var(--line)}
 .schedule-event-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px}
 .schedule-category{display:inline-flex;padding:4px 8px;border-radius:20px;font-size:.7rem;background:#24364d;color:#dceaff}
-.category-workout{background:#49331e;color:#ffe0b7}.category-recovery{background:#1f4435;color:#c6f4d9}.category-kegel{background:#3b2c50;color:#ead8ff}.category-edging{background:#173f43;color:#c4f3f0}.category-nutrition{background:#4b4320;color:#fff0a8}.category-personal{background:#303744;color:#e1e6ef}
+.category-workout{background:#49331e;color:#ffe0b7}.category-recovery{background:#1f4435;color:#c6f4d9}.category-kegel{background:#3b2c50;color:#ead8ff}category-nutrition{background:#4b4320;color:#fff0a8}.category-personal{background:#303744;color:#e1e6ef}
 .schedule-event>strong{display:block;font-size:.94rem}
 .schedule-event p{margin:5px 0 0;overflow-wrap:anywhere}
 .schedule-delete{font-size:.76rem}
@@ -258,46 +258,6 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
 .kegel-week-trend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .kegel-week-trend article strong{font-size:.82rem}
 @media(min-width:650px){.kegel-week-trend{grid-template-columns:repeat(4,minmax(0,1fr))}}
-
-/* Edging Training Centre — discreet session timer */
-.edging-centre{display:grid;gap:15px}
-.edging-session{display:grid;gap:13px;padding:22px 15px;border:1px solid var(--border);border-radius:17px;background:var(--panel);text-align:center}
-.edging-session h3{margin:0}
-.edging-clock{font-size:clamp(3.2rem,15vw,5rem);font-weight:750;line-height:1.1;color:var(--accent);font-variant-numeric:tabular-nums}
-.edging-live-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.edging-live-stats span{display:grid;gap:5px;color:var(--muted);font-size:.75rem}
-.edging-live-stats strong{color:var(--text);font-size:1rem}
-.edging-setting{display:grid;gap:7px;font-size:.85rem}
-.edging-setting input{width:100%;padding:11px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
-.edging-centre>.button{width:100%}
-
-/* Edging progress summaries */
-.edging-progress-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.edging-progress-summary article,.edging-week-trend article{display:grid;gap:5px;padding:11px;border:1px solid var(--border);border-radius:11px;background:var(--surface)}
-.edging-progress-summary article span,.edging-week-trend article span{color:var(--muted);font-size:.72rem}
-.edging-progress-summary article strong{font-size:1.05rem;color:var(--accent);overflow-wrap:anywhere}
-.edging-week-trend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.edging-week-trend article strong{font-size:.82rem}
-@media(min-width:650px){.edging-week-trend{grid-template-columns:repeat(4,minmax(0,1fr))}}
-
-/* Edging Ability Challenge */
-.edging-challenge-card{border-color:#28558a;background:linear-gradient(145deg,#142b46,#101722)}
-.edging-challenge-status,.edging-challenge-targets{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:14px 0}
-.edging-challenge-status strong{font-size:1.25rem;color:#9bcfff}
-.edging-challenge-status span,.edging-challenge-targets span{padding:7px 10px;border:1px solid #2b4059;border-radius:10px;background:#101b2a;color:#b9c9dc;font-size:.78rem}
-.edging-challenge-card .button{width:100%;margin:4px 0 8px}
-.edging-challenge-card .button:disabled{opacity:.55}
-
-
-/* Edging relaxation, guide and reflection */
-.edging-guide summary{cursor:pointer;font-weight:650;list-style-position:inside;padding:2px 0}
-.edging-guide[open] summary{margin-bottom:14px;color:var(--accent)}
-.edging-guide-content{display:grid;gap:7px}
-.edging-guide-content h4{margin:12px 0 0;font-size:.92rem}
-.edging-guide-content p{margin:0;color:var(--muted);font-size:.86rem;line-height:1.55}
-.edging-centre textarea,.edging-centre select{width:100%;padding:11px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
-.edging-centre textarea{resize:vertical;min-height:76px}
-
 
 /* My Progress Centre */
 .progress-centre{display:grid;gap:14px}

@@ -24,7 +24,7 @@ test("section navigation uses a side-positioned floating back button instead of 
   const html = await read("../index.html");
   const app = await read("../src/app.js");
   const css = await read("../styles/app.css");
-  assert.ok(html.includes('<link rel="stylesheet" href="./styles/app.css?v=104">'));
+  assert.ok(html.includes('<link rel="stylesheet" href="./styles/app.css?v=105">'));
   assert.match(html, /<button class="screen-back" id="screen-back"[^>]*hidden>← Back<\/button>\s*<div class="app-shell">/);
   assert.doesNotMatch(html, /Back to Home/);
   assert.match(app, /screenHistory\.push\(currentScreen\)/);
@@ -961,6 +961,27 @@ test("Kegel Centre provides separate 30-day progress summaries and compact four-
 });
 
 
+test("Aerobics and Yoga sessions remain distinct in My Progress", () => {
+ const window={start:new Date("2026-05-01T00:00:00Z"),end:new Date("2026-05-31T23:59:59Z")};
+ const workouts=[
+  {id:"strength",kind:"session",completedAt:"2026-05-02T10:00:00Z",durationMinutes:30},
+  {id:"aerobics",kind:"session",trainingStyle:"aerobics",completedAt:"2026-05-03T10:00:00Z",durationMinutes:20},
+  {id:"yoga",kind:"session",trainingStyle:"yoga",completedAt:"2026-05-04T10:00:00Z",durationMinutes:25}
+ ];
+ const result=buildProgressSnapshot({workouts},window);
+ assert.equal(result.workout.sessions,1);
+ assert.equal(result.movement.aerobics.sessions,1);
+ assert.equal(result.movement.aerobics.minutes,20);
+ assert.equal(result.movement.yoga.sessions,1);
+ assert.equal(result.movement.yoga.minutes,25);
+});
+
+test("HER source, styles, storage and offline cache contain no Edging feature", async () => {
+ const paths=["../index.html","../src/app.js","../src/core/database.js","../src/modules/schedule.js","../src/modules/reminders.js","../src/modules/training-cues.js","../src/modules/recommendations.js","../src/modules/progress.js","../styles/app.css","../service-worker.js"];
+ const contents=await Promise.all(paths.map(read));
+ for(const content of contents) assert.doesNotMatch(content,/edging/i);
+});
+
 test("My Progress aggregates existing records without combining separate training areas", () => {
  const start=new Date("2026-05-01T00:00:00");
  const end=new Date("2026-05-31T23:59:59");
@@ -1172,8 +1193,8 @@ test("Backup restore verifies and decrypts the selected file before offering des
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/modules/screen-wake.js","src/modules/weekly-planner.js","src/modules/coach-plan-import.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-her-shell-v4"),"The cache version should change when the app shell expands");
- assert.ok(sw.includes("./styles/app.css?v=104"),"The stylesheet cache version should change with the storage meter styles");
+ assert.ok(sw.includes("optimum-form-her-shell-v5"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("./styles/app.css?v=105"),"The stylesheet cache version should change with the storage meter styles");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
 });
@@ -2360,7 +2381,7 @@ test("universal layout editor supports every main page and saves per-page arrang
   assert.match(app, /applyPageLayout/);
   assert.ok(app.includes("main.dataset.currentScreen=name"));
   assert.ok(worker.includes('"./src/modules/layout.js"'));
-  assert.match(worker, /optimum-form-her-shell-v4/);
+  assert.match(worker, /optimum-form-her-shell-v5/);
 });
 
 
@@ -2454,7 +2475,7 @@ test("AI Personal Coach provides a private one-way Coach Plan import", async () 
   assert.ok(importer.includes('format !== COACH_PLAN_FORMAT'));
   assert.ok(importer.includes("not in this version of the Optimum Form HER exercise library"));
   assert.ok(importer.includes("addRecords(entries)"));
-  assert.ok(worker.includes("optimum-form-her-shell-v4"));
+  assert.ok(worker.includes("optimum-form-her-shell-v5"));
   assert.ok(worker.includes('"./src/modules/coach-plan-import.js"'));
 });
 
