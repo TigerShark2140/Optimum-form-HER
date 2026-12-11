@@ -861,7 +861,7 @@ test("Nutrition Centre provides a searchable offline USDA food catalogue with gr
   assert.ok(moduleSource.includes('id="nutrition-food-save"') && moduleSource.includes('if(foodSave.checked)await putRecord("nutrition",{id:"food-"'), "Catalogue foods should be saveable for later reuse");
   assert.ok(foodsSource.includes('fdcId:') && foodsSource.includes('FOOD_DATABASE_SOURCE'));
   assert.ok(worker.includes('"./src/data/foods.js"'), "Food data must be available offline");
-  for (const nutrient of ["calcium","iron","potassium","sodium","magnesium","vitaminC","vitaminD","vitaminB12","folate"]) {
+  for (const nutrient of ["calcium","iron","potassium","sodium","magnesium","vitaminC","vitaminD","vitaminB12","folate","iodine","choline"]) {
     assert.ok(moduleSource.includes(nutrient), "Micronutrient support missing: "+nutrient);
   }
   assert.ok(moduleSource.includes('food.values[key]==null?null'), "Unavailable food values must remain unknown rather than being converted to zero");
@@ -1206,7 +1206,7 @@ test("Backup restore verifies and decrypts the selected file before offering des
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/modules/screen-wake.js","src/modules/weekly-planner.js","src/modules/coach-plan-import.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-her-shell-v7"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-her-shell-v8"),"The cache version should change when the app shell expands");
  assert.ok(sw.includes("./styles/app.css?v=106"),"The stylesheet cache version should change with the storage meter styles");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
@@ -2394,7 +2394,7 @@ test("universal layout editor supports every main page and saves per-page arrang
   assert.match(app, /applyPageLayout/);
   assert.ok(app.includes("main.dataset.currentScreen=name"));
   assert.ok(worker.includes('"./src/modules/layout.js"'));
-  assert.match(worker, /optimum-form-her-shell-v7/);
+  assert.match(worker, /optimum-form-her-shell-v8/);
 });
 
 
@@ -2488,7 +2488,7 @@ test("AI Personal Coach provides a private one-way Coach Plan import", async () 
   assert.ok(importer.includes('format !== COACH_PLAN_FORMAT'));
   assert.ok(importer.includes("not in this version of the Optimum Form HER exercise library"));
   assert.ok(importer.includes("addRecords(entries)"));
-  assert.ok(worker.includes("optimum-form-her-shell-v7"));
+  assert.ok(worker.includes("optimum-form-her-shell-v8"));
   assert.ok(worker.includes('"./src/modules/coach-plan-import.js"'));
 });
 
