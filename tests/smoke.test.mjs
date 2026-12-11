@@ -107,20 +107,19 @@ test("My Schedule exposes the guided daily routine and the player supports timed
  assert.ok(workout.includes("guidedState"));
 });
 test("daily training targets normalize per-day counts and default to zero", () => {
- const targets=normalizeDailyTrainingTargets({1:{workout:2,kegel:3,personal:1},4:{workout:9,kegel:-2,personal:1.8}});
- assert.deepEqual(targets[1],{workout:2,kegel:3,personal:1});
- assert.deepEqual(targets[4],{workout:5,kegel:0,personal:1});
- assert.deepEqual(targets[0],{workout:0,kegel:0,personal:0});
+ const targets=normalizeDailyTrainingTargets({1:{workout:2,kegel:3,aerobics:1,yoga:2},4:{workout:9,kegel:-2,aerobics:1.8,yoga:9}});
+ assert.deepEqual(targets[1],{workout:2,kegel:3,aerobics:1,yoga:2});
+ assert.deepEqual(targets[4],{workout:5,kegel:0,aerobics:1,yoga:5});
+ assert.deepEqual(targets[0],{workout:0,kegel:0,aerobics:0,yoga:0});
 });
-test("daily calendar reminders count completed sessions from all three training areas", () => {
+test("daily calendar reminders count completed Workout, Kegel, Aerobics and Yoga sessions separately", () => {
  const date=new Date(2026,11,10,12),stamp=hour=>new Date(2026,11,10,hour).toISOString();
- const targets=normalizeDailyTrainingTargets({4:{workout:2,kegel:3,personal:2}});
+ const targets=normalizeDailyTrainingTargets({4:{workout:2,kegel:3,aerobics:1,yoga:1}});
  const summary=buildDailyTrainingTargetSummary(date,targets,
-  [{kind:"session",completedAt:stamp(8)},{kind:"session",completedAt:stamp(9)}],
-  [{kind:"session",completedAt:stamp(10)}],
-  [{kind:"challenge-attempt",completedAt:stamp(11)},{kind:"relaxation",completedAt:stamp(12)}]);
+  [{kind:"session",completedAt:stamp(8)},{kind:"session",completedAt:stamp(9)},{kind:"session",trainingStyle:"aerobics",completedAt:stamp(10)},{kind:"session",trainingStyle:"yoga",completedAt:stamp(11)}],
+  [{kind:"session",completedAt:stamp(12)}]);
  assert.deepEqual(summary.map(item=>[item.key,item.target,item.completed,item.remaining]),[
-  ["workout",2,2,0],["kegel",3,1,2],["personal",2,2,0]
+  ["workout",2,2,0],["kegel",3,1,2],["aerobics",1,1,0],["yoga",1,1,0]
  ]);
 });
 test("weekly planner supports separate individual exercise sessions with selectable times", async () => {
@@ -2199,12 +2198,12 @@ test("calendar training entries open the matching workout or Kegel screen", asyn
 });
 
 
-test("weekly training recommendations create an approval-only recurring calendar plan", async () => {
+test("weekly training recommendations include Aerobics and Yoga and require approval before adding a recurring calendar plan", async () => {
  const source=await read("../src/modules/recommendations.js");
  const app=await read("../src/app.js");
  const html=await read("../index.html");
  const worker=await read("../service-worker.js");
- for(const feature of ["buildTrainingRecommendations","availableDays","workouts:workoutDays.length","kegel:kegelDays.length","personal:personalDays.length","repeat:\"weekly\"","recommendationBatchId","Accept and add to My Schedule & Dashboard","nothing is added until you accept","recommendationArchived:true"]) assert.ok(source.includes(feature),feature);
+ for(const feature of ["buildTrainingRecommendations","availableDays","workouts:workoutDays.length","kegel:kegelDays.length","aerobics:aerobicsDays.length","yoga:yogaDays.length","repeat:\"weekly\"","recommendationBatchId","Accept and add to My Schedule & Dashboard","nothing is added until you accept","recommendationArchived:true"]) assert.ok(source.includes(feature),feature);
  assert.ok(app.includes('import { renderRecommendations } from "./modules/recommendations.js"'));
  assert.ok(app.includes('if(name==="recommendations") runSectionRenderer(renderRecommendations'));
  assert.ok(app.includes('data-go="recommendations"'));
