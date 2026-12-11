@@ -106,7 +106,7 @@ export const recoveryScheduleSuggestion = (insights,dateKey,activities=[],choice
 };
 export const findConflicts = items => {
   const timed=(Array.isArray(items)?items:[]).filter(item=>{
-    if(typeof item?.time!=="string"||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(item.time))return false;
+    if(typeof item?.time!=="string"||!/^([01]\d|2[0-3]):[0-5]\d$/.test(item.time))return false;
     const duration=Number(item.duration),dayOffset=Number(item.dayOffset??0);
     return Number.isFinite(duration)&&duration>0&&Number.isFinite(dayOffset);
   }).map(item=>{
