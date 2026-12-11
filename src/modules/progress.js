@@ -103,7 +103,7 @@ export function buildProgressSnapshot({workouts=[],nutrition=[],kegel=[],schedul
  const physicalMinutes=physicalActivities.reduce((total,item)=>total+item.minutes,0);
  const assessments=progress.filter(x=>x.kind==="fitness-assessment"&&inRange(x.recordedAt,window.start,window.end)).sort((a,b)=>new Date(b.recordedAt)-new Date(a.recordedAt));
  const latestAssessment=progress.filter(x=>x.kind==="fitness-assessment").sort((a,b)=>new Date(b.recordedAt)-new Date(a.recordedAt))[0]||null;
- const customMeasurements=progress.filter(x=>x.kind==="custom-measurement"&&inRange(x.recordedAt,window.start,window.end)).sort((a,b)=>new Date(b.recordedAt)-new Date(a.recordedAt));
+ const customMeasurements=progress.filter(x=>x.kind==="custom-measurement"&&x.value!=null&&x.value!==""&&Number.isFinite(Number(x.value))&&inRange(x.recordedAt,window.start,window.end)).sort((a,b)=>new Date(b.recordedAt)-new Date(a.recordedAt));
  const customMeasurementGroups=Object.values(customMeasurements.reduce((groups,item)=>{
   const label=String(item.label||"").trim(),unit=String(item.unit||"").trim(),key=label.toLocaleLowerCase()+"|"+unit.toLocaleLowerCase();
   if(!groups[key])groups[key]={label,unit,entries:[]};
