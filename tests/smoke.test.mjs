@@ -2383,6 +2383,15 @@ test("barcode product lookup displays available nutrition facts before adding fo
 });
 
 
+test("HER offline app shell references files that exist in the repository", async () => {
+  const worker = await read("../service-worker.js");
+  const listed = [...worker.matchAll(/"\.\/([^"]+)"/g)].map(match => match[1].split("?")[0]);
+  assert.ok(listed.length > 20, "the offline app shell should include the app modules and assets");
+  for (const file of listed) {
+    await read("../" + file);
+  }
+});
+
 test("HER service worker only deletes HER-owned caches during activation", async () => {
  const worker = await read("../service-worker.js");
  assert.ok(worker.includes('keys.filter((key) => key.startsWith("optimum-form-her-") && key !== CACHE_NAME)'));
