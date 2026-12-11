@@ -38,7 +38,7 @@ export function summarizeBackupContents(recordsByStore){
 }
 async function collectBackupRecords(){
  const entries=await Promise.all(STORE_NAMES.map(async name=>[name,await getAllRecords(name)])),records=Object.fromEntries(entries);
- records.settings=records.settings.filter(record=>!["photo-library-privacy"].includes(record.id));return records;
+ records.settings=records.settings.filter(record=>!["photo-library-privacy"].includes(record.id));return validateRestoreRecords(records);
 }
 export function renderBackup(root){
  if(!root)return;
@@ -61,7 +61,7 @@ export function renderBackup(root){
    status.textContent="Preparing encrypted backup…";
    const payload={app:"Optimum Form HER",version:1,createdAt:new Date().toISOString(),records:await collectBackupRecords()},envelope=await encryptAppBackup(payload,passphrase.value);
    const blob=new Blob([JSON.stringify(envelope)],{type:"application/json"}),url=URL.createObjectURL(blob),link=document.createElement("a");
-   link.href=url;link.download="optimum-form-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+   link.href=url;link.download="optimum-form-her-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
    status.textContent="Encrypted backup created. Save the file somewhere you can find it again.";
   }catch(error){status.textContent=error.message||"Could not create the backup.";}finally{passphrase.value="";passphraseConfirm.value="";exportButton.disabled=false;}
  });
