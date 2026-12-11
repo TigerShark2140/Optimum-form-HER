@@ -1136,7 +1136,7 @@ test("General app backup encrypts and decrypts all-store payloads with a passphr
  const { webcrypto } = await import("node:crypto");
  if (!globalThis.crypto) Object.defineProperty(globalThis,"crypto",{value:webcrypto,configurable:true});
  const { encryptAppBackup, decryptAppBackup } = await import("../src/modules/backup.js");
- const payload={app:"Optimum Form HER HER",version:1,records:{settings:[],workouts:[{id:"w1",kind:"session"}],schedule:[],nutrition:[],kegel:[],progress:[]}};
+ const payload={app:"Optimum Form HER",version:1,records:{settings:[],workouts:[{id:"w1",kind:"session"}],schedule:[],nutrition:[],kegel:[],progress:[]}};
  const envelope=await encryptAppBackup(payload,"correct horse battery");
  assert.equal(envelope.format,"optimum-form-app-backup");
  assert.equal(envelope.cipher,"AES-256-GCM");
@@ -1172,7 +1172,7 @@ test("Backup restore verifies and decrypts the selected file before offering des
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/modules/screen-wake.js","src/modules/weekly-planner.js","src/modules/coach-plan-import.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-her-shell-v3"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-her-shell-v4"),"The cache version should change when the app shell expands");
  assert.ok(sw.includes("./styles/app.css?v=104"),"The stylesheet cache version should change with the storage meter styles");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
@@ -1435,7 +1435,7 @@ test("General app backup refuses files that exceed the restore size limit", asyn
  const { webcrypto } = await import("node:crypto");
  if (!globalThis.crypto) Object.defineProperty(globalThis,"crypto",{value:webcrypto,configurable:true});
  const { encryptAppBackup } = await import("../src/modules/backup.js");
- const payload={app:"Optimum Form HER HER",version:1,records:{settings:[],workouts:[],schedule:[],nutrition:[],kegel:[],progress:[{id:"large",kind:"progress-photo",dataUrl:"x".repeat(13*1024*1024)}]}};
+ const payload={app:"Optimum Form HER",version:1,records:{settings:[],workouts:[],schedule:[],nutrition:[],kegel:[],progress:[{id:"large",kind:"progress-photo",dataUrl:"x".repeat(13*1024*1024)}]}};
  await assert.rejects(()=>encryptAppBackup(payload,"correct horse battery"),/25 MB file limit/i,"An export larger than the restore limit must be stopped before encryption");
 });
 
@@ -2360,7 +2360,7 @@ test("universal layout editor supports every main page and saves per-page arrang
   assert.match(app, /applyPageLayout/);
   assert.ok(app.includes("main.dataset.currentScreen=name"));
   assert.ok(worker.includes('"./src/modules/layout.js"'));
-  assert.match(worker, /optimum-form-her-shell-v3/);
+  assert.match(worker, /optimum-form-her-shell-v4/);
 });
 
 
@@ -2454,7 +2454,7 @@ test("AI Personal Coach provides a private one-way Coach Plan import", async () 
   assert.ok(importer.includes('format !== COACH_PLAN_FORMAT'));
   assert.ok(importer.includes("not in this version of the Optimum Form HER exercise library"));
   assert.ok(importer.includes("addRecords(entries)"));
-  assert.ok(worker.includes("optimum-form-her-shell-v3"));
+  assert.ok(worker.includes("optimum-form-her-shell-v4"));
   assert.ok(worker.includes('"./src/modules/coach-plan-import.js"'));
 });
 

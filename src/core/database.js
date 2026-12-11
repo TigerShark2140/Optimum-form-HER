@@ -41,7 +41,7 @@ export function openDatabase() {
       request.onblocked = () => {
         blocked = true;
         databasePromise = undefined;
-        reject(new Error("A storage update is waiting for another open Optimum Form tab to close. Close other Optimum Form tabs, then try again."));
+        reject(new Error("A storage update is waiting for another open Optimum Form tab to close. Close other Optimum Form HER tabs, then try again."));
       };
     });
   }

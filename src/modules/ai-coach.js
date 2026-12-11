@@ -3,7 +3,7 @@ import { readCoachPlanFile, saveApprovedCoachPlan } from "./coach-plan-import.js
 
 const PROTECTED_LABELS = [
   "Photo Library",
-  "Personal Training (Kegel and Edging)",
+  "Kegel Training",
   "Private files",
   "Backups",
   "PINs, passwords and credentials"
@@ -18,10 +18,10 @@ export async function renderAiCoach(root) {
       <section class="ai-coach-panel feature-panel">
         <p class="eyebrow">CHATGPT-ASSISTED PLANNING</p>
         <h2>Coach Plan Import</h2>
-        <p class="muted">Talk with Aiden in ChatGPT. When your routine is ready, ask for an Optimum Form Coach Plan JSON file and import it here. Optimum Form does not contain a chat window or connect to an AI service.</p>
+        <p class="muted">Talk with Aiden in ChatGPT. When your routine is ready, ask for an Optimum Form HER Coach Plan JSON file and import it here. Optimum Form HER does not contain a chat window or connect to an AI service.</p>
         <ol class="ai-coach-steps">
           <li>Discuss your goals, availability and training with ChatGPT.</li>
-          <li>Ask for your finished weekly routine as an Optimum Form Coach Plan file.</li>
+          <li>Ask for your finished weekly routine as an Optimum Form HER Coach Plan file.</li>
           <li>Choose the file below, review all seven days, then approve the import.</li>
         </ol>
         <div class="ai-connection-status" role="status"><span class="ai-status-dot" aria-hidden="true"></span><span><strong>Manual one-way import</strong><small>No account linking, API key, subscription or network transfer is used.</small></span></div>
@@ -32,7 +32,7 @@ export async function renderAiCoach(root) {
         <label class="backup-field" for="coach-plan-file">Choose Coach Plan file (.json)
           <input id="coach-plan-file" type="file" accept=".json,application/json">
         </label>
-        <p class="muted small-copy">Files are read locally on this device. The plan must use exercises from the Optimum Form exercise library. Maximum file size: 1 MB.</p>
+        <p class="muted small-copy">Files are read locally on this device. The plan must use exercises from the Optimum Form HER exercise library. Maximum file size: 1 MB.</p>
         <div id="coach-plan-preview" class="coach-plan-preview" aria-live="polite"><p class="muted small-copy">No plan selected yet.</p></div>
         <button class="button primary" id="coach-plan-approve" type="button" disabled>Approve and import plan</button>
         <p id="coach-plan-status" class="muted small-copy" role="status" aria-live="polite">Nothing will be saved until you approve a valid plan.</p>
