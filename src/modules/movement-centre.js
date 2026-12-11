@@ -1,4 +1,4 @@
-import { getAllRecords, putRecord } from "../core/database.js";
+import { getAllRecords, putRecord, deleteRecord } from "../core/database.js";
 import { keepScreenAwake, allowScreenToSleep } from "./screen-wake.js";
 import { playTrainingCue } from "./training-cues.js";
 
@@ -117,7 +117,7 @@ export async function renderMovementCentre(root,kind){
   root.querySelector("#movement-query").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();const p=e.target.selectionStart;void render().then(()=>{const q=root.querySelector("#movement-query");q.focus();q.setSelectionRange(p,p);});});
   root.querySelectorAll("[data-routine]").forEach(b=>b.addEventListener("click",()=>begin(Number(b.dataset.routine))));
   root.querySelectorAll("[data-movement-photo]").forEach(input=>input.addEventListener("change",async()=>{const file=input.files?.[0];if(!file)return;input.disabled=true;try{const name=input.dataset.movementPhoto,dataUrl=await optimizeMovementPhoto(file),record={id:photoId(kind,name),kind:"movement-reference-photo",trainingStyle:kind,movementName:name,dataUrl,updatedAt:new Date().toISOString()};await putRecord("progress",record);photoRecords[name]=record;await render();}catch(error){alert(error?.message||"The photo could not be saved.");input.disabled=false;input.value="";}}));
-  root.querySelectorAll("[data-movement-photo-reset]").forEach(button=>button.addEventListener("click",async()=>{const name=button.dataset.movementPhotoReset;if(!confirm("Remove your demonstration photo for "+name+"?"))return;const record=photoRecords[name];if(record)await putRecord("progress",{...record,dataUrl:""});delete photoRecords[name];await render();}));
+  root.querySelectorAll("[data-movement-photo-reset]").forEach(button=>button.addEventListener("click",async()=>{const name=button.dataset.movementPhotoReset;if(!confirm("Remove your demonstration photo for "+name+"?"))return;const record=photoRecords[name];if(record)await deleteRecord("progress",record.id);delete photoRecords[name];await render();}));
  };
  const begin=i=>{
   routine=data.routines[i];index=0;started=Date.now();pausedTotal=0;pauseStarted=0;remainingByIndex=routine[3].map(name=>(data.moves.find(m=>m[0]===name)?.[2]||1)*60);completedMoves=new Set();skippedMoves=new Set();
