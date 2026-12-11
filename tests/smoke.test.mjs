@@ -2383,6 +2383,13 @@ test("barcode product lookup displays available nutrition facts before adding fo
 });
 
 
+test("HER service worker only deletes HER-owned caches during activation", async () => {
+ const worker = await read("../service-worker.js");
+ assert.ok(worker.includes('keys.filter((key) => key.startsWith("optimum-form-her-") && key !== CACHE_NAME)'));
+ assert.ok(worker.includes('const CACHE_NAME = "optimum-form-her-shell-v9"'));
+ assert.ok(!worker.includes('keys.filter((key) => key !== CACHE_NAME)'));
+});
+
 test("universal layout editor supports every main page and saves per-page arrangements locally", async () => {
   const layout = await read("../src/modules/layout.js");
   const app = await read("../src/app.js");
