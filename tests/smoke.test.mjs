@@ -1603,6 +1603,19 @@ test("Schedule conflict detection distinguishes overlaps, adjacent events and ov
 });
 
 
+test("Schedule conflict detection ignores malformed imported times and durations", () => {
+ const conflicts=findConflicts([
+  {title:"Malformed time",time:"99:99",duration:90},
+  {title:"Text time",time:"tomorrow",duration:90},
+  {title:"Malformed duration",time:"09:15",duration:"unknown"},
+  {title:"Malformed day offset",time:"09:30",duration:60,dayOffset:"next day"},
+  {title:"Valid event",time:"09:00",duration:30},
+  {title:"Valid overlapping event",time:"09:15",duration:30}
+ ]);
+ assert.equal(conflicts.length,1,"Only valid timed activities should participate in overlap detection");
+ assert.deepEqual(conflicts[0].map(item=>item.title),["Valid event","Valid overlapping event"]);
+});
+
 test("Schedule supports daily, weekday and monthly recurrence without drifting its anchor", async () => {
  const date=value=>{const [year,month,day]=value.split("-").map(Number);return new Date(year,month-1,day,12);};
  const daily={date:"2026-06-01",repeat:"daily"};
