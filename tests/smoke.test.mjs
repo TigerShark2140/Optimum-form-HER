@@ -2656,7 +2656,7 @@ test("HER offline app shell references files that exist in the repository", asyn
 test("HER service worker only deletes HER-owned caches during activation", async () => {
  const worker = await read("../service-worker.js");
  assert.ok(worker.includes('keys.filter((key) => key.startsWith("optimum-form-her-") && key !== CACHE_NAME)'));
- assert.ok(worker.includes('const CACHE_NAME = "optimum-form-her-shell-v17"'));
+ assert.ok(worker.includes('const CACHE_NAME = "optimum-form-her-shell-v18"'));
  assert.ok(!worker.includes('keys.filter((key) => key !== CACHE_NAME)'));
 });
 
@@ -2685,7 +2685,7 @@ test("universal layout editor supports every main page and saves per-page arrang
   assert.match(app, /applyPageLayout/);
   assert.ok(app.includes("main.dataset.currentScreen=name"));
   assert.ok(worker.includes('"./src/modules/layout.js"'));
-  assert.match(worker, /optimum-form-her-shell-v17/);
+  assert.match(worker, /optimum-form-her-shell-v18/);
 });
 
 
@@ -2779,7 +2779,7 @@ test("AI Personal Coach provides a private one-way Coach Plan import", async () 
   assert.ok(importer.includes('format !== COACH_PLAN_FORMAT'));
   assert.ok(importer.includes("not in this version of the Optimum Form HER exercise library"));
   assert.ok(importer.includes("addRecords(entries)"));
-  assert.ok(worker.includes("optimum-form-her-shell-v17"));
+  assert.ok(worker.includes("optimum-form-her-shell-v18"));
   assert.ok(worker.includes('"./src/modules/coach-plan-import.js"'));
 });
 
