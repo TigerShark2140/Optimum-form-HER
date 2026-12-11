@@ -16,6 +16,7 @@ test("Kegel history ignores malformed imported records and safely preserves zero
   {id:"good",kind:"session",mode:"relax",completedAt:"2026-12-11T12:00:00.000Z",durationSeconds:120},
   {id:"missing-date",kind:"session",mode:"strength",durationSeconds:90},
   {id:"bad-date",kind:"session",mode:"strength",completedAt:"not-a-date",durationSeconds:30},
+  {id:"impossible-date",kind:"session",mode:"strength",completedAt:"2026-02-30T12:00:00.000Z",durationSeconds:30},
   {id:"bad-mode",kind:"session",mode:"unknown",completedAt:"2026-12-11T12:00:00.000Z",durationSeconds:30},
   {id:"bad-duration",kind:"session",mode:"strength",completedAt:"2026-12-09T12:00:00.000Z",durationSeconds:Infinity}
  ]);
