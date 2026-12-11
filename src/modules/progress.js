@@ -84,7 +84,7 @@ async function prepareProgressPhoto(file){
 export function buildProgressSnapshot({workouts=[],nutrition=[],kegel=[],schedule=[],progress=[]},window=dateWindow()){
  const sessions=workouts.filter(x=>x.kind==="session"&&inRange(x.completedAt,window.start,window.end));
  const workoutSessions=sessions.filter(x=>!["aerobics","yoga"].includes(x.trainingStyle));
- const workoutSets=workoutSessions.reduce((n,x)=>{const stored=Number(x.totalSets);const count=Number.isFinite(stored)&&stored>=0?stored:(x.entries||[]).reduce((m,e)=>m+(Array.isArray(e.sets)?e.sets.length:0),0);return n+count;},0);
+ const workoutSets=workoutSessions.reduce((n,x)=>{const stored=Number(x.totalSets),savedSetCount=(x.entries||[]).reduce((m,e)=>m+(Array.isArray(e.sets)?e.sets.length:0),0),hasStored=x.totalSets!=null&&x.totalSets!==""&&Number.isFinite(stored)&&stored>=0;const count=hasStored&&(stored>0||savedSetCount===0)?stored:savedSetCount;return n+count;},0);
  const workoutReps=workoutSessions.reduce((n,x)=>n+(x.entries||[]).reduce((m,e)=>m+(Array.isArray(e.sets)?e.sets.reduce((k,set)=>{const reps=Number(set.reps);return k+(Number.isFinite(reps)&&reps>0?reps:0);},0):0),0),0);
  const workoutMinutes=workoutSessions.reduce((n,x)=>{const minutes=Number(x.durationMinutes);return n+(Number.isFinite(minutes)&&minutes>0?minutes:0);},0);
  const safeTotal=(items,key)=>items.reduce((total,item)=>{const value=Number(item[key]);return total+(Number.isFinite(value)&&value>0?value:0);},0);
