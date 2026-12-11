@@ -1466,7 +1466,7 @@ async function compactOldSessions() {
   const entries=Array.isArray(session.entries)?session.entries:[];
   const reps=entries.reduce((n,e)=>n+(Array.isArray(e?.sets)?e.sets.reduce((m,set)=>m+safeCount(set?.reps),0):0),0);
   const savedSetCount=entries.reduce((n,e)=>n+(Array.isArray(e?.sets)?e.sets.length:0),0);
-  const summary={id:summaryId,kind:"workout-monthly-summary",month,sessions:safeCount(existing?.sessions)+1,totalSets:safeCount(existing?.totalSets)+(Number.isFinite(Number(session.totalSets))&&Number(session.totalSets)>=0?Number(session.totalSets):savedSetCount),totalMinutes:safeCount(existing?.totalMinutes)+safeCount(session.durationMinutes),totalReps:safeCount(existing?.totalReps)+reps,compactedSessionIds:[...compactedIds,session.id],updatedAt:new Date().toISOString()};
+  const summary={id:summaryId,kind:"workout-monthly-summary",month,sessions:safeCount(existing?.sessions)+1,totalSets:safeCount(existing?.totalSets)+(session.totalSets!=null&&session.totalSets!==""&&Number.isFinite(Number(session.totalSets))&&Number(session.totalSets)>=0?Number(session.totalSets):savedSetCount),totalMinutes:safeCount(existing?.totalMinutes)+safeCount(session.durationMinutes),totalReps:safeCount(existing?.totalReps)+reps,compactedSessionIds:[...compactedIds,session.id],updatedAt:new Date().toISOString()};
   await putRecord("progress",summary);
   await deleteRecord("workouts",session.id);
  }
