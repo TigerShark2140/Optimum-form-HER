@@ -1916,6 +1916,13 @@ test("Exercise guides support private local photo overrides, replacement and res
  assert.ok(workout.includes("1400/Math.max(image.naturalWidth,image.naturalHeight)"));
  assert.ok(database.includes('"progress"'));
 });
+test("Movement history ignores invalid or future-dated records and sanitizes durations", async () => {
+ const source=await read("../src/modules/movement-centre.js");
+ assert.ok(source.includes('Number.isFinite(new Date(x.completedAt).getTime())'),"Invalid movement completion dates must not enter history");
+ assert.ok(source.includes('return age>=0&&age<30*86400000;'),"Future-dated sessions must not appear in the last-30-days count");
+ assert.ok(source.includes('Number.isFinite(minutes)&&minutes>0?minutes:0'),"Malformed or negative movement durations must not inflate history totals");
+});
+
 test("Interrupted guided daily routines restore paused and completed saves remain retryable", async () => {
  const record={id:"guided-1",kind:"active-session",guidedRoutine:true,startedAt:"2026-12-10T10:00:00.000Z",guidedState:{stage:"working",stageEndsAt:15000,repIndex:2,phaseIndex:1},entries:[{exerciseId:"push-up",settings:{sets:2,reps:8},sets:[]} ]};
  const restored=restoreActiveWorkoutState(record,10000);
