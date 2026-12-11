@@ -137,7 +137,7 @@ export function validateRestoreRecords(recordsByStore) {
 export async function restoreRecords(recordsByStore, mode = "merge") {
   if (!["merge", "replace"].includes(mode)) throw new Error("Restore instructions are invalid.");
   const normalized = validateRestoreRecords(recordsByStore);
-  const devicePrivacy = mode === "replace" ? await Promise.all(["edging-privacy","photo-library-privacy"].map(id => getRecord("settings", id))) : [];
+  const devicePrivacy = mode === "replace" ? await Promise.all(["photo-library-privacy"].map(id => getRecord("settings", id))) : [];
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(STORES, "readwrite");

@@ -22,12 +22,12 @@ export async function decryptAppBackup(envelope,passphrase){
  let serialized;
  try{serialized=JSON.stringify(envelope);}catch{throw new Error("Backup file is invalid.");}
  if(typeof serialized!=="string"||encoder.encode(serialized).byteLength>MAX_BACKUP_FILE_BYTES)throw new Error("This backup is larger than the 25 MB safety limit.");
- if(!envelope||envelope.format!=="optimum-form-app-backup"||envelope.version!==1||envelope.kdf!=="PBKDF2-SHA-256"||envelope.iterations!==ITERATIONS||envelope.cipher!=="AES-256-GCM")throw new Error("This is not a supported Optimum Form backup file.");
+ if(!envelope||envelope.format!=="optimum-form-app-backup"||envelope.version!==1||envelope.kdf!=="PBKDF2-SHA-256"||envelope.iterations!==ITERATIONS||envelope.cipher!=="AES-256-GCM")throw new Error("This is not a supported Optimum Form HER backup file.");
  try{
   const salt=fromHex(envelope.salt),iv=fromHex(envelope.iv),ciphertext=fromHex(envelope.ciphertext);
   if(salt.length!==16||iv.length!==12||ciphertext.length<16)throw new Error("Backup metadata is invalid.");
   const key=await deriveKey(passphrase,salt),plaintext=await globalThis.crypto.subtle.decrypt({name:"AES-GCM",iv},key,ciphertext),payload=JSON.parse(decoder.decode(plaintext));
-  if(payload?.app!=="Optimum Form"||payload?.version!==1||!payload.records||typeof payload.records!=="object")throw new Error("Backup contents are invalid.");
+  if(payload?.app!=="Optimum Form HER"||payload?.version!==1||!payload.records||typeof payload.records!=="object")throw new Error("Backup contents are invalid.");
   try{payload.records=validateRestoreRecords(payload.records);}catch{throw new Error("Backup records are invalid.");}
   return payload;
  }catch(error){if(["Backup contents are invalid.","Backup records are invalid."].includes(error.message))throw error;throw new Error("Unable to decrypt this backup. Check the passphrase and file.");}
@@ -43,8 +43,8 @@ async function collectBackupRecords(){
 export function renderBackup(root){
  if(!root)return;
  root.innerHTML=`<section class="settings-group backup-centre"><h3>Backup & Restore</h3>
- <p class="muted small-copy">Create an encrypted backup of your Optimum Form records and save it to the Files app. Includes workouts, schedules, nutrition, progress, settings and Kegel training records.</p>
- <p class="muted small-copy">AES-256-GCM encryption protects the backup. Your six-digit Photo Library privacy PIN are device-specific and are never exported or replaced. Backup files are limited to 25 MB so every exported file can be restored by this app.</p>
+ <p class="muted small-copy">Create an encrypted backup of your Optimum Form HER records and save it to the Files app. Includes workouts, schedules, nutrition, progress, settings and Kegel training records.</p>
+ <p class="muted small-copy">AES-256-GCM encryption protects the backup. Your Photo Library privacy PIN is device-specific and are never exported or replaced. Backup files are limited to 25 MB so every exported file can be restored by this app.</p>
  <label class="backup-field">Backup passphrase<input id="app-backup-passphrase" type="password" minlength="12" autocomplete="new-password" placeholder="At least 12 characters"></label>
  <label class="backup-field">Confirm backup passphrase<input id="app-backup-passphrase-confirm" type="password" minlength="12" autocomplete="new-password" placeholder="Re-enter the same passphrase"></label>
  <button class="button primary" id="app-backup-export" type="button">Create encrypted backup</button><div class="backup-divider"></div>
@@ -59,7 +59,7 @@ export function renderBackup(root){
   try{
    if(passphrase.value!==passphraseConfirm.value)throw new Error("The passphrases do not match. Re-enter them before creating your backup.");
    status.textContent="Preparing encrypted backup…";
-   const payload={app:"Optimum Form",version:1,createdAt:new Date().toISOString(),records:await collectBackupRecords()},envelope=await encryptAppBackup(payload,passphrase.value);
+   const payload={app:"Optimum Form HER",version:1,createdAt:new Date().toISOString(),records:await collectBackupRecords()},envelope=await encryptAppBackup(payload,passphrase.value);
    const blob=new Blob([JSON.stringify(envelope)],{type:"application/json"}),url=URL.createObjectURL(blob),link=document.createElement("a");
    link.href=url;link.download="optimum-form-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
    status.textContent="Encrypted backup created. Save the file somewhere you can find it again.";
@@ -78,7 +78,7 @@ export function renderBackup(root){
    const created=payload.createdAt?new Date(payload.createdAt):null;
    const createdLabel=created&&!Number.isNaN(created.getTime())?created.toLocaleString():"date not recorded";
    status.textContent="Backup verified · "+preview.total+" records · Created "+createdLabel+". "+detail.replaceAll("\\n"," · ");
-   if(mode==="replace"&&!window.confirm("Verified backup: "+preview.total+" records.\\nCreated: "+createdLabel+".\\n\\n"+detail+"\\n\\nReplace all current Optimum Form records with this backup? This cannot be undone. The current device's Photo Library privacy lock will be preserved."))return;
+   if(mode==="replace"&&!window.confirm("Verified backup: "+preview.total+" records.\\nCreated: "+createdLabel+".\\n\\n"+detail+"\\n\\nReplace all current Optimum Form HER records with this backup? This cannot be undone. The current device's Photo Library privacy lock will be preserved."))return;
    const result=await restoreRecords(payload.records,mode);
    status.textContent=mode==="merge"?"Backup merged. "+result.inserted+" new records added; "+result.skipped+" existing records skipped.":"Backup restored. "+result.inserted+" records restored. Device privacy lock preserved.";
   }catch(error){status.textContent=error.message||"Could not restore this backup.";}finally{passphrase.value="";fileInput.value="";importButton.disabled=false;}

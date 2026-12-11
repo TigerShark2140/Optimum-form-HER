@@ -1,6 +1,6 @@
-# Optimum Form
+# Optimum Form HER
 
-Optimum Form is an offline-first, installable personal fitness and wellbeing app.
+Optimum Form HER is an offline-first, installable personal fitness and wellbeing app.
 
 ## Development
 
@@ -54,9 +54,9 @@ The app is designed for local-first use. Do not add analytics, advertising, thir
 - Settings now include persistent accent colour choices (electric blue, violet, green and orange), alongside theme, units, accessibility and training cue preferences.
 - The Dashboard reads local schedule, completed workout and nutrition records to show a compact seven-day training snapshot, upcoming saved activities and today's logged nutrition.
 - Settings now explain local data handling and provide a double-confirmed whole-app deletion control. The deletion uses one IndexedDB transaction across all app stores and returns the app to initial setup; exported Files backups are unaffected.
-- Optional training cues now connect to workout rest completion and Kegel/Edging phase changes. They respect saved subtle-audio, spoken-coaching and vibration preferences, subject to browser and device support.
+- Optional training cues now connect to workout rest completion and Kegel phase changes. They respect saved subtle-audio, spoken-coaching and vibration preferences, subject to browser and device support.
 - My Progress includes separate training, fitness assessment, readiness, nutrition, private-training and activity summaries with selectable time windows and trend groupings.
-- General Backup & Restore supports encrypted whole-app exports and merge/replace restoration. The device-specific Edging privacy lock is not exported and is preserved during replacement.
+- General Backup & Restore supports encrypted whole-app exports and merge/replace restoration. The device-specific Yoga privacy lock is not exported and is preserved during replacement.
 - The service worker pre-caches the app modules for first-install offline use and updates its cache version when the shell changes.
 - Development remains on the `development` branch. `main` is not changed without explicit approval.
 
