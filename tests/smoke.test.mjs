@@ -1156,6 +1156,29 @@ test("My Progress keeps Yoga and Aerobics out of workout trends and ignores inva
  assert.equal(result.workout.weeks.reduce((sum,bucket)=>sum+bucket.count,0),2,"Workout trends must exclude Yoga and Aerobics sessions already reported in their own sections");
 });
 
+test("My Progress excludes negative or malformed movement, Kegel and archived totals", () => {
+ const window={start:new Date("2026-05-01T00:00:00"),end:new Date("2026-05-31T23:59:59")};
+ const result=buildProgressSnapshot({
+  workouts:[
+   {id:"yoga-valid",kind:"session",trainingStyle:"yoga",completedAt:"2026-05-10T12:00:00Z",durationMinutes:25},
+   {id:"yoga-invalid",kind:"session",trainingStyle:"yoga",completedAt:"2026-05-11T12:00:00Z",durationMinutes:-40},
+   {id:"aero-invalid",kind:"session",trainingStyle:"aerobics",completedAt:"2026-05-12T12:00:00Z",durationMinutes:"unknown"}
+  ],
+  kegel:[
+   {id:"kegel-valid",kind:"session",mode:"strength",completedAt:"2026-05-10T12:00:00Z",durationSeconds:90},
+   {id:"kegel-invalid",kind:"session",mode:"relax",completedAt:"2026-05-11T12:00:00Z",durationSeconds:-30}
+  ],
+  progress:[
+   {id:"archive-valid",kind:"workout-monthly-summary",sessions:12},
+   {id:"archive-invalid",kind:"workout-monthly-summary",sessions:-5}
+  ]
+ },window);
+ assert.equal(result.movement.yoga.minutes,25);
+ assert.equal(result.movement.aerobics.minutes,0);
+ assert.equal(result.kegel.seconds,90);
+ assert.equal(result.workout.archivedSessions,12);
+});
+
 test("My Progress keeps recovery check-in observations separate and explicit", () => {
  const window={start:new Date("2026-05-01T00:00:00"),end:new Date("2026-05-31T23:59:59")};
  const result=buildProgressSnapshot({workouts:[
