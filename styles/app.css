@@ -117,7 +117,7 @@
 .schedule-event{padding:11px;margin-top:8px;border-radius:11px;background:#0b1421;border:1px solid var(--line)}
 .schedule-event-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px}
 .schedule-category{display:inline-flex;padding:4px 8px;border-radius:20px;font-size:.7rem;background:#24364d;color:#dceaff}
-.category-workout{background:#49331e;color:#ffe0b7}.category-recovery{background:#1f4435;color:#c6f4d9}.category-kegel{background:#3b2c50;color:#ead8ff}category-nutrition{background:#4b4320;color:#fff0a8}.category-personal{background:#303744;color:#e1e6ef}
+.category-workout{background:#49331e;color:#ffe0b7}.category-recovery{background:#1f4435;color:#c6f4d9}.category-kegel{background:#3b2c50;color:#ead8ff}.category-nutrition{background:#4b4320;color:#fff0a8}.category-personal{background:#303744;color:#e1e6ef}
 .schedule-event>strong{display:block;font-size:.94rem}
 .schedule-event p{margin:5px 0 0;overflow-wrap:anywhere}
 .schedule-delete{font-size:.76rem}
