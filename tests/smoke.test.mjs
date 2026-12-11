@@ -1523,6 +1523,8 @@ test("Backup restore validates plain records and unique IDs before any database 
  const normalized=validateRestoreRecords(valid);
  assert.deepEqual(normalized.settings,[{id:"theme",value:"dark"}],"Device-specific Photo Library privacy settings must not be imported");
  assert.equal(normalized.progress.length,1);
+ assert.throws(()=>validateRestoreRecords(({workouts:[],schedule:[],nutrition:[],kegel:[],progress:[]})),/incomplete|unsupported/i,"A backup missing a data store must be rejected rather than clearing that store during replacement");
+ assert.throws(()=>validateRestoreRecords({...empty,unexpected:[]}),/incomplete|unsupported/i,"Unknown data stores must be rejected");
  assert.throws(()=>validateRestoreRecords({...empty,progress:[[{id:"nested-array"}]]}),/Backup records are invalid/i,"Array-shaped records must be rejected");
  assert.throws(()=>validateRestoreRecords({...empty,progress:[{id:"duplicate"},{id:"duplicate"}]}),/Backup records are invalid/i,"Duplicate IDs must be rejected rather than silently discarded");
  assert.throws(()=>validateRestoreRecords({...empty,progress:[{id:7}]}),/Backup records are invalid/i,"Non-string record IDs must be rejected");
