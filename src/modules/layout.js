@@ -5,7 +5,9 @@ const PAGE_WIDGETS = {
   dashboard: ".dashboard-panel, .dashboard-section, .dashboard-card, .feature-panel",
   recommendations: ".recommendation-screen > .recommendation-summary, .recommendation-screen > .feature-panel, .recommendation-screen > .recommendation-actions",
   workout: "#workout-panel > *",
-  kegel: ".personal-training-portal",
+  kegel: ".kegel-centre > section, .kegel-centre > .kegel-panel",
+  aerobics: ".movement-centre > section, .movement-centre > .movement-panel",
+  yoga: ".movement-centre > section, .movement-centre > .movement-panel",
   nutrition: ".nutrition-centre > section, .nutrition-centre > .nutrition-form, .nutrition-centre > .nutrition-summary, .nutrition-centre > .nutrition-date, .nutrition-centre > .nutrition-period, .nutrition-centre > .nutrition-recommendations, .nutrition-centre > .section-heading",
   schedule: ".schedule-screen > section, .schedule-screen > div, .schedule-screen > form",
   goals: ".goals-screen > form > .feature-panel",
@@ -22,7 +24,7 @@ const titleFor = element => {
   const heading = element.querySelector(":scope > h2, :scope > h3, :scope > h4, :scope .section-heading h3, :scope .portal-heading h3, :scope legend");
   return (heading?.textContent || element.getAttribute("aria-label") || element.id || (element.classList[0] || "Section").replace(/[-_]+/g, " ")).trim().slice(0, 70);
 };
-const isSessionScreen = root => root.querySelector(".active-workout, .guided-routine-screen, .kegel-session-head, .edging-session");
+const isSessionScreen = root => root.querySelector(".active-workout, .guided-routine-screen, .kegel-session-head");
 
 function candidateNodes(root, page) {
   const selector = PAGE_WIDGETS[page];

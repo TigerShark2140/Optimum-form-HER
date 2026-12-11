@@ -1,6 +1,6 @@
-const DB_NAME = "optimum-form";
+const DB_NAME = "optimum-form-her";
 const DB_VERSION = 1;
-const STORES = ["settings", "workouts", "schedule", "nutrition", "kegel", "edging", "progress"];
+const STORES = ["settings", "workouts", "schedule", "nutrition", "kegel", "progress"];
 export const STORE_NAMES = Object.freeze([...STORES]);
 
 let databasePromise;
@@ -129,7 +129,7 @@ export function validateRestoreRecords(recordsByStore) {
       if (!record || typeof record !== "object" || Array.isArray(record) || (Object.getPrototypeOf(record) !== Object.prototype && Object.getPrototypeOf(record) !== null) || typeof record.id !== "string" || !record.id || seen.has(record.id)) throw new Error("Backup records are invalid.");
       seen.add(record.id);
     }
-    normalized[storeName] = records.filter(record => !(storeName === "settings" && ["edging-privacy","photo-library-privacy"].includes(record.id)));
+    normalized[storeName] = records.filter(record => !(storeName === "settings" && ["photo-library-privacy"].includes(record.id)));
   }
   return normalized;
 }
