@@ -1316,6 +1316,15 @@ test("Schedule template duplicate detection respects deliberately skipped recurr
 
 
 
+test("Nutrition meal and target forms reject negative, non-finite and empty data before writing", async () => {
+ const source=await read("../src/modules/nutrition.js");
+ assert.ok(source.includes('if(!Number.isFinite(value)||value<0||value>100000000)'),"Meal nutrients must be finite, non-negative and bounded");
+ assert.ok(source.includes('if(!Number.isFinite(value)||value<0){notice="Targets must be valid non-negative numbers.'),"Daily targets must reject negative and non-finite values");
+ assert.ok(source.includes('if(!name){notice="Enter a meal or food name before saving."'),"Meal records must have a name");
+ assert.ok(source.includes('if(!/^\\\\d{4}-\\\\d{2}-\\\\d{2}$/.test(selectedDate)'),"Meal records must use a valid calendar date format");
+ assert.ok(source.includes('await putRecord("nutrition",{id:"meal-"+crypto.randomUUID()'),"Valid meals should still be stored locally");
+});
+
 test("Nutrition period summaries calculate averages only across days with known nutrient values", () => {
  const summary=summarizeNutritionPeriod([
   {kind:"meal",date:"2026-06-01",values:{calories:500,protein:30,water:null}},
