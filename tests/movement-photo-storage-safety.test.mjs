@@ -16,3 +16,8 @@ test("Aerobics and Yoga reload their saved demonstration photos from local stora
  assert.match(movement, /record\.trainingStyle===kind/);
  assert.match(movement, /photoRecords=Object\.fromEntries/);
 });
+
+test("service worker waits for client claiming during activation", async () => {
+ const worker = await readFile(new URL("../service-worker.js", import.meta.url), "utf8");
+ assert.match(worker, /event\.waitUntil\(Promise\.all\(\[[\s\S]*self\.clients\.claim\(\)[\s\S]*\]\)\)/);
+});
