@@ -1,6 +1,7 @@
 import { getAllRecords, getRecord, putRecord, deleteRecord } from "../core/database.js";
 import { playKegelPhaseCue, prepareTrainingAudio, primeTrainingAudioPreferences } from "./training-cues.js";
 import { keepScreenAwake, allowScreenToSleep } from "./screen-wake.js";
+import { normalizeKegelHistory } from "./kegel-history.js";
 
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const defaults={longHold:5,longRelease:5,longReps:5,quickSqueeze:1,quickRelease:1,quickReps:10,relaxSeconds:120};
@@ -23,12 +24,6 @@ function buildProgress(history){
  return {strength,relaxation,weeks,recent};
 }
 function durationLabel(seconds){const minutes=Math.floor(seconds/60),remaining=seconds%60;return minutes?minutes+"m "+remaining+"s":remaining+"s";}
-export function normalizeKegelHistory(records){
- if(!Array.isArray(records))return [];
- return records.filter(item=>item&&typeof item==="object"&&item.kind==="session"&&(item.mode==="strength"||item.mode==="relax")&&typeof item.completedAt==="string"&&Number.isFinite(Date.parse(item.completedAt)))
-  .map(item=>{const seconds=Number(item.durationSeconds);return {...item,durationSeconds:Number.isFinite(seconds)&&seconds>=0?seconds:0};})
-  .sort((a,b)=>Date.parse(b.completedAt)-Date.parse(a.completedAt));
-}
 
 function phaseLabel(session){
  if(session.mode==="relax")return "Relax and release";
