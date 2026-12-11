@@ -43,8 +43,8 @@ async function collectBackupRecords(){
 export function renderBackup(root){
  if(!root)return;
  root.innerHTML=`<section class="settings-group backup-centre"><h3>Backup & Restore</h3>
- <p class="muted small-copy">Create an encrypted backup of your Optimum Form HER records and save it to the Files app. Includes workouts, schedules, nutrition, progress, settings and Kegel training records.</p>
- <p class="muted small-copy">AES-256-GCM encryption protects the backup. Your Photo Library privacy PIN is device-specific and are never exported or replaced. Backup files are limited to 25 MB so every exported file can be restored by this app.</p>
+ <p class="muted small-copy">Create an encrypted backup of your Optimum Form HER records and save it to the Files app. Includes workout and Kegel sessions, Aerobics and Yoga sessions, exercise demonstration photos, schedules, nutrition, progress records and settings.</p>
+ <p class="muted small-copy">AES-256-GCM encryption protects the backup. Your Photo Library privacy PIN is device-specific and is never exported or replaced. Backup files are limited to 25 MB. Exercise demonstration photos and progress photos are included, so large photo collections may require removing older photos before creating a backup.</p>
  <label class="backup-field">Backup passphrase<input id="app-backup-passphrase" type="password" minlength="12" autocomplete="new-password" placeholder="At least 12 characters"></label>
  <label class="backup-field">Confirm backup passphrase<input id="app-backup-passphrase-confirm" type="password" minlength="12" autocomplete="new-password" placeholder="Re-enter the same passphrase"></label>
  <button class="button primary" id="app-backup-export" type="button">Create encrypted backup</button><div class="backup-divider"></div>
