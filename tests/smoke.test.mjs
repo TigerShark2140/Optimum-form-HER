@@ -1270,6 +1270,13 @@ test("Database restore validates records, supports merge and replace, and preser
 });
 
 
+test("HER backup export validates local records and uses an app-distinct filename", async () => {
+ const source=await read("../src/modules/backup.js");
+ assert.ok(source.includes("return validateRestoreRecords(records);"),"Local records should be validated before export so the created backup can be restored");
+ assert.ok(source.includes('link.download="optimum-form-her-backup-"'),"HER backup files should be distinguishable from the original app's backups");
+ assert.ok(source.includes('app:"Optimum Form HER"'));
+});
+
 test("General app backup encrypts and decrypts all-store payloads with a passphrase", async () => {
  const { webcrypto } = await import("node:crypto");
  if (!globalThis.crypto) Object.defineProperty(globalThis,"crypto",{value:webcrypto,configurable:true});
