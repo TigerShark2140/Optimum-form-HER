@@ -105,10 +105,15 @@ export const recoveryScheduleSuggestion = (insights,dateKey,activities=[],choice
  return {recommendation,choice:validChoice,effectiveChoice,title,canAdd:Boolean(title)&&!duplicate,dateKey,duration:20,category:"recovery",repeat:"none",reason:insights?.reason||""};
 };
 export const findConflicts = items => {
-  const timed=items.filter(item=>item.time&&Number(item.duration)>0).map(item=>{
+  const timed=(Array.isArray(items)?items:[]).filter(item=>{
+    if(typeof item?.time!=="string"||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(item.time))return false;
+    const duration=Number(item.duration),dayOffset=Number(item.dayOffset??0);
+    return Number.isFinite(duration)&&duration>0&&Number.isFinite(dayOffset);
+  }).map(item=>{
     const [hours,minutes]=item.time.split(":").map(Number);
-    const start=hours*60+minutes+Number(item.dayOffset||0)*1440;
-    return {...item,start,end:start+Number(item.duration)};
+    const duration=Number(item.duration),dayOffset=Number(item.dayOffset??0);
+    const start=hours*60+minutes+dayOffset*1440;
+    return {...item,start,end:start+duration};
   }).sort((a,b)=>a.start-b.start);
   const conflicts=[];
   for(let i=0;i<timed.length;i++) for(let j=i+1;j<timed.length;j++) {
