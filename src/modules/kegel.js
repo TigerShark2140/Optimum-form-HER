@@ -10,7 +10,7 @@ const clamp=(value,min,max)=>Math.min(max,Math.max(min,Number(value)||min));
 function buildProgress(history){
  const now=new Date(),start=new Date(now);start.setHours(0,0,0,0);start.setDate(start.getDate()-29);
  const recent=history.filter(item=>new Date(item.completedAt)>=start);
- const summarize=items=>({count:items.length,seconds:items.reduce((sum,item)=>sum+(Number(item.durationSeconds)||0),0)});
+ const summarize=items=>({count:items.length,seconds:items.reduce((sum,item)=>sum+(Number.isFinite(Number(item.durationSeconds))&&Number(item.durationSeconds)>=0?Number(item.durationSeconds):0),0)});
  const strength=summarize(recent.filter(item=>item.mode==="strength"));
  const relaxation=summarize(recent.filter(item=>item.mode==="relax"));
  const trendStart=new Date(now);trendStart.setHours(0,0,0,0);trendStart.setDate(trendStart.getDate()-27);
@@ -23,6 +23,12 @@ function buildProgress(history){
  return {strength,relaxation,weeks,recent};
 }
 function durationLabel(seconds){const minutes=Math.floor(seconds/60),remaining=seconds%60;return minutes?minutes+"m "+remaining+"s":remaining+"s";}
+export function normalizeKegelHistory(records){
+ if(!Array.isArray(records))return [];
+ return records.filter(item=>item&&typeof item==="object"&&item.kind==="session"&&(item.mode==="strength"||item.mode==="relax")&&typeof item.completedAt==="string"&&Number.isFinite(Date.parse(item.completedAt)))
+  .map(item=>{const seconds=Number(item.durationSeconds);return {...item,durationSeconds:Number.isFinite(seconds)&&seconds>=0?seconds:0};})
+  .sort((a,b)=>Date.parse(b.completedAt)-Date.parse(a.completedAt));
+}
 
 function phaseLabel(session){
  if(session.mode==="relax")return "Relax and release";
@@ -113,7 +119,7 @@ export async function renderKegel(root,options={}){
  settings={...defaults,...(saved?.value||{})};
  primeTrainingAudioPreferences(audioPreferences?.value||{});
  if(!active&&activeRecord?.value){active=activeRecord.value;active.paused=true;active.finishing=false;active.lastTick=Date.now();}
- const history=records.filter(x=>x.kind==="session").sort((a,b)=>b.completedAt.localeCompare(a.completedAt));
+ const history=normalizeKegelHistory(records);
  const progress=buildProgress(history),recentHistory=progress.recent.sort((a,b)=>b.completedAt.localeCompare(a.completedAt));
  if(active){renderActive();return;}
  root.innerHTML='<section class="kegel-centre"><p class="muted">A private training space with separate strengthening and relaxation sessions. No automatic progression.</p>'+(notice?'<p class="inline-notice" role="status">'+esc(notice)+'</p>':'')+'<div class="kegel-actions kegel-primary-actions"><button class="button primary" id="kegel-start-strength">Start strengthening session</button><button class="button secondary" id="kegel-start-relax">Relaxation only</button></div><div class="kegel-panel"><h3>Quick Start settings</h3><p class="muted small-copy">Choose comfortable, gentle durations and repetitions. These settings are saved on this device.</p><form id="kegel-settings" class="kegel-settings">'+[['longHold','Long squeeze (seconds)',1,30],['longRelease','Long release (seconds)',1,30],['longReps','Long squeeze repetitions',1,20],['quickSqueeze','Quick squeeze (seconds)',1,5],['quickRelease','Quick release (seconds)',1,5],['quickReps','Quick repetitions',1,30],['relaxSeconds','Relaxation duration (seconds)',30,600]].map(([key,label,min,max])=>'<label>'+label+'<input name="'+key+'" type="number" min="'+min+'" max="'+max+'" step="1" value="'+settings[key]+'" required></label>').join("")+'<button class="button secondary" type="submit">Save Quick Start</button></form></div><div class="kegel-panel"><h3>Training guidance</h3><p>Use gentle effort, breathe normally, and allow complete release between contractions. Strengthening is optional and should only be done when you can fully relax between repetitions. Consider limiting strengthening to 3–4 days per week.</p><p class="muted small-copy">Relaxation can be practised separately. Do not train while driving. Stop if you experience pain or cannot release the muscles; consider speaking with a pelvic floor health professional.</p></div><div class="kegel-panel"><h3>My Progress · Last 30 days</h3><p class="muted small-copy">Separate summaries for strengthening and relaxation. More time or more repetitions are not automatically better.</p><div class="kegel-progress-summary"><article><span>Strengthening</span><strong>'+progress.strength.count+'</strong><small>sessions · '+durationLabel(progress.strength.seconds)+'</small></article><article><span>Relaxation</span><strong>'+progress.relaxation.count+'</strong><small>sessions · '+durationLabel(progress.relaxation.seconds)+'</small></article></div><h4>Four-week trend</h4><div class="kegel-week-trend">'+progress.weeks.map(week=>'<article><strong>'+esc(week.label)+'</strong><span>Strength: '+week.strength.count+' · '+durationLabel(week.strength.seconds)+'</span><span>Relax: '+week.relaxation.count+' · '+durationLabel(week.relaxation.seconds)+'</span></article>').join("")+'</div></div><div class="kegel-panel"><h3>Session history · Last 30 days</h3><p class="muted small-copy">Completed sessions are stored locally. You can remove individual entries.</p>'+(recentHistory.length?'<div class="kegel-history">'+recentHistory.map(item=>'<article class="kegel-history-item"><div><strong>'+(item.mode==="relax"?"Relaxation":"Strengthening")+'</strong><p class="muted small-copy">'+new Date(item.completedAt).toLocaleString()+' · '+Math.floor(item.durationSeconds/60)+'m '+item.durationSeconds%60+'s</p><p class="muted small-copy">'+(item.mode==="relax"?"Relaxation practice":item.completedLongReps+' long · '+item.completedQuickReps+' quick repetitions')+'</p></div><button class="button text-button" data-delete-kegel="'+esc(item.id)+'">Delete</button></article>').join("")+'</div>':'<p class="empty-state muted">No completed sessions in the last 30 days.</p>')+'</div><p class="privacy-note">Your Kegel settings and session history remain on this device.</p></section>';
