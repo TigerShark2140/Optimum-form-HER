@@ -49,13 +49,14 @@ export function buildTrainingRecommendations(profile={},history={}){
  const energy=Number(profile.energyLevel);
  if(Number.isFinite(energy)&&energy>0&&energy<=3)workouts=Math.min(2,workouts);
  const kegel=Array.isArray(history.kegel)&&history.kegel.length>=3?3:2;
- const aerobics=2,yoga=2;
+ const aerobics=goals.some(goal=>/endurance|cardio/i.test(goal))?2:1;
+ const yoga=recoveryFocus?2:1;
  const workoutDays=chooseDays(available,workouts);
  const nonWorkoutDays=available.filter(day=>!workoutDays.includes(day));
  const kegelDays=chooseDays(nonWorkoutDays.length?nonWorkoutDays:available,kegel);
  const aerobicsDays=chooseDays(nonWorkoutDays.length?nonWorkoutDays:available,aerobics);
- const yogaPool=available.filter(day=>!workoutDays.includes(day));
- const yogaDays=chooseDays(yogaPool.length?yogaPool:available,yoga);
+ const yogaPool=available.filter(day=>!workoutDays.includes(day)&&!aerobicsDays.includes(day));
+ const yogaDays=chooseDays(yogaPool.length?yogaPool:(nonWorkoutDays.length?nonWorkoutDays:available),yoga);
  const time=timeFor(profile);
  const sessionLength=profile.sessionLength||"";
  const workoutMinutes=sessionLength.includes("15–20")?25:sessionLength.includes("30")?35:sessionLength.includes("45")?45:sessionLength.includes("60")?60:45;
@@ -71,7 +72,7 @@ export function buildTrainingRecommendations(profile={},history={}){
   (profile.targetStrengthLevel?"Strength target: "+profile.targetStrengthLevel+"/10.":""),
   (profile.targetEnduranceLevel?"Endurance target: "+profile.targetEnduranceLevel+"/10.":""),
   (profile.targetEnergyLevel?"Energy target: "+profile.targetEnergyLevel+"/10.":"") ,
-  "Keep at least one easier or complete-rest day each week.",
+  "Keep at least one easier or complete-rest day each week. Yoga is intended as a low-effort movement or recovery option, not another demanding workout.",
   "Workout days are spaced to support muscle recovery; adjust effort if your physically demanding day is leaving you unusually fatigued.",
   "Kegel sessions should stay comfortable and controlled. Do not train through pelvic pain, pressure, or persistent tightness."
  ]};

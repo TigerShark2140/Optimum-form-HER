@@ -761,3 +761,6 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .movement-history li span{display:grid;gap:3px}
 .movement-history small{color:var(--muted)}
 @media(min-width:600px){.movement-routines{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.movement-clock{display:grid;place-items:center;min-height:104px;font-size:clamp(2.5rem,12vw,4rem);font-weight:800;letter-spacing:.04em;font-variant-numeric:tabular-nums;color:var(--accent);background:var(--surface);border:1px solid var(--line);border-radius:16px}
+.movement-timer-status{min-height:1.4em;margin:0}

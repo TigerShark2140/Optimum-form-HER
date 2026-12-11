@@ -1,4 +1,6 @@
 import { getAllRecords, putRecord } from "../core/database.js";
+import { keepScreenAwake, allowScreenToSleep } from "./screen-wake.js";
+import { playTrainingCue } from "./training-cues.js";
 
 const LIBRARIES={
  aerobics:{
@@ -53,27 +55,90 @@ const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now()+"-"+Math.random().to
 
 export async function renderMovementCentre(root,kind){
  if(!root||!LIBRARIES[kind])return;
- const data=LIBRARIES[kind];let filter="All",query="",routine=null,index=0,started=0;
+ const data=LIBRARIES[kind];
+ let filter="All",query="",routine=null,index=0,started=0,timer=null,running=false,lastTick=0;
+ let remainingByIndex=[],completedMoves=new Set(),skippedMoves=new Set(),visibilityHandler=null;
  const history=async()=>(await getAllRecords("workouts")).filter(x=>x.kind==="session"&&x.trainingStyle===kind).sort((a,b)=>String(b.completedAt).localeCompare(String(a.completedAt)));
+ const stopTimer=async()=>{
+  if(timer){clearInterval(timer);timer=null;}
+  running=false;lastTick=0;
+  await allowScreenToSleep();
+ };
+ const currentMove=()=>routine?data.moves.find(m=>m[0]===routine[3][index]):null;
+ const updateTimerUi=()=>{
+  const move=currentMove();if(!move)return;
+  const clock=root.querySelector("#movement-clock"),toggle=root.querySelector("#movement-timer-toggle"),status=root.querySelector("#movement-timer-status");
+  const seconds=Math.max(0,remainingByIndex[index]??move[2]*60);
+  if(clock)clock.textContent=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+  if(toggle)toggle.textContent=running?"Pause timer":seconds===0?"Restart timer":seconds===move[2]*60?"Start timer":"Resume timer";
+  if(status)status.textContent=seconds===0?"Timer complete. Mark this movement complete or restart the timer.":running?"Timer running. Keep your pace comfortable.":"Timer paused. You can restart or complete this movement when ready.";
+ };
+ const pauseTimer=async()=>{
+  if(running){const elapsed=Math.floor((Date.now()-lastTick)/1000);remainingByIndex[index]=Math.max(0,(remainingByIndex[index]??0)-elapsed);}
+  await stopTimer();updateTimerUi();
+ };
+ const startTimer=async()=>{
+  const move=currentMove();if(!move)return;
+  if((remainingByIndex[index]??move[2]*60)<=0)remainingByIndex[index]=move[2]*60;
+  running=true;lastTick=Date.now();void keepScreenAwake();void playTrainingCue("Movement timer started",{area:kind});
+  timer=setInterval(()=>{
+   if(!running)return;
+   const elapsed=Math.floor((Date.now()-lastTick)/1000);
+   if(elapsed<1)return;
+   lastTick=Date.now();remainingByIndex[index]=Math.max(0,(remainingByIndex[index]??0)-elapsed);
+   if(remainingByIndex[index]<=0){
+    clearInterval(timer);timer=null;running=false;void allowScreenToSleep();void playTrainingCue("Movement timer complete",{area:kind});
+   }
+   updateTimerUi();
+  },250);
+  updateTimerUi();
+ };
+ const removeSessionListeners=()=>{
+  if(visibilityHandler)document.removeEventListener("visibilitychange",visibilityHandler);
+  visibilityHandler=null;
+ };
  const render=async()=>{
   const sessions=await history(),moves=data.moves.filter(m=>(filter==="All"||m[1]===filter)&&(!query||m[0].toLowerCase().includes(query)));
-  root.innerHTML='<div class="movement-centre"><section class="movement-panel"><h3>Guided programmes</h3><p class="muted small-copy">Each programme is a complete sequence. Adjust the range and pace to suit your day; skip any movement that does not feel right.</p><div class="movement-routines">'+data.routines.map((r,i)=>'<article class="movement-routine"><span class="pill">'+esc(r[1])+'</span><h4>'+esc(r[0])+'</h4><p class="muted small-copy">'+esc(r[4])+'</p><p class="movement-meta">'+r[2]+' min · '+r[3].length+' movements</p><button class="button primary" type="button" data-routine="'+i+'">Start programme</button></article>').join("")+'</div></section><section class="movement-panel"><h3>Movement library</h3><label class="movement-search">Search movements<input id="movement-query" type="search" placeholder="Find a movement" value="'+esc(query)+'"></label><div class="filter-row">'+data.filters.map(f=>'<button class="filter-chip '+(f===filter?'selected':'')+'" type="button" data-filter="'+esc(f)+'">'+esc(f)+'</button>').join("")+'</div><div class="movement-library">'+moves.map(m=>'<details class="movement-card"><summary><strong>'+esc(m[0])+'</strong><span>'+esc(m[1])+' · '+m[2]+' min</span></summary><p>'+esc(m[3])+'</p><p class="muted small-copy"><strong>Adaptation:</strong> '+esc(m[4])+'</p></details>').join("")+'</div></section><section class="movement-panel"><h3>My '+data.title+' history</h3><div class="progress-metrics"><article><span>Completed sessions</span><strong>'+sessions.length+'</strong></article><article><span>Total minutes</span><strong>'+sessions.reduce((n,s)=>n+(Number(s.durationMinutes)||0),0)+'</strong></article><article><span>Last 30 days</span><strong>'+sessions.filter(s=>Date.now()-new Date(s.completedAt).getTime()<30*86400000).length+'</strong></article></div>'+(sessions.length?'<ul class="movement-history">'+sessions.slice(0,8).map(s=>'<li><span><strong>'+esc(s.title)+'</strong><small>'+new Date(s.completedAt).toLocaleDateString()+'</small></span><strong>'+Number(s.durationMinutes||0)+' min</strong></li>').join("")+'</ul>':'<p class="muted small-copy">Completed programmes will appear here and in My Progress.</p>')+'</section></div>';
+  root.innerHTML='<div class="movement-centre"><section class="movement-panel"><h3>Guided programmes</h3><p class="muted small-copy">Each programme is a complete sequence with a timer for each movement. Adjust the range and pace to suit your day; skip any movement that does not feel right.</p><div class="movement-routines">'+data.routines.map((r,i)=>'<article class="movement-routine"><span class="pill">'+esc(r[1])+'</span><h4>'+esc(r[0])+'</h4><p class="muted small-copy">'+esc(r[4])+'</p><p class="movement-meta">'+r[2]+' min · '+r[3].length+' movements</p><button class="button primary" type="button" data-routine="'+i+'">Start programme</button></article>').join("")+'</div></section><section class="movement-panel"><h3>Movement library</h3><label class="movement-search">Search movements<input id="movement-query" type="search" placeholder="Find a movement" value="'+esc(query)+'"></label><div class="filter-row">'+data.filters.map(f=>'<button class="filter-chip '+(f===filter?'selected':'')+'" type="button" data-filter="'+esc(f)+'">'+esc(f)+'</button>').join("")+'</div><div class="movement-library">'+moves.map(m=>'<details class="movement-card"><summary><strong>'+esc(m[0])+'</strong><span>'+esc(m[1])+' · '+m[2]+' min</span></summary><p>'+esc(m[3])+'</p><p class="muted small-copy"><strong>Adaptation:</strong> '+esc(m[4])+'</p></details>').join("")+'</div></section><section class="movement-panel"><h3>My '+data.title+' history</h3><div class="progress-metrics"><article><span>Completed sessions</span><strong>'+sessions.length+'</strong></article><article><span>Total minutes</span><strong>'+sessions.reduce((n,s)=>n+(Number(s.durationMinutes)||0),0)+'</strong></article><article><span>Last 30 days</span><strong>'+sessions.filter(s=>Date.now()-new Date(s.completedAt).getTime()<30*86400000).length+'</strong></article></div>'+(sessions.length?'<ul class="movement-history">'+sessions.slice(0,8).map(s=>'<li><span><strong>'+esc(s.title)+'</strong><small>'+new Date(s.completedAt).toLocaleDateString()+'</small></span><strong>'+Number(s.durationMinutes||0)+' min</strong></li>').join("")+'</ul>':'<p class="muted small-copy">Completed programmes will appear here and in My Progress.</p>')+'</section></div>';
   root.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.filter;void render();}));
   root.querySelector("#movement-query").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();const p=e.target.selectionStart;void render().then(()=>{const q=root.querySelector("#movement-query");q.focus();q.setSelectionRange(p,p);});});
   root.querySelectorAll("[data-routine]").forEach(b=>b.addEventListener("click",()=>begin(Number(b.dataset.routine))));
  };
- const begin=i=>{routine=data.routines[i];index=0;started=Date.now();showStep();};
+ const begin=i=>{
+  routine=data.routines[i];index=0;started=Date.now();remainingByIndex=routine[3].map(name=>(data.moves.find(m=>m[0]===name)?.[2]||1)*60);completedMoves=new Set();skippedMoves=new Set();
+  visibilityHandler=()=>{if(document.hidden&&running)void pauseTimer();};
+  document.addEventListener("visibilitychange",visibilityHandler);
+  showStep();
+ };
  const showStep=()=>{
-  const names=routine[3],move=data.moves.find(m=>m[0]===names[index]);
-  root.innerHTML='<section class="movement-session movement-panel"><p class="eyebrow">GUIDED '+data.title.toUpperCase()+' · '+(index+1)+' OF '+names.length+'</p><h3>'+esc(routine[0])+'</h3><div class="movement-session-progress"><span style="width:'+Math.round((index+1)/names.length*100)+'%"></span></div><h2>'+esc(move[0])+'</h2><p>'+esc(move[3])+'</p><p class="muted"><strong>Adaptation:</strong> '+esc(move[4])+'</p><p class="muted small-copy">Move gently, breathe normally and stop if you feel pain, dizziness or unusual discomfort.</p><div class="movement-session-actions"><button class="button secondary" id="movement-prev" '+(index===0?'disabled':'')+'>Previous</button><button class="button primary" id="movement-next">'+(index===names.length-1?'Complete programme':'Next movement')+'</button></div><button class="text-button" id="movement-cancel">End without saving</button></section>';
-  root.querySelector("#movement-prev").addEventListener("click",()=>{if(index>0){index--;showStep();}});
-  root.querySelector("#movement-next").addEventListener("click",()=>{if(index<names.length-1){index++;showStep();}else void finish();});
-  root.querySelector("#movement-cancel").addEventListener("click",()=>{routine=null;void render();});
+  const names=routine[3],move=currentMove(),seconds=remainingByIndex[index]??move[2]*60;
+  root.innerHTML='<section class="movement-session movement-panel"><p class="eyebrow">GUIDED '+data.title.toUpperCase()+' · '+(index+1)+' OF '+names.length+'</p><h3>'+esc(routine[0])+'</h3><div class="movement-session-progress"><span style="width:'+Math.round((index+1)/names.length*100)+'%"></span></div><h2>'+esc(move[0])+'</h2><div class="movement-clock" id="movement-clock" aria-live="off">'+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,"0")+'</div><p class="muted small-copy">'+move[2]+' minute guide · Timer is optional; move at a comfortable pace.</p><p>'+esc(move[3])+'</p><p class="muted"><strong>Adaptation:</strong> '+esc(move[4])+'</p><p class="muted small-copy">Breathe normally. Stop if you feel pain, dizziness or unusual discomfort.</p><p class="movement-timer-status muted small-copy" id="movement-timer-status">Timer paused. You can start it when ready.</p><button class="button secondary" id="movement-timer-toggle">'+(seconds===move[2]*60?"Start timer":seconds===0?"Restart timer":"Resume timer")+'</button><div class="movement-session-actions"><button class="button secondary" id="movement-prev" '+(index===0?'disabled':'')+'>Previous</button><button class="button primary" id="movement-next">'+(index===names.length-1?'Complete programme':'Complete movement')+'</button></div><button class="text-button" id="movement-skip">Skip this movement</button><button class="text-button" id="movement-cancel">End session without saving</button></section>';
+  root.querySelector("#movement-timer-toggle").addEventListener("click",()=>{if(running)void pauseTimer();else void startTimer();});
+  root.querySelector("#movement-prev").addEventListener("click",async()=>{if(index>0){await stopTimer();index--;showStep();}});
+  root.querySelector("#movement-next").addEventListener("click",()=>void completeCurrent());
+  root.querySelector("#movement-skip").addEventListener("click",()=>void skipCurrent());
+  root.querySelector("#movement-cancel").addEventListener("click",()=>void cancel());
+ };
+ const completeCurrent=async()=>{
+  if(!routine)return;
+  completedMoves.add(routine[3][index]);await stopTimer();
+  if(index<routine[3].length-1){index++;showStep();}else await finish();
+ };
+ const skipCurrent=async()=>{
+  if(!routine)return;
+  skippedMoves.add(routine[3][index]);await stopTimer();
+  if(index<routine[3].length-1){index++;showStep();}else await finish();
+ };
+ const cancel=async()=>{
+  await stopTimer();removeSessionListeners();routine=null;await render();
  };
  const finish=async()=>{
+  if(!routine)return;
+  await stopTimer();removeSessionListeners();
+  if(!completedMoves.size){routine=null;await render();const note=document.createElement("p");note.className="inline-notice";note.textContent="No completed movements were saved. You can start another programme whenever you are ready.";root.querySelector(".movement-centre")?.prepend(note);return;}
   const minutes=Math.max(1,Math.round((Date.now()-started)/60000));
-  await putRecord("workouts",{id:"movement-"+uid(),kind:"session",trainingStyle:kind,title:routine[0],completedAt:new Date().toISOString(),durationMinutes:minutes,totalSets:0,entries:routine[3].map(name=>({exerciseId:name,exerciseName:name,sets:[]})),notes:"Completed guided "+kind+" programme."});
-  routine=null;await render();
+  const record={id:"movement-"+uid(),kind:"session",trainingStyle:kind,title:routine[0],completedAt:new Date().toISOString(),durationMinutes:minutes,totalSets:0,entries:routine[3].map(name=>({exerciseId:name,exerciseName:name,sets:[],status:completedMoves.has(name)?"completed":skippedMoves.has(name)?"skipped":"not-completed"})),completedExercises:[...completedMoves],skippedExercises:[...skippedMoves],notes:"Completed guided "+kind+" programme."};
+  await putRecord("workouts",record);routine=null;await render();
   const notice=document.createElement("p");notice.className="inline-notice";notice.textContent="Programme completed and saved to your local training history and My Progress.";root.querySelector(".movement-centre")?.prepend(notice);
  };
  await render();

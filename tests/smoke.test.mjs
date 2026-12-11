@@ -961,6 +961,18 @@ test("Kegel Centre provides separate 30-day progress summaries and compact four-
 });
 
 
+test("Aerobics and Yoga guided sessions include timed coaching and screen-wake support", async () => {
+ const centre=await read("../src/modules/movement-centre.js");
+ const aerobics=await read("../src/modules/aerobics.js");
+ const yoga=await read("../src/modules/yoga.js");
+ assert.ok(centre.includes("keepScreenAwake")&&centre.includes("allowScreenToSleep"));
+ assert.ok(centre.includes("playTrainingCue")&&centre.includes("setInterval"));
+ assert.ok(centre.includes("movement-clock")&&centre.includes("movement-timer-toggle"));
+ assert.ok(centre.includes('trainingStyle:kind'));
+ assert.ok(aerobics.includes('renderMovementCentre(root,"aerobics")'));
+ assert.ok(yoga.includes('renderMovementCentre(root,"yoga")'));
+});
+
 test("Aerobics and Yoga sessions remain distinct in My Progress", () => {
  const window={start:new Date("2026-05-01T00:00:00Z"),end:new Date("2026-05-31T23:59:59Z")};
  const workouts=[
