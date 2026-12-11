@@ -66,7 +66,7 @@ function trendBuckets(records,dateKey,window,valueKey=null){
   while(cursor<=end){const from=new Date(cursor),to=new Date(cursor);to.setDate(to.getDate()+6);to.setHours(23,59,59,999);buckets.push({from,to,label:from.toLocaleDateString(undefined,{month:"short",day:"numeric"})});cursor.setDate(cursor.getDate()+7);}
   if(buckets.length>12)buckets.splice(0,buckets.length-12);
  }
- return buckets.map(bucket=>{const items=records.filter(item=>inRange(item[dateKey],bucket.from,bucket.to)&&inRange(item[dateKey],window.start,window.end));const result={label:bucket.label,count:items.length};if(valueKey){const known=items.filter(item=>item.values?.[valueKey]!=null&&Number.isFinite(Number(item.values[valueKey])));result.value=known.length?known.reduce((total,item)=>total+Number(item.values[valueKey]),0):null;}return result;});
+ return buckets.map(bucket=>{const items=records.filter(item=>inRange(item[dateKey],bucket.from,bucket.to)&&inRange(item[dateKey],window.start,window.end));const result={label:bucket.label,count:items.length};if(valueKey){const known=items.filter(item=>item.values?.[valueKey]!=null&&Number.isFinite(Number(item.values[valueKey]))&&Number(item.values[valueKey])>=0);result.value=known.length?known.reduce((total,item)=>total+Number(item.values[valueKey]),0):null;}return result;});
 }
 async function prepareProgressPhoto(file){
  if(!file||!["image/jpeg","image/png","image/webp","image/heic","image/heif"].includes(file.type))throw new Error("Choose a JPEG, PNG, WebP, or supported HEIC image.");
@@ -92,9 +92,9 @@ export function buildProgressSnapshot({workouts=[],nutrition=[],kegel=[],schedul
  const archived=progress.filter(x=>x.kind==="workout-monthly-summary");
  const meals=nutrition.filter(x=>x.kind==="meal"&&inRange(x.date,window.start,window.end));
  const nutrientKeys=["calories","protein","carbs","fat","fibre","water"];
- const nutrientTotals=Object.fromEntries(nutrientKeys.map(key=>{const known=meals.filter(item=>item.values?.[key]!=null&&Number.isFinite(Number(item.values[key])));return [key,known.length?known.reduce((total,item)=>total+Number(item.values[key]),0):null];}));
+ const nutrientTotals=Object.fromEntries(nutrientKeys.map(key=>{const known=meals.filter(item=>item.values?.[key]!=null&&Number.isFinite(Number(item.values[key]))&&Number(item.values[key])>=0);return [key,known.length?known.reduce((total,item)=>total+Number(item.values[key]),0):null];}));
  const loggedDays=new Set(meals.map(x=>x.date)).size;
- const nutrientDays=Object.fromEntries(nutrientKeys.map(key=>[key,new Set(meals.filter(item=>item.values?.[key]!=null&&Number.isFinite(Number(item.values[key]))).map(item=>item.date)).size]));
+ const nutrientDays=Object.fromEntries(nutrientKeys.map(key=>[key,new Set(meals.filter(item=>item.values?.[key]!=null&&Number.isFinite(Number(item.values[key]))&&Number(item.values[key])>=0).map(item=>item.date)).size]));
  const nutrientAverages=Object.fromEntries(nutrientKeys.map(key=>[key,nutrientDays[key]&&nutrientTotals[key]!=null?nutrientTotals[key]/nutrientDays[key]:null]));
  const kegelSessions=kegel.filter(x=>x.kind==="session"&&inRange(x.completedAt,window.start,window.end));
  const kegelStrength=kegelSessions.filter(x=>x.mode==="strength"),kegelRelax=kegelSessions.filter(x=>x.mode==="relax");
