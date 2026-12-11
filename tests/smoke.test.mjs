@@ -297,6 +297,14 @@ test("Workout Centre includes saved plans, exercise guidance and session logging
   }
 });
 
+test("Workout-only history, progression and reviews keep Yoga and Aerobics in their own sections", async () => {
+ const source=await read("../src/modules/workout.js");
+ assert.ok(source.includes('const sessions=saved.filter(x=>x.kind==="session"&&!["aerobics","yoga"].includes(x.trainingStyle));'),"Plan review suggestions and Workout History should use strength/calisthenics sessions only");
+ assert.ok(source.includes('const allSessions=saved.filter(x=>x.kind==="session"&&!["aerobics","yoga"].includes(x.trainingStyle)&&Number.isFinite(new Date(x.completedAt).getTime()))'),"Exercise progression should not merge Yoga and Aerobics into workout exercise comparisons");
+ assert.ok(source.includes('const sessions=saved.filter(x=>x.kind==="session"&&!["aerobics","yoga"].includes(x.trainingStyle)&&x.completedAt).sort'),"Weekly Workout Review should report workout sessions separately from the movement centres");
+ assert.ok(source.includes('const sessions=saved.filter(x=>x.kind==="session"&&!["aerobics","yoga"].includes(x.trainingStyle)).sort'),"Workout History must not duplicate movement sessions");
+});
+
 test("Workout Centre supports plan management, detailed history and monthly compaction", async () => {
   const source = await read("../src/modules/workout.js");
   for (const feature of [
