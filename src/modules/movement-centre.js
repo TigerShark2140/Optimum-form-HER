@@ -77,7 +77,7 @@ async function optimizeMovementPhoto(file){
 export async function renderMovementCentre(root,kind){
  if(!root||!LIBRARIES[kind])return;
  const data=LIBRARIES[kind];
- let filter="All",query="",routine=null,index=0,started=0,timer=null,running=false,lastTick=0,pausedTotal=0,pauseStarted=0,screenChangeHandler=null;
+ let filter="All",query="",routine=null,index=0,started=0,timer=null,running=false,lastTick=0,pausedTotal=0,pauseStarted=0,screenChangeHandler=null,photosLoaded=false;
  let remainingByIndex=[],completedMoves=new Set(),skippedMoves=new Set(),visibilityHandler=null,photoRecords={};
  const history=async()=>(await getAllRecords("workouts")).filter(x=>x.kind==="session"&&x.trainingStyle===kind).sort((a,b)=>String(b.completedAt).localeCompare(String(a.completedAt)));
  const stopTimer=async()=>{
@@ -121,8 +121,11 @@ export async function renderMovementCentre(root,kind){
   visibilityHandler=null;screenChangeHandler=null;
  };
  const render=async()=>{
-  const savedProgress=await getAllRecords("progress");
-  photoRecords=Object.fromEntries(savedProgress.filter(record=>record?.kind==="movement-reference-photo"&&record.trainingStyle===kind&&typeof record.movementName==="string"&&typeof record.dataUrl==="string").map(record=>[record.movementName,record]));
+  if(!photosLoaded){
+   const savedProgress=await getAllRecords("progress");
+   photoRecords=Object.fromEntries(savedProgress.filter(record=>record?.kind==="movement-reference-photo"&&record.trainingStyle===kind&&typeof record.movementName==="string"&&typeof record.dataUrl==="string").map(record=>[record.movementName,record]));
+   photosLoaded=true;
+  }
   const sessions=await history(),moves=data.moves.filter(m=>(filter==="All"||m[1]===filter)&&(!query||m[0].toLowerCase().includes(query)));
   root.innerHTML='<div class="movement-centre"><section class="movement-panel"><h3>Guided programmes</h3><p class="muted small-copy">Each programme is a complete sequence with a timer for each movement. Adjust the range and pace to suit your day; skip any movement that does not feel right.</p><div class="movement-routines">'+data.routines.map((r,i)=>'<article class="movement-routine"><span class="pill">'+esc(r[1])+'</span><h4>'+esc(r[0])+'</h4><p class="muted small-copy">'+esc(r[4])+'</p><p class="movement-meta">'+r[2]+' min · '+r[3].length+' movements</p><button class="button primary" type="button" data-routine="'+i+'">Start programme</button></article>').join("")+'</div></section><section class="movement-panel"><h3>Movement library</h3><label class="movement-search">Search movements<input id="movement-query" type="search" placeholder="Find a movement" value="'+esc(query)+'"></label><div class="filter-row">'+data.filters.map(f=>'<button class="filter-chip '+(f===filter?'selected':'')+'" type="button" data-filter="'+esc(f)+'">'+esc(f)+'</button>').join("")+'</div><div class="movement-library">'+moves.map(m=>{const photo=photoRecords[m[0]];return '<details class="movement-card"><summary><strong>'+esc(m[0])+'</strong><span>'+esc(m[1])+' · '+m[2]+' min</span></summary>'+(photo?'<figure class="movement-personal-photo"><img src="'+esc(photo.dataUrl)+'" alt="Demonstration for '+esc(m[0])+'"><figcaption>YOUR DEMONSTRATION PHOTO</figcaption></figure>':'<p class="muted small-copy">Add your own demonstration photo.</p>')+'<p>'+esc(m[3])+'</p><p class="muted small-copy"><strong>Adaptation:</strong> '+esc(m[4])+'</p><label class="button secondary movement-photo-picker">Choose / Take Photo<input type="file" accept="image/*" data-movement-photo="'+esc(m[0])+'" aria-label="Choose demonstration photo"></label>'+(photo?'<button type="button" class="text-button" data-movement-photo-reset="'+esc(m[0])+'">Remove photo</button>':'')+'<p class="muted small-copy">Saved on this device; available offline. iPhone may offer Take Photo.</p></details>';}).join("")+'</div></section><section class="movement-panel"><h3>My '+data.title+' history</h3><div class="progress-metrics"><article><span>Completed sessions</span><strong>'+sessions.length+'</strong></article><article><span>Total minutes</span><strong>'+sessions.reduce((n,s)=>n+(Number(s.durationMinutes)||0),0)+'</strong></article><article><span>Last 30 days</span><strong>'+sessions.filter(s=>Date.now()-new Date(s.completedAt).getTime()<30*86400000).length+'</strong></article></div>'+(sessions.length?'<ul class="movement-history">'+sessions.slice(0,8).map(s=>'<li><span><strong>'+esc(s.title)+'</strong><small>'+new Date(s.completedAt).toLocaleDateString()+'</small></span><strong>'+Number(s.durationMinutes||0)+' min</strong></li>').join("")+'</ul>':'<p class="muted small-copy">Completed programmes will appear here and in My Progress.</p>')+'</section></div>';
   root.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.filter;void render();}));
@@ -133,7 +136,14 @@ export async function renderMovementCentre(root,kind){
  };
  const begin=i=>{
   routine=data.routines[i];index=0;started=Date.now();pausedTotal=0;pauseStarted=0;remainingByIndex=routine[3].map(name=>(data.moves.find(m=>m[0]===name)?.[2]||1)*60);completedMoves=new Set();skippedMoves=new Set();
-  visibilityHandler=()=>{if(document.hidden&&running)void pauseTimer();};
+  visibilityHandler=()=>{
+   if(document.hidden){
+    if(running)void pauseTimer();
+    else if(!pauseStarted)pauseStarted=Date.now();
+   }else if(pauseStarted){
+    pausedTotal+=Date.now()-pauseStarted;pauseStarted=0;
+   }
+  };
   screenChangeHandler=event=>{if(routine&&event.detail?.screen!==kind)void cancel();};
   document.addEventListener("visibilitychange",visibilityHandler);
   window.addEventListener("optimum-form-screen-change",screenChangeHandler);

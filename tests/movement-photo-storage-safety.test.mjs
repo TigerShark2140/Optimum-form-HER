@@ -21,3 +21,14 @@ test("service worker waits for client claiming during activation", async () => {
  const worker = await readFile(new URL("../service-worker.js", import.meta.url), "utf8");
  assert.match(worker, /event\.waitUntil\(Promise\.all\(\[[\s\S]*self\.clients\.claim\(\)[\s\S]*\]\)\)/);
 });
+
+test("movement reference photos are loaded once per centre visit, not on every search render", async () => {
+ const movement = await readFile(new URL("../src/modules/movement-centre.js", import.meta.url), "utf8");
+ assert.match(movement, /photosLoaded=false/);
+ assert.match(movement, /if\(!photosLoaded\)\{/);
+ assert.match(movement, /photosLoaded=true/);
+});
+test("movement sessions exclude time spent while the app is backgrounded, even when the timer was not running", async () => {
+ const movement = await readFile(new URL("../src/modules/movement-centre.js", import.meta.url), "utf8");
+ assert.match(movement, /if\(document\.hidden\)\{[\s\S]*if\(running\)void pauseTimer\(\);[\s\S]*else if\(!pauseStarted\)pauseStarted=Date\.now\(\);[\s\S]*\}else if\(pauseStarted\)\{[\s\S]*pausedTotal\+=Date\.now\(\)-pauseStarted;pauseStarted=0;/);
+});
