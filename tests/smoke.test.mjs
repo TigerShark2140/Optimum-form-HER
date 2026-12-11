@@ -498,6 +498,12 @@ test("Workout substitutions are limited to explicitly matched movement families"
 });
 
 
+test("Workout compaction preserves separate Yoga and Aerobics histories and recovers zero set totals", async () => {
+ const source=await read("../src/modules/workout.js");
+ assert.ok(source.includes('!["aerobics","yoga"].includes(x.trainingStyle)'),"Yoga and Aerobics sessions must remain in the workouts store for their dedicated history screens");
+ assert.ok(source.includes('Number(session.totalSets)>0||savedSetCount===0'),"When archived sessions contain saved sets but a zero stored total, compaction must recover the actual set count");
+});
+
 test("older workout compaction is safe to retry without double-counting sessions", async () => {
   const source = await read("../src/modules/workout.js");
   for (const feature of [
