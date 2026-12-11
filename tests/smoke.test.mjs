@@ -1004,6 +1004,22 @@ test("Kegel Centre provides separate 30-day progress summaries and compact four-
 });
 
 
+test("Aerobics and Yoga programmes persist progress and recover after leaving or reopening the app", async () => {
+ const source=await read("../src/modules/movement-centre.js");
+ for(const feature of [
+  'id:activeMovementId,kind:"active-session",trainingStyle:kind',
+  'remainingByIndex:[...remainingByIndex]',
+  'completedMoves:[...completedMoves]',
+  'skippedMoves:[...skippedMoves]',
+  'void persistMovement().catch(error=>console.error("Movement session save:",error))',
+  'screenChangeHandler=event=>{if(routine&&event.detail?.screen!==kind)',
+  'const interrupted=await getRecord("workouts",activeMovementId)',
+  'Would you like to resume where you paused?',
+  'await deleteRecord("workouts",activeMovementId)'
+ ]) assert.ok(source.includes(feature),`Movement session recovery is missing: ${feature}`);
+ assert.ok(source.includes('await putRecord("workouts",record);await deleteRecord("workouts",activeMovementId);'),"A completed programme must be saved before its interrupted-session record is removed");
+});
+
 test("Aerobics and Yoga guided sessions include timed coaching and screen-wake support", async () => {
  const centre=await read("../src/modules/movement-centre.js");
  const aerobics=await read("../src/modules/aerobics.js");
