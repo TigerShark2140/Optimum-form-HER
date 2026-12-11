@@ -61,7 +61,17 @@ async function optimizeMovementPhoto(file){
  const scale=Math.min(1,1400/Math.max(image.naturalWidth,image.naturalHeight));
  const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
  const context=canvas.getContext("2d");if(!context)throw new Error("Image resizing is not available.");
- context.drawImage(image,0,0,canvas.width,canvas.height);return canvas.toDataURL("image/jpeg",0.82);
+ context.drawImage(image,0,0,canvas.width,canvas.height);
+ let working=canvas,optimized=working.toDataURL("image/jpeg",0.76);
+ for(let attempt=0;optimized.length>350000&&attempt<4;attempt++){
+  const smaller=document.createElement("canvas"),factor=0.78;
+  smaller.width=Math.max(1,Math.round(working.width*factor));smaller.height=Math.max(1,Math.round(working.height*factor));
+  const smallerContext=smaller.getContext("2d");if(!smallerContext)break;
+  smallerContext.drawImage(working,0,0,smaller.width,smaller.height);working=smaller;
+  optimized=working.toDataURL("image/jpeg",attempt===3?0.48:0.62);
+ }
+ if(optimized.length>350000)throw new Error("This image is still too large after compression. Choose a smaller or simpler image.");
+ return optimized;
 }
 
 export async function renderMovementCentre(root,kind){

@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+test("Aerobics and Yoga demonstration photos are resized and capped before local storage", async () => {
+ const movement = await readFile(new URL("../src/modules/movement-centre.js", import.meta.url), "utf8");
+ assert.match(movement, /optimized\.length>350000/);
+ assert.match(movement, /attempt<4/);
+ assert.match(movement, /image is still too large after compression/);
+});
