@@ -41,7 +41,7 @@ export function openDatabase() {
       request.onblocked = () => {
         blocked = true;
         databasePromise = undefined;
-        reject(new Error("A storage update is waiting for another open Optimum Form tab to close. Close other Optimum Form HER tabs, then try again."));
+        reject(new Error("A storage update is waiting for another open Optimum Form HER tab to close. Close other Optimum Form HER tabs, then try again."));
       };
     });
   }
@@ -82,7 +82,7 @@ export async function putRecord(storeName, record) {
     const transaction = db.transaction(storeName, "readwrite");
     transaction.objectStore(storeName).put(record);
     transaction.oncomplete = () => resolve(record);
-    const rejectSaveError=()=>{const error=transaction.error;if(error?.name==="QuotaExceededError"){const friendly=new Error("Optimum Form could not save because the browser storage allowance appears to be full. Delete a few old progress photos, then try again. Your existing photos have not been intentionally deleted.");friendly.name="QuotaExceededError";reject(friendly);return;}reject(error||new Error("Could not save local data."));};
+    const rejectSaveError=()=>{const error=transaction.error;if(error?.name==="QuotaExceededError"){const friendly=new Error("Optimum Form HER could not save because the browser storage allowance appears to be full. Delete a few old progress photos, then try again. Your existing photos have not been intentionally deleted.");friendly.name="QuotaExceededError";reject(friendly);return;}reject(error||new Error("Could not save local data."));};
     transaction.onerror = rejectSaveError;
     transaction.onabort = rejectSaveError;
   });

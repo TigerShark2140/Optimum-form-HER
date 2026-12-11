@@ -732,7 +732,7 @@ function exerciseGuideMarkup(ex,photoRecord=null){
 }
 async function optimizeExercisePhoto(file){
  if(!file||!file.type?.startsWith("image/"))throw new Error("Please choose an image file.");
- if(file.size>15*1024*1024)throw new Error("Choose a photo smaller than 15 MB. Optimum Form will resize it before saving.");
+ if(file.size>15*1024*1024)throw new Error("Choose a photo smaller than 15 MB. Optimum Form HER will resize it before saving.");
  const dataUrl=await new Promise((resolve,reject)=>{
   const reader=new FileReader();reader.onerror=()=>reject(new Error("The selected photo could not be read."));reader.onload=()=>resolve(String(reader.result||""));reader.readAsDataURL(file);
  });

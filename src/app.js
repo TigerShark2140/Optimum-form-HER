@@ -139,7 +139,7 @@ const steps = [
     {id:"nutritionTargets",label:"Target preferences (optional)",type:"textarea",placeholder:"Calories, protein, carbohydrates, fats, fibre, water, vitamins or minerals"},
     {id:"dietaryNeeds",label:"Dietary restrictions or preferences (optional)",type:"textarea",placeholder:"Foods you avoid or dietary preferences"}
   ]},
-  { title: "Appearance and accessibility", intro: "Choose how Optimum Form should look and feel.", fields: [
+  { title: "Appearance and accessibility", intro: "Choose how Optimum Form HER should look and feel.", fields: [
     {id:"appearance",label:"Appearance",type:"select",options:choices.appearance,default:"Dark"},
     {id:"textSize",label:"Text size",type:"select",options:choices.textSize,default:"Standard"},
     {id:"highContrast",label:"Use stronger contrast",type:"toggle"},
@@ -284,7 +284,7 @@ function wireLocalDataControls() {
   if(!button)return;
   button.addEventListener("click",async()=>{
     if(!window.confirm("Permanently delete all Optimum Form HER data on this device? This includes workouts, schedules, nutrition, progress and settings. Export a backup first if you may need this information."))return;
-    if(!window.confirm("Final confirmation: this cannot be undone. Delete every local Optimum Form record now?"))return;
+    if(!window.confirm("Final confirmation: this cannot be undone. Delete every local Optimum Form HER record now?"))return;
     button.disabled=true;
     if(status)status.textContent="Deleting local records…";
     try {
