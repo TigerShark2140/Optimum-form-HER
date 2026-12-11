@@ -32,7 +32,7 @@ test("validates a seven-day Coach Plan and normalizes exercise settings",()=>{
 
 test("rejects an unsupported file format or version",()=>{
   const payload=makePlan();payload.version=99;
-  assert.throws(()=>validateCoachPlan(payload,catalog),/supported Optimum Form Coach Plan/);
+  assert.throws(()=>validateCoachPlan(payload,catalog),/supported Optimum Form HER Coach Plan/);
 });
 
 test("rejects missing or duplicate weekdays",()=>{
