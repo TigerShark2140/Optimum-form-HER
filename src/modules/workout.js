@@ -1452,7 +1452,7 @@ function renderSession(root){
 async function compactOldSessions() {
  const records=await getAllRecords("workouts");
  const cutoff=Date.now()-30*24*60*60*1000;
- const old=records.filter(x=>x?.kind==="session"&&typeof x.completedAt==="string"&&/^\\d{4}-\\d{2}-\\d{2}T/.test(x.completedAt)&&Number.isFinite(new Date(x.completedAt).getTime())&&new Date(x.completedAt).getTime()<cutoff);
+ const old=records.filter(x=>x?.kind==="session"&&!["aerobics","yoga"].includes(x.trainingStyle)&&typeof x.completedAt==="string"&&/^\\d{4}-\\d{2}-\\d{2}T/.test(x.completedAt)&&Number.isFinite(new Date(x.completedAt).getTime())&&new Date(x.completedAt).getTime()<cutoff);
  const safeCount=value=>{const number=Number(value);return Number.isFinite(number)&&number>0?number:0;};
  for(const session of old){
   const month=session.completedAt.slice(0,7);
@@ -1466,7 +1466,7 @@ async function compactOldSessions() {
   const entries=Array.isArray(session.entries)?session.entries:[];
   const reps=entries.reduce((n,e)=>n+(Array.isArray(e?.sets)?e.sets.reduce((m,set)=>m+safeCount(set?.reps),0):0),0);
   const savedSetCount=entries.reduce((n,e)=>n+(Array.isArray(e?.sets)?e.sets.length:0),0);
-  const summary={id:summaryId,kind:"workout-monthly-summary",month,sessions:safeCount(existing?.sessions)+1,totalSets:safeCount(existing?.totalSets)+(session.totalSets!=null&&session.totalSets!==""&&Number.isFinite(Number(session.totalSets))&&Number(session.totalSets)>=0?Number(session.totalSets):savedSetCount),totalMinutes:safeCount(existing?.totalMinutes)+safeCount(session.durationMinutes),totalReps:safeCount(existing?.totalReps)+reps,compactedSessionIds:[...compactedIds,session.id],updatedAt:new Date().toISOString()};
+  const summary={id:summaryId,kind:"workout-monthly-summary",month,sessions:safeCount(existing?.sessions)+1,totalSets:safeCount(existing?.totalSets)+(session.totalSets!=null&&session.totalSets!==""&&Number.isFinite(Number(session.totalSets))&&Number(session.totalSets)>=0&&(Number(session.totalSets)>0||savedSetCount===0)?Number(session.totalSets):savedSetCount),totalMinutes:safeCount(existing?.totalMinutes)+safeCount(session.durationMinutes),totalReps:safeCount(existing?.totalReps)+reps,compactedSessionIds:[...compactedIds,session.id],updatedAt:new Date().toISOString()};
   await putRecord("progress",summary);
   await deleteRecord("workouts",session.id);
  }
