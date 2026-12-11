@@ -7,6 +7,7 @@ import { buildProgressSnapshot } from "../src/modules/progress.js";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts, recoveryScheduleSuggestion, buildTrainingStatusGuidance, buildGradualReturnSettings, normalizeDailyTrainingTargets, buildDailyTrainingTargetSummary, buildScheduledWorkoutRoutine } from "../src/modules/schedule.js";
 import { buildInAppScheduleReminders } from "../src/modules/reminders.js";
+import { buildTrainingRecommendations } from "../src/modules/recommendations.js";
 import { generateWeeklyWorkoutPlan, estimateWeeklyPlannerSessionMinutes, buildWeeklyPlannerReadiness } from "../src/modules/weekly-planner.js";
 import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, buildWorkoutSubstitutionOptions, buildWorkoutPhaseProgress, buildWorkoutPhaseHistorySummary, buildFitnessAssessmentReview, buildWorkoutPlanImprovementSuggestions, estimateWorkoutDuration, buildWorkoutTimeGuidance, localWorkoutDateKey } from "../src/modules/workout.js";
 
@@ -2232,6 +2233,19 @@ test("calendar training entries open the matching workout or Kegel screen", asyn
  assert.ok(kegel.includes('if(startMode==="strength"||startMode==="relax"){startSession(startMode);return;}'));
 });
 
+
+test("weekly recommendations reserve and schedule an explicit complete rest day", () => {
+ const result=buildTrainingRecommendations({availableDays:["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],goals:["Build muscle"],weeklyFrequency:"4"});
+ assert.equal(result.restDays.length,1);
+ const rest=result.entries.filter(item=>item.category==="recovery");
+ assert.equal(rest.length,1);
+ assert.equal(rest[0].title,"Complete rest day");
+ assert.equal(rest[0].minutes,0);
+ assert.ok(!result.entries.some(item=>item.category!=="recovery"&&item.day===rest[0].day));
+ const preferred=buildTrainingRecommendations({availableDays:["Monday","Tuesday","Wednesday","Thursday","Friday"],restDays:["Wednesday"],goals:["General fitness"]});
+ assert.equal(preferred.restDays[0],"Wednesday");
+ assert.ok(!preferred.entries.some(item=>item.category!=="recovery"&&item.day==="Wednesday"));
+});
 
 test("weekly training recommendations include Aerobics and Yoga and require approval before adding a recurring calendar plan", async () => {
  const source=await read("../src/modules/recommendations.js");
