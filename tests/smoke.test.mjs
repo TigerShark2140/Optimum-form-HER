@@ -503,6 +503,9 @@ test("older workout compaction is safe to retry without double-counting sessions
   for (const feature of [
     "compactedSessionIds", "compactedIds.includes(session.id)",
     "compactedSessionIds:[...compactedIds,session.id]",
+    "typeof x.completedAt===\"string\"", "Number.isFinite(new Date(x.completedAt).getTime())",
+    "const safeCount=value=>", "Number.isFinite(number)&&number>0?number:0",
+    "Array.isArray(e?.sets)", "safeCount(set?.reps)", "savedSetCount",
     "await deleteRecord(\"workouts\",session.id)"
   ]) {
     assert.ok(source.includes(feature), `Retry-safe workout compaction is missing: ${feature}`);
