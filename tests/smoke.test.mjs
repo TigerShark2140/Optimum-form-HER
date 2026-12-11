@@ -1145,18 +1145,20 @@ test("My Progress keeps Yoga and Aerobics out of workout trends and ignores inva
  const result=buildProgressSnapshot({workouts:[
   {id:"strength",kind:"session",trainingStyle:"calisthenics",completedAt:"2026-05-10T12:00:00Z",durationMinutes:30,totalSets:3,entries:[{sets:[{reps:10},{reps:-4},{reps:"not-a-number"}]}]},
   {id:"fallback",kind:"session",trainingStyle:"gym",completedAt:"2026-05-11T12:00:00Z",durationMinutes:"invalid",totalSets:-2,entries:[{sets:[{reps:8},{reps:-5}]}]},
-  {id:"yoga",kind:"session",trainingStyle:"yoga",completedAt:"2026-05-12T12:00:00Z",durationMinutes:45,totalSets:0},
+  {id:"zero-total",kind:"session",trainingStyle:"gym",completedAt:"2026-05-12T12:00:00Z",durationMinutes:0,totalSets:0,entries:[{sets:[{reps:4}]}]},
+  {id:"missing-total",kind:"session",trainingStyle:"gym",completedAt:"2026-05-13T12:00:00Z",durationMinutes:0,entries:[{sets:[{reps:5},{reps:0}]}]},
+  {id:"yoga",kind:"session",trainingStyle:"yoga",completedAt:"2026-05-14T12:00:00Z",durationMinutes:45,totalSets:0},
   {id:"aerobics",kind:"session",trainingStyle:"aerobics",completedAt:"2026-05-13T12:00:00Z",durationMinutes:20,totalSets:0}
  ]},window);
- assert.equal(result.workout.sessions,2);
+ assert.equal(result.workout.sessions,4);
  assert.equal(result.workout.minutes,30,"Invalid workout duration must not inflate training minutes");
- assert.equal(result.workout.sets,5,"A malformed stored set total should fall back to actual saved set arrays");
- assert.equal(result.workout.reps,18,"Negative and non-numeric repetitions must not be counted");
+ assert.equal(result.workout.sets,8,"Malformed, missing or zero totals should fall back to saved sets when saved sets exist");
+ assert.equal(result.workout.reps,27,"Negative and non-numeric repetitions must not be counted");
  assert.equal(result.movement.yoga.sessions,1);
  assert.equal(result.movement.yoga.minutes,45);
  assert.equal(result.movement.aerobics.sessions,1);
  assert.equal(result.movement.aerobics.minutes,20);
- assert.equal(result.workout.weeks.reduce((sum,bucket)=>sum+bucket.count,0),2,"Workout trends must exclude Yoga and Aerobics sessions already reported in their own sections");
+ assert.equal(result.workout.weeks.reduce((sum,bucket)=>sum+bucket.count,0),4,"Workout trends must exclude Yoga and Aerobics sessions already reported in their own sections");
 });
 
 test("My Progress excludes negative or malformed movement, Kegel and archived totals", () => {
