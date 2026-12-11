@@ -9,7 +9,7 @@ const boundedInt = (value,min,max) => Number.isInteger(value) && value >= min &&
 const makeId = () => globalThis.crypto?.randomUUID?.() || "coach-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,10);
 
 export function validateCoachPlan(payload, exerciseCatalog) {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload) || payload.format !== COACH_PLAN_FORMAT || payload.version !== COACH_PLAN_VERSION) throw new Error("This is not a supported Optimum Form Coach Plan file.");
+  if (!payload || typeof payload !== "object" || Array.isArray(payload) || payload.format !== COACH_PLAN_FORMAT || payload.version !== COACH_PLAN_VERSION) throw new Error("This is not a supported Optimum Form HER Coach Plan file.");
   if (!payload.plan || typeof payload.plan !== "object" || Array.isArray(payload.plan)) throw new Error("The plan information is missing.");
   const plan=payload.plan;
   if (!text(plan.name,80)) throw new Error("The plan needs a name of 1–80 characters.");
@@ -25,7 +25,7 @@ export function validateCoachPlan(payload, exerciseCatalog) {
     if (!Array.isArray(day.exercises) || day.exercises.length < 1 || day.exercises.length > 20) throw new Error(day.day + " must contain 1–20 exercises.");
     const exercises = day.exercises.map(item => {
       const exercise=known.get(item?.exerciseId);
-      if (!exercise) throw new Error("An exercise is not in this version of the Optimum Form exercise library: " + String(item?.exerciseId || "unknown") + ".");
+      if (!exercise) throw new Error("An exercise is not in this version of the Optimum Form HER exercise library: " + String(item?.exerciseId || "unknown") + ".");
       const mode=item.mode === "timed" ? "timed" : "reps";
       const sets=item.sets ?? 3, reps=item.reps ?? 10, restSeconds=item.restSeconds ?? 60, durationSeconds=item.durationSeconds ?? 30;
       if (!boundedInt(sets,1,10) || !boundedInt(restSeconds,0,600) || (mode==="reps" ? !boundedInt(reps,1,100) : !boundedInt(durationSeconds,5,600))) throw new Error("Exercise settings are outside the allowed limits.");

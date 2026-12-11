@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { posix as path } from "node:path";
 import { createPrivacyCredential, verifyPrivacyCredential } from "../src/modules/privacy-credentials.js";
+import { buildProgressSnapshot } from "../src/modules/progress.js";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts, recoveryScheduleSuggestion, buildTrainingStatusGuidance, buildGradualReturnSettings, normalizeDailyTrainingTargets, buildDailyTrainingTargetSummary, buildScheduledWorkoutRoutine } from "../src/modules/schedule.js";
 import { buildInAppScheduleReminders } from "../src/modules/reminders.js";
@@ -23,7 +24,7 @@ test("section navigation uses a side-positioned floating back button instead of 
   const html = await read("../index.html");
   const app = await read("../src/app.js");
   const css = await read("../styles/app.css");
-  assert.ok(html.includes('<link rel="stylesheet" href="./styles/app.css?v=101">'));
+  assert.ok(html.includes('<link rel="stylesheet" href="./styles/app.css?v=104">'));
   assert.match(html, /<button class="screen-back" id="screen-back"[^>]*hidden>← Back<\/button>\s*<div class="app-shell">/);
   assert.doesNotMatch(html, /Back to Home/);
   assert.match(app, /screenHistory\.push\(currentScreen\)/);
@@ -2040,7 +2041,7 @@ test("Screen changes use concise accessible announcements without exposing priva
 test("All interactive controls receive a consistent visible keyboard focus indicator", async () => {
  const css=await read("../styles/app.css");
  assert.ok(css.includes(":where(button,a,input,select,textarea,summary,[tabindex]):focus-visible"));
- assert.ok(css.includes("outline:2px solid #78bdff;outline-offset:3px"));
+ assert.ok(css.includes("outline:2px solid #ff9bd0;outline-offset:3px"));
 });
 
 test("Navigation provides a skip-to-content link and explicit main-content relationships", async () => {
