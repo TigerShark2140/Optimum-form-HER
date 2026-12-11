@@ -55,6 +55,14 @@ test("rejects unsafe numeric settings and invalid week start dates",()=>{
   assert.throws(()=>validateCoachPlan(date,catalog),/valid Monday/);
 });
 
+
+test("rejects impossible calendar dates even when JavaScript would normalize them to Monday",()=>{
+  for (const weekStart of ["2026-02-30","2025-02-29","2026-13-01"]) {
+    const payload=makePlan();payload.plan.weekStart=weekStart;
+    assert.throws(()=>validateCoachPlan(payload,catalog),/valid Monday/);
+  }
+});
+
 test("supports timed exercise entries",()=>{
   const payload=makePlan();payload.plan.days[0].exercises[0]={exerciseId:"push-up",mode:"timed",sets:2,durationSeconds:30,restSeconds:45};
   const result=validateCoachPlan(payload,catalog);
