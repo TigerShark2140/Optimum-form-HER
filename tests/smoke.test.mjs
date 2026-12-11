@@ -1425,6 +1425,22 @@ test("Nutrition catalogue validation rejects duplicate IDs, invalid nutrient val
  assert.ok(validateFoodDatabase([null]).some(message=>message.includes("not a record")));
 });
 
+test("My Progress excludes negative imported nutrient values from totals, averages and trends", () => {
+ const window={start:new Date("2026-06-01T00:00:00"),end:new Date("2026-06-30T23:59:59")};
+ const result=buildProgressSnapshot({nutrition:[
+  {id:"meal-valid",kind:"meal",date:"2026-06-02",values:{calories:500,protein:25}},
+  {id:"meal-negative",kind:"meal",date:"2026-06-03",values:{calories:-900,protein:-10}},
+  {id:"meal-invalid",kind:"meal",date:"2026-06-04",values:{calories:"unknown",protein:null}}
+ ]},window);
+ assert.equal(result.nutrition.totals.calories,500);
+ assert.equal(result.nutrition.averages.calories,500);
+ assert.equal(result.nutrition.averageDays.calories,1);
+ assert.equal(result.nutrition.totals.protein,25);
+ assert.equal(result.nutrition.averages.protein,25);
+ assert.equal(result.nutrition.averageDays.protein,1);
+ assert.equal(result.nutrition.trends.calories.reduce((sum,bucket)=>sum+(bucket.value||0),0),500);
+});
+
 test("My Progress preserves unknown nutrient totals and trend buckets separately from recorded zero", () => {
  const window={start:new Date("2026-05-01T00:00:00"),end:new Date("2026-05-10T23:59:59")};
  const result=buildProgressSnapshot({nutrition:[
