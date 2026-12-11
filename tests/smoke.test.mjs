@@ -512,6 +512,12 @@ test("Workout compaction preserves separate Yoga and Aerobics histories and reco
  assert.ok(source.includes('Number(session.totalSets)>0||savedSetCount===0'),"When archived sessions contain saved sets but a zero stored total, compaction must recover the actual set count");
 });
 
+test("Workout archive rejects impossible calendar timestamps before choosing a summary month", async () => {
+ const source=await read("../src/modules/workout.js");
+ assert.ok(source.includes("const validArchiveTimestamp=value=>"),"Archive dates need explicit calendar validation");
+ assert.ok(source.includes("calendar.getUTCDate()===day"),"Impossible days such as February 30 must not be normalized into another month before compaction");
+});
+
 test("older workout compaction is safe to retry without double-counting sessions", async () => {
   const source = await read("../src/modules/workout.js");
   for (const feature of [
@@ -1632,7 +1638,7 @@ test("My Progress rejects impossible calendar dates instead of normalizing them 
  const {parseProgressDate}=await import("../src/modules/progress.js");
  assert.equal(parseProgressDate("2026-02-28").getDate(),28);
  assert.equal(parseProgressDate("2024-02-29").getDate(),29,"Valid leap days should remain valid");
- for(const invalid of ["2026-02-29","2026-04-31","2026-13-01","2026-00-10","2026-02-00"])assert.equal(parseProgressDate(invalid),null,"Impossible calendar date should be rejected: "+invalid);
+ for(const invalid of ["2026-02-29","2026-04-31","2026-13-01","2026-00-10","2026-02-00","2026-02-30T12:00:00Z","2026-02-29T08:00:00Z"])assert.equal(parseProgressDate(invalid),null,"Impossible calendar date should be rejected: "+invalid);
  assert.equal(parseProgressDate("2026-05-12T12:30:00Z").toISOString(),"2026-05-12T12:30:00.000Z","Valid stored timestamps should remain supported");
  const source=await read("../src/modules/progress.js");
  assert.ok(source.includes("const startDate=parseDate(customStart),endDate=parseDate(customEnd)"),"Custom range boundaries must use strict calendar validation");
