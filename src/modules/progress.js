@@ -4,7 +4,8 @@ import { createPrivacyCredential, verifyPrivacyCredential } from "./privacy-cred
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 export function safeProgressPhotoDataUrl(value){return typeof value==="string"&&value.length<=350000&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)?value:"";}
 const localDate=date=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
-const parseDate=value=>{if(!value)return null;const date=/^\d{4}-\d{2}-\d{2}$/.test(String(value))?new Date(value+"T12:00:00"):new Date(value);return Number.isNaN(date.getTime())?null:date;};
+export function parseProgressDate(value){if(!value)return null;const raw=String(value),dateOnly=/^\d{4}-\d{2}-\d{2}$/.test(raw),date=dateOnly?new Date(raw+"T12:00:00"):new Date(raw);if(Number.isNaN(date.getTime()))return null;if(dateOnly&&localDate(date)!==raw)return null;return date;}
+const parseDate=parseProgressDate;
 const inRange=(value,start,end)=>{const date=parseDate(value);return Boolean(date&&date>=start&&date<=end);};
 const sum=(items,key)=>items.reduce((total,item)=>total+(Number(item[key])||0),0);
 const duration=seconds=>{const value=Math.max(0,Math.round(seconds||0)),hours=Math.floor(value/3600),minutes=Math.floor(value%3600/60);return hours?hours+"h "+minutes+"m":minutes+"m";};
@@ -46,7 +47,7 @@ if(typeof document!=="undefined"){
 function dateWindow(){
  const now=new Date();now.setHours(23,59,59,999);
  if(selectedRange==="all")return {start:new Date(0),end:now};
- if(selectedRange==="custom"&&customStart&&customEnd){const start=new Date(customStart+"T00:00:00"),end=new Date(customEnd+"T23:59:59.999");if(start<=end)return {start,end};}
+ if(selectedRange==="custom"&&customStart&&customEnd){const startDate=parseDate(customStart),endDate=parseDate(customEnd);if(startDate&&endDate){const start=new Date(startDate);start.setHours(0,0,0,0);const end=new Date(endDate);end.setHours(23,59,59,999);if(start<=end)return {start,end};}}
  const days=Number(selectedRange)||30,start=new Date(now);start.setHours(0,0,0,0);start.setDate(start.getDate()-(days-1));return {start,end:now};
 }
 function trendBuckets(records,dateKey,window,valueKey=null){
@@ -275,5 +276,5 @@ export async function renderProgress(root){
  root.querySelectorAll("[data-delete-measurement]").forEach(button=>button.addEventListener("click",async()=>{const id=button.dataset.deleteMeasurement;if(!id)return;await deleteRecord("progress",id);notice="Custom measurement deleted from this device.";await renderProgress(root);}));
  root.querySelector("#progress-range").addEventListener("change",event=>{selectedRange=event.target.value;notice="";renderProgress(root);});
  root.querySelector("#progress-trend").addEventListener("change",event=>{selectedTrend=event.target.value;notice="";renderProgress(root);});
- root.querySelector("#progress-apply")?.addEventListener("click",()=>{customStart=root.querySelector("#progress-from").value;customEnd=root.querySelector("#progress-to").value;if(!customStart||!customEnd||customStart>customEnd){notice="Choose a valid start and end date.";renderProgress(root);return;}selectedRange="custom";notice="Custom date range applied.";renderProgress(root);});
+ root.querySelector("#progress-apply")?.addEventListener("click",()=>{customStart=root.querySelector("#progress-from").value;customEnd=root.querySelector("#progress-to").value;const start=parseDate(customStart),end=parseDate(customEnd);if(!start||!end||start>end){notice="Choose valid calendar dates with the start date no later than the end date.";renderProgress(root);return;}selectedRange="custom";notice="Custom date range applied.";renderProgress(root);});
 }
