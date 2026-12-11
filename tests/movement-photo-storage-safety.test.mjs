@@ -8,3 +8,11 @@ test("Aerobics and Yoga demonstration photos are resized and capped before local
  assert.match(movement, /attempt<4/);
  assert.match(movement, /image is still too large after compression/);
 });
+
+test("Aerobics and Yoga reload their saved demonstration photos from local storage", async () => {
+ const movement = await readFile(new URL("../src/modules/movement-centre.js", import.meta.url), "utf8");
+ assert.match(movement, /const savedProgress=await getAllRecords\("progress"\)/);
+ assert.match(movement, /record\?\.kind==="movement-reference-photo"/);
+ assert.match(movement, /record\.trainingStyle===kind/);
+ assert.match(movement, /photoRecords=Object\.fromEntries/);
+});
