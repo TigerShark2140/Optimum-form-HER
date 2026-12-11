@@ -1505,6 +1505,16 @@ test("My Progress can edit a saved photo date and note without replacing its ima
  assert.ok(source.includes('existingPhotos.length>=100'), "Editing an existing photo should not count as adding another toward the photo cap");
 });
 
+test("My Progress rejects impossible calendar dates instead of normalizing them into another month", async () => {
+ const {parseProgressDate}=await import("../src/modules/progress.js");
+ assert.equal(parseProgressDate("2026-02-28").getDate(),28);
+ assert.equal(parseProgressDate("2024-02-29").getDate(),29,"Valid leap days should remain valid");
+ for(const invalid of ["2026-02-29","2026-04-31","2026-13-01","2026-00-10","2026-02-00"])assert.equal(parseProgressDate(invalid),null,"Impossible calendar date should be rejected: "+invalid);
+ assert.equal(parseProgressDate("2026-05-12T12:30:00Z").toISOString(),"2026-05-12T12:30:00.000Z","Valid stored timestamps should remain supported");
+ const source=await read("../src/modules/progress.js");
+ assert.ok(source.includes("const startDate=parseDate(customStart),endDate=parseDate(customEnd)"),"Custom range boundaries must use strict calendar validation");
+});
+
 test("My Progress builds a unified, date-filtered timeline without changing saved records", async () => {
  const source=await read("../src/modules/progress.js");
  const {buildProgressTimeline}=await import("../src/modules/progress.js");
