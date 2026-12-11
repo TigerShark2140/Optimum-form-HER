@@ -60,3 +60,11 @@ test("supports timed exercise entries",()=>{
   assert.equal(result.days[0].exercises[0].mode,"timed");
   assert.equal(result.days[0].exercises[0].durationSeconds,30);
 });
+
+test("Coach Plan file selection ignores stale asynchronous reads", async () => {
+ const source = await readFile(new URL("../src/modules/ai-coach.js", import.meta.url), "utf8");
+ assert.match(source, /let pendingPlan=null,selectionRevision=0/);
+ assert.match(source, /const revision=\+\+selectionRevision/);
+ assert.match(source, /if\(revision!==selectionRevision\)return/);
+ assert.match(source, /pendingPlan=parsedPlan/);
+});
