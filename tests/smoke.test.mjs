@@ -9,7 +9,7 @@ import { occurrence, findConflicts, recoveryScheduleSuggestion, buildTrainingSta
 import { buildInAppScheduleReminders } from "../src/modules/reminders.js";
 import { buildTrainingRecommendations } from "../src/modules/recommendations.js";
 import { generateWeeklyWorkoutPlan, estimateWeeklyPlannerSessionMinutes, buildWeeklyPlannerReadiness } from "../src/modules/weekly-planner.js";
-import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, buildWorkoutSubstitutionOptions, buildWorkoutPhaseProgress, buildWorkoutPhaseHistorySummary, buildFitnessAssessmentReview, buildWorkoutPlanImprovementSuggestions, estimateWorkoutDuration, buildWorkoutTimeGuidance, localWorkoutDateKey } from "../src/modules/workout.js";
+import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, pauseGuidedStateForBackground, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, buildWorkoutSubstitutionOptions, buildWorkoutPhaseProgress, buildWorkoutPhaseHistorySummary, buildFitnessAssessmentReview, buildWorkoutPlanImprovementSuggestions, estimateWorkoutDuration, buildWorkoutTimeGuidance, localWorkoutDateKey } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -2559,4 +2559,22 @@ test("alternating schedule rotation uses calendar weeks across daylight-saving t
  assert.equal(calendarWeeksBetween("2026-10-26","2026-11-02"),1);
  assert.equal(calendarWeeksBetween("2026-03-09","2026-03-02"),-1);
  assert.equal(calendarWeeksBetween("2026-03-02","2026-03-16"),2);
+});
+
+test("Guided routines pause on app background and preserve remaining phase time", () => {
+ const working={stage:"working",stageEndsAt:15000,repIndex:2,phaseIndex:1};
+ assert.equal(pauseGuidedStateForBackground(working,10000),true);
+ assert.equal(working.stage,"paused");
+ assert.equal(working.pausedFromStage,"working");
+ assert.equal(working.pausedRemainingMs,5000);
+ assert.equal(working.repIndex,2);
+ assert.equal(working.phaseIndex,1);
+ const resting={stage:"resting",stageEndsAt:7000};
+ assert.equal(pauseGuidedStateForBackground(resting,10000),true);
+ assert.equal(resting.pausedRemainingMs,0,"An expired phase should resume at zero rather than gain extra time");
+ const alreadyPaused={stage:"paused",pausedRemainingMs:3000};
+ assert.equal(pauseGuidedStateForBackground(alreadyPaused,10000),false);
+ assert.equal(alreadyPaused.pausedRemainingMs,3000);
+ const complete={stage:"complete"};
+ assert.equal(pauseGuidedStateForBackground(complete,10000),false);
 });
