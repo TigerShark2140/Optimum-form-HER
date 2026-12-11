@@ -1452,7 +1452,8 @@ function renderSession(root){
 async function compactOldSessions() {
  const records=await getAllRecords("workouts");
  const cutoff=Date.now()-30*24*60*60*1000;
- const old=records.filter(x=>x?.kind==="session"&&!["aerobics","yoga"].includes(x.trainingStyle)&&typeof x.completedAt==="string"&&/^\\d{4}-\\d{2}-\\d{2}T/.test(x.completedAt)&&Number.isFinite(new Date(x.completedAt).getTime())&&new Date(x.completedAt).getTime()<cutoff);
+ const validArchiveTimestamp=value=>{if(typeof value!=="string")return false;const match=/^(\\d{4})-(\\d{2})-(\\d{2})T/.exec(value);if(!match||!Number.isFinite(new Date(value).getTime()))return false;const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]),calendar=new Date(Date.UTC(year,month-1,day));return calendar.getUTCFullYear()===year&&calendar.getUTCMonth()+1===month&&calendar.getUTCDate()===day;};
+ const old=records.filter(x=>x?.kind==="session"&&!["aerobics","yoga"].includes(x.trainingStyle)&&validArchiveTimestamp(x.completedAt)&&new Date(x.completedAt).getTime()<cutoff);
  const safeCount=value=>{const number=Number(value);return Number.isFinite(number)&&number>0?number:0;};
  for(const session of old){
   const month=session.completedAt.slice(0,7);
