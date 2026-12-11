@@ -1414,6 +1414,19 @@ test("My Progress keeps optional custom measurements separate and within the sel
  assert.equal(result.fitness.assessments,1,"Custom measurements must not be counted as fitness assessments");
 });
 
+test("My Progress excludes blank or non-finite imported custom measurements but preserves a real zero", () => {
+ const window={start:new Date("2026-05-01T00:00:00"),end:new Date("2026-05-31T23:59:59")};
+ const result=buildProgressSnapshot({progress:[
+  {id:"valid-zero",kind:"custom-measurement",label:"Pain score",value:0,unit:"/10",recordedAt:"2026-05-03T12:00:00Z"},
+  {id:"blank",kind:"custom-measurement",label:"Waist",value:null,unit:"cm",recordedAt:"2026-05-04T12:00:00Z"},
+  {id:"empty",kind:"custom-measurement",label:"Arm",value:"",unit:"cm",recordedAt:"2026-05-05T12:00:00Z"},
+  {id:"invalid",kind:"custom-measurement",label:"Thigh",value:"not recorded",unit:"cm",recordedAt:"2026-05-06T12:00:00Z"}
+ ]},window);
+ assert.deepEqual(result.fitness.customMeasurements.map(item=>item.id),["valid-zero"],"Only actual finite measurement values should enter history; zero is a valid recorded value");
+ assert.equal(result.fitness.customMeasurementGroups.length,1);
+ assert.equal(result.fitness.customMeasurementGroups[0].entries[0].value,0);
+});
+
 test("My Progress provides a local-only custom measurement form with bounded input validation", async () => {
  const source=await read("../src/modules/progress.js");
  assert.ok(source.includes('id="custom-measurement-form"'));
