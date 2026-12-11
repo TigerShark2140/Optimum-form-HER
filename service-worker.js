@@ -1,9 +1,9 @@
-const CACHE_NAME = "optimum-form-shell-v127";
+const CACHE_NAME = "optimum-form-her-shell-v1";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./styles/app.css?v=102",
+  "./styles/app.css?v=103",
   "./src/app.js",
   "./src/modules/workout.js",
   "./src/modules/layout.js",
@@ -18,10 +18,9 @@ const APP_SHELL = [
   "./src/modules/nutrition.js",
   "./src/data/foods.js",
   "./src/modules/kegel.js",
-  "./src/modules/edging.js",
-  "./src/modules/edging-challenge.js",
-  "./src/modules/edging-privacy.js",
-  "./src/modules/edging-backup.js",
+  "./src/modules/aerobics.js",
+  "./src/modules/yoga.js",
+  "./src/modules/movement-centre.js",
   "./src/modules/progress.js",
   "./src/modules/backup.js",
   "./src/modules/training-cues.js",

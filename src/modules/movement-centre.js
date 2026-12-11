@@ -1,0 +1,80 @@
+import { getAllRecords, putRecord } from "../core/database.js";
+
+const LIBRARIES={
+ aerobics:{
+  title:"Aerobics",filters:["All","Low impact","Dance","Intervals","Endurance"],
+  moves:[
+   ["March & Reach","Warm-up",4,"March gently in place, gradually adding comfortable arm reaches.","Keep the steps small and the arms below shoulder height."],
+   ["Step Touch","Low impact",5,"Step sideways, bring the other foot in, then change direction. Add relaxed arm swings.","Use a smaller step or hold a stable support."],
+   ["Side Step & Reach","Low impact",5,"Travel side to side while reaching across the body in a smooth rhythm.","Keep the reach low and the step narrow."],
+   ["Heel Dig & Curl","Low impact",5,"Alternate a heel touch in front with a gentle heel curl behind.","Keep the curl small and use a chair for balance if helpful."],
+   ["Standing Knee Drives","Intervals",5,"Alternate lifting one knee while driving the opposite arm forward.","Slow down and lift only as high as feels comfortable."],
+   ["Boxer Step","Dance",6,"Shift weight gently between feet with relaxed alternating punches.","Stay planted and make the arm movements smaller."],
+   ["Grapevine Travel","Dance",6,"Step sideways, cross the trailing foot behind, step sideways again and tap.","Replace the cross-step with a simple side step."],
+   ["Low-impact Dance Flow","Dance",8,"Combine step touch, heel digs and knee drives in a continuous sequence.","Choose two movements and keep a conversational pace."],
+   ["Power March","Endurance",8,"March with purposeful arm drive at a steady, sustainable pace.","Reduce speed and knee lift; pause whenever needed."],
+   ["Reverse Toe Tap","Low impact",5,"Tap one foot diagonally behind, return to centre and alternate.","Use a shorter tap and keep a hand near a support."],
+   ["Cardio Intervals","Intervals",10,"Alternate 40 seconds of brisk step touch with 20 seconds of easy marching. Repeat with heel digs.","Use 20 seconds of work and 40 seconds of recovery."],
+   ["Cool-down Walk","Cool-down",4,"Walk slowly in place and let breathing settle. Gently move shoulders and ankles.","Sit and perform comfortable ankle and shoulder movements."]
+  ],
+  routines:[
+   ["Gentle Start","Beginner",15,["March & Reach","Step Touch","Side Step & Reach","Heel Dig & Curl","Cool-down Walk"],"Low-impact introduction with no jumping."],
+   ["Dance & Rhythm","Beginner–Intermediate",22,["March & Reach","Step Touch","Grapevine Travel","Boxer Step","Low-impact Dance Flow","Cool-down Walk"],"Coordination and steady cardio."],
+   ["Cardio Endurance","Intermediate",25,["March & Reach","Power March","Side Step & Reach","Low-impact Dance Flow","Reverse Toe Tap","Cool-down Walk"],"A continuous moderate session with flexible pacing."],
+   ["Interval Conditioning","Intermediate",20,["March & Reach","Cardio Intervals","Boxer Step","Cool-down Walk"],"Alternating effort and recovery without required impact."]
+  ]
+ },
+ yoga:{
+  title:"Yoga",filters:["All","Gentle","Mobility","Balance","Strength","Restorative"],
+  moves:[
+   ["Mountain Pose","Gentle",2,"Stand comfortably with feet grounded, knees soft and shoulders relaxed. Breathe naturally.","Stand beside a wall or practise seated with a tall, comfortable posture."],
+   ["Cat–Cow","Mobility",3,"On hands and knees, gently alternate rounding and lengthening the spine with your breath.","Practise seated with hands on thighs and a small comfortable movement."],
+   ["Supported Child’s Pose","Restorative",3,"Ease hips back and rest the torso forward only as far as comfortable.","Place cushions under the torso or choose a supported seated rest."],
+   ["Downward Dog","Mobility",2,"Lift hips back and up while keeping knees softly bent and spine long.","Place hands on a wall and step back into a gentle hip hinge."],
+   ["Low Lunge","Mobility",2,"Step one foot forward, lower the back knee onto padding and shift gently until a mild front-hip stretch is felt.","Keep the torso upright and reduce depth; use a chair for support."],
+   ["Warrior II","Strength",2,"Stand with feet wide, turn the front foot out and bend the front knee within a comfortable range. Extend arms.","Shorten the stance and keep the front knee less bent."],
+   ["Tree Balance","Balance",2,"Stand tall with toes of one foot on the floor beside the standing foot, or rest the sole at the calf.","Hold a wall or chair; keep toes on the floor."],
+   ["Bridge Pose","Strength",3,"Lie on your back with knees bent. Lift hips to a comfortable height, then lower slowly.","Lift only a small distance or practise gentle pelvic tilts."],
+   ["Seated Forward Fold","Gentle",3,"Sit with legs comfortably extended or knees bent. Hinge slightly from hips and rest hands on thighs or shins.","Sit on a folded blanket and keep knees bent; do not pull yourself down."],
+   ["Supine Figure Four","Restorative",3,"Lie on your back, cross one ankle over the opposite thigh and draw legs closer only to a mild stretch.","Keep the lower foot grounded and reduce the range."],
+   ["Legs on Chair","Restorative",5,"Lie on your back with calves resting on a chair or sofa. Relax and breathe naturally.","Place cushions beneath the knees if more comfortable."],
+   ["Supine Twist","Mobility",3,"Lie on your back with knees bent and let them move a small distance to one side.","Support knees with a cushion and use a small range."]
+  ],
+  routines:[
+   ["Gentle Foundations","Beginner",15,["Mountain Pose","Cat–Cow","Low Lunge","Seated Forward Fold","Legs on Chair"],"Breath-led introduction to comfortable movement."],
+   ["Mobility Flow","Beginner–Intermediate",18,["Mountain Pose","Cat–Cow","Downward Dog","Low Lunge","Supine Twist","Supported Child’s Pose"],"Gentle whole-body mobility."],
+   ["Balance & Strength","Intermediate",20,["Mountain Pose","Warrior II","Tree Balance","Bridge Pose","Supine Figure Four"],"Controlled standing balance and basic strength."],
+   ["Restorative Reset","All levels",15,["Supported Child’s Pose","Seated Forward Fold","Supine Figure Four","Legs on Chair","Supine Twist"],"A supported, low-effort practice."]
+  ]
+ }
+};
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now()+"-"+Math.random().toString(16).slice(2);
+
+export async function renderMovementCentre(root,kind){
+ if(!root||!LIBRARIES[kind])return;
+ const data=LIBRARIES[kind];let filter="All",query="",routine=null,index=0,started=0;
+ const history=async()=>(await getAllRecords("workouts")).filter(x=>x.kind==="session"&&x.trainingStyle===kind).sort((a,b)=>String(b.completedAt).localeCompare(String(a.completedAt)));
+ const render=async()=>{
+  const sessions=await history(),moves=data.moves.filter(m=>(filter==="All"||m[1]===filter)&&(!query||m[0].toLowerCase().includes(query)));
+  root.innerHTML='<div class="movement-centre"><section class="movement-panel"><h3>Guided programmes</h3><p class="muted small-copy">Each programme is a complete sequence. Adjust the range and pace to suit your day; skip any movement that does not feel right.</p><div class="movement-routines">'+data.routines.map((r,i)=>'<article class="movement-routine"><span class="pill">'+esc(r[1])+'</span><h4>'+esc(r[0])+'</h4><p class="muted small-copy">'+esc(r[4])+'</p><p class="movement-meta">'+r[2]+' min · '+r[3].length+' movements</p><button class="button primary" type="button" data-routine="'+i+'">Start programme</button></article>').join("")+'</div></section><section class="movement-panel"><h3>Movement library</h3><label class="movement-search">Search movements<input id="movement-query" type="search" placeholder="Find a movement" value="'+esc(query)+'"></label><div class="filter-row">'+data.filters.map(f=>'<button class="filter-chip '+(f===filter?'selected':'')+'" type="button" data-filter="'+esc(f)+'">'+esc(f)+'</button>').join("")+'</div><div class="movement-library">'+moves.map(m=>'<details class="movement-card"><summary><strong>'+esc(m[0])+'</strong><span>'+esc(m[1])+' · '+m[2]+' min</span></summary><p>'+esc(m[3])+'</p><p class="muted small-copy"><strong>Adaptation:</strong> '+esc(m[4])+'</p></details>').join("")+'</div></section><section class="movement-panel"><h3>My '+data.title+' history</h3><div class="progress-metrics"><article><span>Completed sessions</span><strong>'+sessions.length+'</strong></article><article><span>Total minutes</span><strong>'+sessions.reduce((n,s)=>n+(Number(s.durationMinutes)||0),0)+'</strong></article><article><span>Last 30 days</span><strong>'+sessions.filter(s=>Date.now()-new Date(s.completedAt).getTime()<30*86400000).length+'</strong></article></div>'+(sessions.length?'<ul class="movement-history">'+sessions.slice(0,8).map(s=>'<li><span><strong>'+esc(s.title)+'</strong><small>'+new Date(s.completedAt).toLocaleDateString()+'</small></span><strong>'+Number(s.durationMinutes||0)+' min</strong></li>').join("")+'</ul>':'<p class="muted small-copy">Completed programmes will appear here and in My Progress.</p>')+'</section></div>';
+  root.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.filter;void render();}));
+  root.querySelector("#movement-query").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();const p=e.target.selectionStart;void render().then(()=>{const q=root.querySelector("#movement-query");q.focus();q.setSelectionRange(p,p);});});
+  root.querySelectorAll("[data-routine]").forEach(b=>b.addEventListener("click",()=>begin(Number(b.dataset.routine))));
+ };
+ const begin=i=>{routine=data.routines[i];index=0;started=Date.now();showStep();};
+ const showStep=()=>{
+  const names=routine[3],move=data.moves.find(m=>m[0]===names[index]);
+  root.innerHTML='<section class="movement-session movement-panel"><p class="eyebrow">GUIDED '+data.title.toUpperCase()+' · '+(index+1)+' OF '+names.length+'</p><h3>'+esc(routine[0])+'</h3><div class="movement-session-progress"><span style="width:'+Math.round((index+1)/names.length*100)+'%"></span></div><h2>'+esc(move[0])+'</h2><p>'+esc(move[3])+'</p><p class="muted"><strong>Adaptation:</strong> '+esc(move[4])+'</p><p class="muted small-copy">Move gently, breathe normally and stop if you feel pain, dizziness or unusual discomfort.</p><div class="movement-session-actions"><button class="button secondary" id="movement-prev" '+(index===0?'disabled':'')+'>Previous</button><button class="button primary" id="movement-next">'+(index===names.length-1?'Complete programme':'Next movement')+'</button></div><button class="text-button" id="movement-cancel">End without saving</button></section>';
+  root.querySelector("#movement-prev").addEventListener("click",()=>{if(index>0){index--;showStep();}});
+  root.querySelector("#movement-next").addEventListener("click",()=>{if(index<names.length-1){index++;showStep();}else void finish();});
+  root.querySelector("#movement-cancel").addEventListener("click",()=>{routine=null;void render();});
+ };
+ const finish=async()=>{
+  const minutes=Math.max(1,Math.round((Date.now()-started)/60000));
+  await putRecord("workouts",{id:"movement-"+uid(),kind:"session",trainingStyle:kind,title:routine[0],completedAt:new Date().toISOString(),durationMinutes:minutes,totalSets:0,entries:routine[3].map(name=>({exerciseId:name,exerciseName:name,sets:[]})),notes:"Completed guided "+kind+" programme."});
+  routine=null;await render();
+  const notice=document.createElement("p");notice.className="inline-notice";notice.textContent="Programme completed and saved to your local training history and My Progress.";root.querySelector(".movement-centre")?.prepend(notice);
+ };
+ await render();
+}
