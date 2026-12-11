@@ -1,4 +1,4 @@
-import { getAllRecords, putRecord, deleteRecord } from "../core/database.js";
+import { getAllRecords, getRecord, putRecord, deleteRecord } from "../core/database.js";
 import { keepScreenAwake, allowScreenToSleep } from "./screen-wake.js";
 import { playTrainingCue } from "./training-cues.js";
 
@@ -78,8 +78,12 @@ export async function renderMovementCentre(root,kind){
  if(!root||!LIBRARIES[kind])return;
  const data=LIBRARIES[kind];
  let filter="All",query="",routine=null,index=0,started=0,timer=null,running=false,lastTick=0,pausedTotal=0,pauseStarted=0,screenChangeHandler=null,photosLoaded=false;
- let remainingByIndex=[],completedMoves=new Set(),skippedMoves=new Set(),visibilityHandler=null,photoRecords={};
+ let remainingByIndex=[],completedMoves=new Set(),skippedMoves=new Set(),visibilityHandler=null,photoRecords={},routineIndex=-1,activeMovementId="active-movement-"+kind;
  const history=async()=>(await getAllRecords("workouts")).filter(x=>x.kind==="session"&&x.trainingStyle===kind).sort((a,b)=>String(b.completedAt).localeCompare(String(a.completedAt)));
+ const persistMovement=async()=>{
+  if(!routine)return;
+  await putRecord("workouts",{id:activeMovementId,kind:"active-session",trainingStyle:kind,routineIndex,movementIndex:index,title:routine[0],startedAt:new Date(started).toISOString(),pausedTotal,remainingByIndex:[...remainingByIndex],completedMoves:[...completedMoves],skippedMoves:[...skippedMoves],updatedAt:new Date().toISOString()});
+ };
  const stopTimer=async()=>{
   if(timer){clearInterval(timer);timer=null;}
   running=false;lastTick=0;
@@ -135,7 +139,7 @@ export async function renderMovementCentre(root,kind){
   root.querySelectorAll("[data-movement-photo-reset]").forEach(button=>button.addEventListener("click",async()=>{const name=button.dataset.movementPhotoReset;if(!confirm("Remove your demonstration photo for "+name+"?"))return;const record=photoRecords[name];if(record)await deleteRecord("progress",record.id);delete photoRecords[name];await render();}));
  };
  const begin=i=>{
-  routine=data.routines[i];index=0;started=Date.now();pausedTotal=0;pauseStarted=0;remainingByIndex=routine[3].map(name=>(data.moves.find(m=>m[0]===name)?.[2]||1)*60);completedMoves=new Set();skippedMoves=new Set();
+  routineIndex=i;routine=data.routines[i];index=0;started=Date.now();pausedTotal=0;pauseStarted=0;remainingByIndex=routine[3].map(name=>(data.moves.find(m=>m[0]===name)?.[2]||1)*60);completedMoves=new Set();skippedMoves=new Set();
   visibilityHandler=()=>{
    if(document.hidden){
     if(running)void pauseTimer();
@@ -144,7 +148,7 @@ export async function renderMovementCentre(root,kind){
     pausedTotal+=Date.now()-pauseStarted;pauseStarted=0;
    }
   };
-  screenChangeHandler=event=>{if(routine&&event.detail?.screen!==kind)void cancel();};
+  screenChangeHandler=event=>{if(routine&&event.detail?.screen!==kind){if(running)void pauseTimer();else if(!pauseStarted)pauseStarted=Date.now();void persistMovement().catch(error=>console.error("Movement session pause:",error));}};
   document.addEventListener("visibilitychange",visibilityHandler);
   window.addEventListener("optimum-form-screen-change",screenChangeHandler);
   showStep();
@@ -161,7 +165,7 @@ export async function renderMovementCentre(root,kind){
  const completeCurrent=async()=>{
   if(!routine)return;
   completedMoves.add(routine[3][index]);await stopTimer();
-  if(index<routine[3].length-1){index++;showStep();}else await finish();
+  if(index<routine[3].length-1){index++;showStep();await persistMovement();}else await finish();
  };
  const skipCurrent=async()=>{
   if(!routine)return;
@@ -169,7 +173,7 @@ export async function renderMovementCentre(root,kind){
   if(index<routine[3].length-1){index++;showStep();}else await finish();
  };
  const cancel=async()=>{
-  await stopTimer();removeSessionListeners();routine=null;await render();
+  await stopTimer();removeSessionListeners();await deleteRecord("workouts",activeMovementId);routine=null;await render();
  };
  const finish=async()=>{
   if(!routine)return;
@@ -178,8 +182,23 @@ export async function renderMovementCentre(root,kind){
   const pausedNow=pauseStarted?Date.now()-pauseStarted:0;
   const minutes=Math.max(1,Math.round((Date.now()-started-pausedTotal-pausedNow)/60000));
   const record={id:"movement-"+uid(),kind:"session",trainingStyle:kind,title:routine[0],completedAt:new Date().toISOString(),durationMinutes:minutes,totalSets:0,entries:routine[3].map(name=>({exerciseId:name,exerciseName:name,sets:[],status:completedMoves.has(name)?"completed":skippedMoves.has(name)?"skipped":"not-completed"})),completedExercises:[...completedMoves],skippedExercises:[...skippedMoves],notes:"Completed guided "+kind+" programme."};
-  await putRecord("workouts",record);routine=null;await render();
+  await putRecord("workouts",record);await deleteRecord("workouts",activeMovementId);routine=null;await render();
   const notice=document.createElement("p");notice.className="inline-notice";notice.textContent="Programme completed and saved to your local training history and My Progress.";root.querySelector(".movement-centre")?.prepend(notice);
  };
- await render();
+ const interrupted=await getRecord("workouts",activeMovementId);
+ if(interrupted?.kind==="active-session"&&interrupted.trainingStyle===kind){
+  if(confirm("An unfinished "+data.title.toLowerCase()+" programme was saved on this device. Would you like to resume where you paused?")){
+   const savedIndex=Number(interrupted.routineIndex),savedRoutine=data.routines[savedIndex];
+   if(savedRoutine&&Array.isArray(interrupted.remainingByIndex)&&interrupted.remainingByIndex.length===savedRoutine[3].length){
+    routineIndex=savedIndex;routine=savedRoutine;index=Math.min(savedRoutine[3].length-1,Math.max(0,Number(interrupted.movementIndex)||0));
+    started=Number.isFinite(new Date(interrupted.startedAt).getTime())?new Date(interrupted.startedAt).getTime():Date.now();
+    pausedTotal=Math.max(0,Number(interrupted.pausedTotal)||0);pauseStarted=Date.now();
+    remainingByIndex=savedRoutine[3].map((name,i)=>{const maximum=(data.moves.find(m=>m[0]===name)?.[2]||1)*60;const value=Number(interrupted.remainingByIndex[i]);return Number.isFinite(value)?Math.max(0,Math.min(maximum,value)):maximum;});
+    completedMoves=new Set((Array.isArray(interrupted.completedMoves)?interrupted.completedMoves:[]).filter(name=>savedRoutine[3].includes(name)));
+    skippedMoves=new Set((Array.isArray(interrupted.skippedMoves)?interrupted.skippedMoves:[]).filter(name=>savedRoutine[3].includes(name)));
+    showStep();
+   }else{await deleteRecord("workouts",activeMovementId);}
+  }else{await deleteRecord("workouts",activeMovementId);}
+ }
+ if(!routine)await render();
 }
