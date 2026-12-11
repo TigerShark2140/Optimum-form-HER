@@ -1319,6 +1319,29 @@ test("Database restore validates records, supports merge and replace, and preser
 });
 
 
+test("Backup record validation rejects missing stores, duplicate IDs and unsafe record shapes", async () => {
+ const { validateRestoreRecords, STORE_NAMES } = await import("../src/core/database.js");
+ const complete=()=>Object.fromEntries(STORE_NAMES.map(name=>[name,[]]));
+ const missing=complete();delete missing.photos;
+ assert.throws(()=>validateRestoreRecords(missing),/incomplete or contain unsupported/);
+ const duplicate=complete();duplicate.workouts=[{id:"same"},{id:"same"}];
+ assert.throws(()=>validateRestoreRecords(duplicate),/Backup records are invalid/);
+ const unsafe=complete();unsafe.progress=[{id:7}];
+ assert.throws(()=>validateRestoreRecords(unsafe),/Backup records are invalid/);
+ const arrays=complete();arrays.settings={id:"not-an-array"};
+ assert.throws(()=>validateRestoreRecords(arrays),/Backup records are invalid/);
+});
+
+test("Backup validation strips device-only privacy credentials and preserves valid zero-valued records", async () => {
+ const { validateRestoreRecords, STORE_NAMES } = await import("../src/core/database.js");
+ const records=Object.fromEntries(STORE_NAMES.map(name=>[name,[]]));
+ records.settings=[{id:"photo-library-privacy",value:"device-only"},{id:"units",value:"metric"}];
+ records.progress=[{id:"zero-measurement",kind:"custom-measurement",value:0}];
+ const normalized=validateRestoreRecords(records);
+ assert.deepEqual(normalized.settings,[{id:"units",value:"metric"}]);
+ assert.deepEqual(normalized.progress,records.progress);
+});
+
 test("HER backup export validates local records and uses an app-distinct filename", async () => {
  const source=await read("../src/modules/backup.js");
  assert.ok(source.includes("return validateRestoreRecords(records);"),"Local records should be validated before export so the created backup can be restored");
