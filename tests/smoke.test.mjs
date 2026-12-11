@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { posix as path } from "node:path";
-import { createPrivacyCredential, verifyPrivacyCredential } from "../src/modules/edging-privacy.js";
+import { createPrivacyCredential, verifyPrivacyCredential } from "../src/modules/privacy-credentials.js";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts, recoveryScheduleSuggestion, buildTrainingStatusGuidance, buildGradualReturnSettings, normalizeDailyTrainingTargets, buildDailyTrainingTargetSummary, buildScheduledWorkoutRoutine } from "../src/modules/schedule.js";
 import { buildInAppScheduleReminders } from "../src/modules/reminders.js";
@@ -13,7 +13,7 @@ const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("all primary app sections have a home-screen destination", async () => {
   const html = await read("../index.html");
-  for (const section of ["home", "dashboard", "workout", "kegel", "edging", "nutrition", "schedule", "progress", "settings"]) {
+  for (const section of ["home", "dashboard", "workout", "kegel", "aerobics", "yoga", "nutrition", "schedule", "progress", "settings"]) {
     assert.match(html, new RegExp(`data-template="${section}"`), `missing ${section} template`);
   }
 });
@@ -36,7 +36,7 @@ test("section navigation uses a side-positioned floating back button instead of 
 
 test("the local database defines every approved feature store", async () => {
   const source = await read("../src/core/database.js");
-  for (const store of ["settings", "workouts", "schedule", "nutrition", "kegel", "edging", "progress"]) {
+  for (const store of ["settings", "workouts", "schedule", "nutrition", "kegel", "progress"]) {
     assert.ok(source.includes(`"${store}"`), `missing ${store} store`);
   }
   assert.ok(source.includes("export async function getAllRecords"));
@@ -522,7 +522,7 @@ test("Schedule module supports local activity capture, weekly recurrence and wee
     'getAllRecords("schedule")', 'putRecord("schedule",record)',
     'deleteRecord("schedule",record.id)', 'repeat==="weekly"',
     'data-week="-1"', 'data-week="1"', 'schedule-add-form',
-    'workout','recovery','kegel','edging','nutrition','personal',
+    'workout','recovery','kegel','nutrition','personal',
     'Nothing planned.', 'stored locally on this device'
   ]) assert.ok(source.includes(feature), `Schedule is missing: ${feature}`);
   assert.ok(app.includes('runSectionRenderer(root=>renderSchedule(root,{resetView:true}),main,"Schedule","schedule")'), "Schedule screen must open in Today view through the safe renderer");
@@ -880,7 +880,7 @@ test("Settings provide explicit whole-app local data deletion with double confir
  assert.ok(app.includes('Final confirmation: this cannot be undone.'));
  assert.ok(app.includes('window.location.reload()'));
  assert.ok(html.includes('id="delete-all-app-data"')&&html.includes('id="local-data-status"'));
- assert.ok(html.includes('The Personal Training and Photo Library PINs are local access barriers'));
+ assert.ok(html.includes('The Photo Library PIN is a local access barrier'));
  assert.ok(html.includes("regular Safari tab rather than Private Browsing"),"iPhone users should be warned that private browsing storage may not persist");
  assert.ok(css.includes(".local-data-group")&&css.includes(".button.danger"));
 });
@@ -902,25 +902,22 @@ test("Settings provide persistent user-selectable accent colour palettes", async
  const app=await read("../src/app.js");
  const html=await read("../index.html");
  const css=await read("../styles/app.css");
- assert.ok(app.includes('accentColor:"blue"'));
- assert.ok(app.includes('dataset.accent=savedPreferences.accentColor||"blue"'));
- assert.ok(app.includes('accentColor.value=savedPreferences.accentColor||"blue"'));
+ assert.ok(app.includes('accentColor:"pink"'));
+ assert.ok(app.includes('dataset.accent=savedPreferences.accentColor||"pink"'));
+ assert.ok(app.includes('accentColor.value=savedPreferences.accentColor||"pink"'));
  assert.ok(app.includes('accentColor:accentColor.value'));
  assert.ok(html.includes('id="preference-accent-color"'));
- for(const palette of ["blue","violet","green","orange"])assert.ok(css.includes('data-accent="'+palette+'"'),"Missing accent palette "+palette);
+ for(const palette of ["pink","violet","green","orange"])assert.ok(css.includes('data-accent="'+palette+'"'),"Missing accent palette "+palette);
 });
 
 test("Training cues respect saved preferences and are connected to timed training phases", async () => {
  const cues=await read("../src/modules/training-cues.js");
  const kegel=await read("../src/modules/kegel.js");
- const edging=await read("../src/modules/edging.js");
  const workout=await read("../src/modules/workout.js");
  const worker=await read("../service-worker.js");
  assert.ok(cues.includes('getRecord("settings","preferences")'));
- assert.ok(cues.includes('getRecord("settings","edging-audio")'));
  assert.ok(cues.includes("AudioContextClass") && cues.includes("SpeechSynthesisUtterance") && cues.includes("navigator.vibrate"));
  assert.ok(kegel.includes("playKegelPhaseCue(active.phase)") && cues.includes("playKegelPhaseCue") && cues.includes("squeezing?[880,1108.73,1396.91]:[392,311.13,261.63]"),"Kegel phases should use ascending higher squeeze chimes and descending lower release chimes");
- assert.ok(edging.includes('playTrainingCue("Rest phase",{area:"edging"})') && edging.includes('playTrainingCue("Active phase",{area:"edging"})'));
  assert.ok(workout.includes('playTrainingCue("Rest period complete.'));
  assert.ok(workout.includes('tone:phase.label==="Lower"?"lower":"lift"'),"Tempo coaching should cue both lowering and lifting phases");
  assert.ok(cues.includes('tone==="lower"?520:tone==="lift"?820'),"Lowering and lifting cues should use distinct pitches");
@@ -932,7 +929,7 @@ test("Kegel Centre includes separate strengthening and relaxation flows with loc
   const html = await read("../index.html");
   const moduleSource = await read("../src/modules/kegel.js");
   const styles = await read("../styles/app.css");
-  assert.ok(app.includes('import { renderKegel } from "./modules/kegel.js"') && app.includes('if(name==="kegel")') && app.includes("await renderKegel(root)") && app.includes("await renderEdging(personalRoot)") && app.includes(".__startMode=options.trainingLaunch?.startMode"), "Kegel and embedded Personal Training modules should be connected to app navigation");
+  assert.ok(app.includes('import { renderKegel } from "./modules/kegel.js"') && app.includes('if(name==="kegel")') && app.includes("await renderKegel(root)") && app.includes(".__startMode=options.trainingLaunch?.startMode"), "Kegel and embedded Kegel Training modules should be connected to app navigation");
   assert.ok(html.includes('id="kegel-root"'), "Kegel screen should provide a module mount point");
   for (const setting of ["longHold","longRelease","longReps","quickSqueeze","quickRelease","quickReps","relaxSeconds"]) assert.ok(moduleSource.includes(setting), "Kegel settings should include "+setting);
   assert.ok(moduleSource.includes('startSession("strength")') && moduleSource.includes('startSession("relax")'), "Strengthening and relaxation should be separate session types");
@@ -964,207 +961,6 @@ test("Kegel Centre provides separate 30-day progress summaries and compact four-
 });
 
 
-test("Edging Training Centre implements measured active/rest timing and excludes the initial period", async () => {
-  const app = await read("../src/app.js");
-  const html = await read("../index.html");
-  const moduleSource = await read("../src/modules/edging.js");
-  const styles = await read("../styles/app.css");
-  assert.ok(app.includes('import { renderEdging, lockEdgingPrivacy } from "./modules/edging.js"'), "Edging module should be connected to the app");
-  assert.ok(app.includes('if(name==="edging") runSectionRenderer(renderEdging,main.querySelector("#edging-root"),"Personal Training")'), "Edging screen should render its module");
-  assert.ok(html.includes('id="edging-root"'), "Edging screen should provide a module mount point");
-  assert.ok(moduleSource.includes('phase:"initial"') && moduleSource.includes("beginMeasuredRest"), "The initial period should precede the measured session");
-  assert.ok(moduleSource.includes('session.phase==="initial"?elapsed(session.phaseStartedAt):0'), "The initial period should have a visible timer while remaining excluded from measurements");
-  assert.ok(moduleSource.includes("session.measured=true"), "The first Stop action should begin measurement and rest");
-  assert.ok(moduleSource.includes("session.activeSeconds+=elapsed(session.phaseStartedAt)"), "Active periods should be accumulated only when stopped");
-  assert.ok(moduleSource.includes("session.restSeconds+=elapsed(session.phaseStartedAt)"), "Rest periods should be accumulated only when resumed");
-  assert.ok(moduleSource.includes("trainingSeconds:result.active+result.rest"), "Total measured time should exclude the initial period");
-  assert.ok(moduleSource.includes('document.addEventListener("visibilitychange"') && moduleSource.includes("Incomplete sessions are not saved.") && moduleSource.includes("session=null"), "Interrupted sessions should be discarded, not resumed");
-  assert.ok(moduleSource.includes("Incomplete sessions are discarded if interrupted"), "The user should be told that incomplete sessions are discarded");
-  assert.ok(styles.includes(".edging-session") && styles.includes(".edging-live-stats"), "The timer should have responsive dedicated styling");
-});
-
-
-test("Edging Training Centre stores only completed measured sessions and supports individual deletion", async () => {
-  const moduleSource = await read("../src/modules/edging.js");
-  assert.ok(moduleSource.includes('kind:"session"') && moduleSource.includes('putRecord("edging",completed)'), "Only a completed session should be persisted");
-  assert.ok(moduleSource.includes('if(completed.activeSeconds>0||completed.restSeconds>0)'), "An unmeasured initial period should not create a history entry");
-  assert.ok(moduleSource.includes('data-delete-edging'), "Completed sessions should be individually deletable");
-  assert.ok(moduleSource.includes('getRecord("edging","quick-start")'), "Edging Quick Start preferences should persist locally");
-});
-
-
-test("Edging Training Centre includes separate 30-day progress totals and four-week trends", async () => {
-  const moduleSource = await read("../src/modules/edging.js");
-  const styles = await read("../styles/app.css");
-  assert.ok(moduleSource.includes("function buildProgress(history)"), "Edging progress should be calculated from completed sessions");
-  assert.ok(moduleSource.includes("My Progress · Last 30 days"), "A 30-day progress summary should be available");
-  assert.ok(moduleSource.includes("progress.active") && moduleSource.includes("progress.rest"), "Active and rest totals should remain separate");
-  assert.ok(moduleSource.includes("Four-week trend") && moduleSource.includes("progress.weeks.map"), "Compact four-week trends should be available");
-  assert.ok(moduleSource.includes("There is no target to maximize either value"), "Progress must not encourage maximizing active or rest time");
-  assert.ok(styles.includes(".edging-progress-summary") && styles.includes(".edging-week-trend"), "Edging progress should have responsive styles");
-});
-
-
-import { buildAbilityChallenge, summarizeChallengeAttempt } from "../src/modules/edging-challenge.js";
-
-test("Edging Ability Challenge waits for 15 regular completed sessions", () => {
-  const result=buildAbilityChallenge(Array.from({length:14},(_,index)=>({kind:"session",completedAt:new Date(Date.UTC(2026,0,index+1)).toISOString(),activeSeconds:60,restSeconds:120,cycles:3})),[]);
-  assert.equal(result.available,false);
-  assert.equal(result.regularCount,14);
-  assert.equal(result.targets,null);
-});
-
-test("Edging Ability Challenge uses the latest 15 regular sessions and all retained attempts", () => {
-  const regular=Array.from({length:20},(_,index)=>({kind:"session",completedAt:new Date(Date.UTC(2026,0,index+1)).toISOString(),activeSeconds:index<5?100:50,restSeconds:100,cycles:4}));
-  const attempts=[{kind:"challenge-attempt",activeSeconds:80,restSeconds:70,cycles:9},{kind:"challenge-attempt",activeSeconds:100,restSeconds:90,cycles:8}];
-  const result=buildAbilityChallenge(regular,attempts);
-  assert.equal(result.available,true);
-  assert.equal(result.regularCount,15);
-  assert.equal(result.attemptCount,2);
-  assert.equal(result.targets.activeSeconds,60);
-  assert.equal(result.targets.restSeconds,96);
-  assert.equal(result.targets.cycles,4);
-});
-
-test("Edging Ability Challenge enforces the safe minimum rest target and summarizes each attempt", () => {
-  const regular=Array.from({length:15},(_,index)=>({kind:"session",completedAt:new Date(Date.UTC(2026,0,index+1)).toISOString(),activeSeconds:20,restSeconds:10,cycles:2}));
-  const {targets}=buildAbilityChallenge(regular,[]);
-  assert.equal(targets.restSeconds,30);
-  const summary=summarizeChallengeAttempt({activeSeconds:30,restSeconds:25,cycles:2,completedAt:"2026-02-01T00:00:00.000Z"},targets);
-  assert.deepEqual(summary.results,{activeMet:true,restMet:true,cyclesMet:true});
-  assert.equal(summary.completedTargets,3);
-  assert.equal(summary.targets.restSeconds,30);
-});
-
-
-test("Edging Ability Challenge is always visible and only unlocks after the regular-session baseline", async () => {
- const source=await read("../src/modules/edging.js");
- const styles=await read("../styles/app.css");
- assert.ok(source.includes('class="kegel-panel edging-challenge-card"'),"The challenge card should be prominent in the Edging Centre");
- assert.ok(source.includes('id="edging-challenge-start"')&&source.includes("challenge.available?'':'disabled'"),"The Challenge control should remain visible but disabled until eligible");
- assert.ok(source.includes('buildAbilityChallenge(history,attempts)'),"Eligibility and targets should use regular sessions and saved attempts");
- assert.ok(styles.includes(".edging-challenge-card")&&styles.includes(".edging-challenge-targets"),"Challenge status and targets should be styled for mobile");
-});
-
-test("Edging challenge attempts are retained separately from regular sessions and can be deleted", async () => {
- const source=await read("../src/modules/edging.js");
- assert.ok(source.includes('kind:"challenge-attempt"'),"Challenge attempts should use a separate record type");
- assert.ok(source.includes('data-delete-challenge'),"Individual challenge attempts should be deletable");
- assert.ok(source.includes("Future benchmarks will be recalculated"),"Deleting an attempt should communicate that benchmarks recalculate");
- assert.ok(source.includes('session.mode==="challenge"'),"Challenge completion should follow its own save path");
- assert.ok(source.includes("previousComparison"),"Each attempt should retain a comparison with the previous attempt");
- assert.ok(source.includes("Challenge history"),"Saved challenge summaries should be displayed separately");
-});
-
-
-test("Edging privacy PIN uses a salted PBKDF2 hash and verifies without storing the PIN", async () => {
- const {webcrypto}=await import("node:crypto");
- globalThis.crypto ||= webcrypto;
- const {createPrivacyCredential,verifyPrivacyCredential}=await import("../src/modules/edging-privacy.js");
- const credential=await createPrivacyCredential("482915");
- assert.equal(typeof credential.salt,"string");
- assert.equal(typeof credential.hash,"string");
- assert.notEqual(credential.hash,"482915");
- assert.equal(credential.iterations,210000);
- assert.equal(await verifyPrivacyCredential("482915",credential),true);
- assert.equal(await verifyPrivacyCredential("482916",credential),false);
- await assert.rejects(()=>createPrivacyCredential("123"),/six-digit PIN/i);
-});
-
-test("Edging privacy lock conceals the section on background and when navigating away", async () => {
- const source=await read("../src/modules/edging.js");
- const app=await read("../src/app.js");
- assert.ok(source.includes("function renderPrivacyLock"),"Locked state should replace the training UI");
- assert.ok(source.includes("verifyPrivacyCredential(pin,privacy.credential)"),"Unlock requires verifying the stored credential");
- assert.ok(source.includes("document.hidden"),"Backgrounding should trigger concealment");
- assert.ok(source.includes("Your private section is concealed."),"Background app snapshots should not show training details");
- assert.ok(source.includes("The section conceals itself when the app is backgrounded or you leave this section"),"The privacy scope should be explained");
- assert.ok(source.includes("does not encrypt the underlying browser database"),"The access lock must not be misrepresented as database encryption");
- assert.ok(app.includes("lockEdgingPrivacy()"),"Leaving the Edging section should lock it again");
-});
-
-
-test("Edging has separate locally saved audio preferences with honest playback status", async () => {
- const source=await read("../src/modules/edging.js");
- assert.ok(source.includes('getRecord("settings","edging-audio")'),"Edging audio preferences should load independently");
- assert.ok(source.includes('id:"edging-audio",value:audioPrefs'),"Edging audio preferences should save locally");
- for(const id of ["edging-audio-subtle","edging-audio-spoken","edging-audio-vibration"])assert.ok(source.includes(id),`missing Edging audio preference ${id}`);
- assert.ok(source.includes("Playback depends on browser and device support"),"Playback limitations should be described accurately");
- const cues=await read("../src/modules/training-cues.js");
- assert.ok(cues.includes("export async function playTrainingCue"),"Audio cues should be connected to session transitions");
-});
-
-
-test("Edging relaxation is an independent pausable timer with separate history", async () => {
- const source=await read("../src/modules/edging.js");
- assert.ok(source.includes('kind:"relaxation"'),"Relaxation records must use a separate type");
- assert.ok(source.includes('id:"edging-relaxation-"+crypto.randomUUID()'),"Relaxation sessions should have unique records");
- assert.ok(source.includes("relaxationRemaining()")&&source.includes('id="edging-relax-toggle"'),"The relaxation timer should support pause and resume");
- assert.ok(source.includes('id="edging-relax-end"'),"The user should be able to end relaxation");
- assert.ok(source.includes('data-delete-relax'),"Relaxation history entries should be individually deletable");
- assert.ok(source.includes("Relaxation is tracked separately and never contributes to training or challenge benchmarks"),"Relaxation must not affect training metrics");
- assert.ok(source.includes('minutes<1||minutes>30'),"Relaxation duration should be bounded");
-});
-
-test("Edging offers an optional user-opened Training Guide and session check-in", async () => {
- const source=await read("../src/modules/edging.js");
- assert.ok(source.includes('<details class="kegel-panel edging-guide">'),"Training Guide should be optional and user-opened");
- for(const topic of ["Session flow and controls","Timing and measurements","Ability Challenge","Progress and trends","Privacy and data","Comfort and safety"])assert.ok(source.includes(topic),`missing guide topic: ${topic}`);
- assert.ok(source.includes("Optional session check-in"),"Completed regular sessions should offer an optional reflection");
- assert.ok(source.includes("checkIn:{feeling:"),"Check-in answers should be stored with the session record");
- assert.ok(source.includes('maxlength="1000"'),"Notes should have a sensible size limit");
- assert.ok(source.includes("Check-in skipped."),"Skipping the check-in should remain available");
-});
-
-
-test("Edging encrypted backups use AES-GCM and require the passphrase to restore", async () => {
- const source=await read("../src/modules/edging-backup.js");
- assert.ok(source.includes("MAX_BACKUP_FILE_BYTES=25*1024*1024"),"Edging backups should have the same 25 MB safety limit as general backups");
- assert.ok(source.includes("larger than the 25 MB safety limit"),"Oversized envelopes should be rejected before hex decoding");
- const {webcrypto}=await import("node:crypto");
- globalThis.crypto ||= webcrypto;
- const {encryptEdgingBackup,decryptEdgingBackup}=await import("../src/modules/edging-backup.js");
- const payload={app:"Optimum Form",section:"Edging",version:1,records:[{id:"session-1",kind:"session",activeSeconds:30}],audio:{subtle:true}};
- const envelope=await encryptEdgingBackup(payload,"a long private backup phrase");
- assert.equal(envelope.cipher,"AES-256-GCM");
- assert.equal(envelope.kdf,"PBKDF2-SHA-256");
- assert.ok(!JSON.stringify(envelope).includes("session-1"),"The exported envelope must not expose record contents");
- assert.deepEqual(await decryptEdgingBackup(envelope,"a long private backup phrase"),payload);
- await assert.rejects(()=>decryptEdgingBackup(envelope,"incorrect backup phrase"),/Unable to decrypt/i);
- await assert.rejects(()=>encryptEdgingBackup(payload,"short"),/12 characters/i);
- const oversized={...envelope,ciphertext:"0".repeat(26*1024*1024)};
- await assert.rejects(()=>decryptEdgingBackup(oversized,"a long private backup phrase"),/25 MB safety limit/i);
- const duplicatePayload={...payload,records:[{id:"same",kind:"session"},{id:"same",kind:"challenge"}]};
- const duplicateEnvelope=await encryptEdgingBackup(duplicatePayload,"a long private backup phrase");
- await assert.rejects(()=>decryptEdgingBackup(duplicateEnvelope,"a long private backup phrase"),/Backup records are invalid/i);
-});
-
-test("Edging UI provides encrypted backup, merge/replace restore and permanent delete-all", async () => {
- const source=await read("../src/modules/edging.js");
- assert.ok(source.includes("encryptEdgingBackup")&&source.includes("decryptEdgingBackup"),"The UI should use authenticated encryption for backup and restore");
- assert.ok(source.includes('id="edging-backup-mode"')&&source.includes('value="merge"')&&source.includes('value="replace"'),"Restore should offer merge and replace");
- assert.ok(source.includes('id="edging-delete-all"'),"A separate Delete All Edging Data action should be available");
- assert.ok(source.includes("window.confirm(")&&source.includes('deleteRecord("settings","edging-privacy")'),"Permanent deletion should require confirmation and clear Edging privacy settings");
- assert.ok(source.includes("Your device privacy PIN was not changed"),"The local PIN should remain device-specific and not be restored from backup");
- assert.ok(source.includes("file.size>25*1024*1024"),"Oversized files should be rejected before reading them");
- assert.ok(source.includes("Restore cancelled. No Personal Training records were changed."),"Cancelling replacement should clear the sensitive form by rerendering without changing records");
-});
-
-test("Edging background concealment interrupts both training and relaxation timers", async () => {
- const source=await read("../src/modules/edging.js");
- assert.ok(source.includes("if(session||relaxation){stopClock();session=null;relaxation=null;"),"Backgrounding should stop and discard either active timer");
-});
-
-
-test("Edging displays saved private check-in reflections in the matching session history", async () => {
- const source=await read("../src/modules/edging.js");
- assert.ok(source.includes('item.checkIn?'),"Session history should expose saved reflections");
- assert.ok(source.includes('esc(item.checkIn.note)'),"User-entered notes must be escaped before display");
-});
-
-
-import { buildProgressSnapshot } from "../src/modules/progress.js";
-
 test("My Progress aggregates existing records without combining separate training areas", () => {
  const start=new Date("2026-05-01T00:00:00");
  const end=new Date("2026-05-31T23:59:59");
@@ -1173,7 +969,7 @@ test("My Progress aggregates existing records without combining separate trainin
   workouts:[{id:"w1",kind:"session",completedAt:"2026-05-10T12:00:00Z",durationMinutes:40,totalSets:8,entries:[{sets:[{reps:10},{reps:8}]}]}],
   nutrition:[{id:"m1",kind:"meal",date:"2026-05-10",values:{calories:500,protein:30}},{id:"m2",kind:"meal",date:"2026-05-10",values:{calories:250}}],
   kegel:[{id:"k1",kind:"session",mode:"strength",completedAt:"2026-05-11T12:00:00Z",durationSeconds:90},{id:"k2",kind:"session",mode:"relax",completedAt:"2026-05-12T12:00:00Z",durationSeconds:60}],
-  edging:[{id:"e1",kind:"session",completedAt:"2026-05-13T12:00:00Z",activeSeconds:120,restSeconds:240},{id:"e2",kind:"challenge-attempt",completedAt:"2026-05-14T12:00:00Z",activeSeconds:100,restSeconds:200},{id:"e3",kind:"relaxation",completedAt:"2026-05-15T12:00:00Z",durationSeconds:300}],
+  
   schedule:[{id:"s1",kind:"activity",category:"workout",completedDates:["2026-05-16","2026-04-30"]}],
   progress:[{id:"a1",kind:"fitness-assessment",recordedAt:"2026-05-17T12:00:00Z",values:{pushUps:12}},{id:"archive",kind:"workout-monthly-summary",month:"2026-04",sessions:4,totalSets:20}]
  },window);
@@ -1186,9 +982,6 @@ test("My Progress aggregates existing records without combining separate trainin
  assert.equal(result.nutrition.totals.calories,750);
  assert.equal(result.kegel.strength,1);
  assert.equal(result.kegel.relax,1);
- assert.equal(result.edging.sessions,1);
- assert.equal(result.edging.challenges,1);
- assert.equal(result.edging.relaxations,1);
  assert.equal(result.activity.completed,1);
  assert.equal(result.fitness.latest.values.pushUps,12);
 });
@@ -1246,7 +1039,6 @@ test("My Progress supports daily, weekly and monthly trend groupings across all 
  assert.ok(source.includes('selectedTrend="weekly"'),"Weekly should be the initial trend grouping");
  assert.ok(source.includes('selectedTrend==="daily"')&&source.includes('selectedTrend==="monthly"'),"Daily and monthly groupings should be supported");
  assert.ok(source.includes('id="progress-trend"')&&source.includes('option value="daily"')&&source.includes('option value="monthly"'),"The user should be able to change trend grouping");
- for(const phrase of ['weeks:trendBuckets(kegelSessions','weeks:trendBuckets(edgingSessions','weeks:trendBuckets(completedSchedule','weeks:trendBuckets(assessments','weeks:trendBuckets(entries'])assert.ok(source.includes(phrase),"Missing trend series: "+phrase);
  assert.ok(source.includes('trendMarkup(readiness.weeks)')&&source.includes('trendMarkup(activity.weeks)'),"Readiness and activity should also show separate trends");
  assert.ok(styles.includes(".progress-trend-filter"),"The trend selector should be styled");
 });
@@ -1314,10 +1106,10 @@ test("General Backup & Restore is connected to Settings and covers all app store
  const app=await read("../src/app.js"),html=await read("../index.html"),source=await read("../src/modules/backup.js"),db=await read("../src/core/database.js"),css=await read("../styles/app.css");
  assert.ok(app.includes('import { renderBackup } from "./modules/backup.js"')&&app.includes('renderBackup(main.querySelector("#backup-root"))'));
  assert.ok(html.includes('id="backup-root"'));
- for(const store of ["settings","workouts","schedule","nutrition","kegel","edging","progress"])assert.ok(db.includes('"'+store+'"'),"Missing backup store "+store);
+ for(const store of ["settings","workouts","schedule","nutrition","kegel","progress"])assert.ok(db.includes('"'+store+'"'),"Missing backup store "+store);
  assert.ok(source.includes('format:"optimum-form-app-backup"')&&source.includes('AES-256-GCM')&&source.includes('PBKDF2-SHA-256'));
  assert.ok(source.includes("Secure encryption is unavailable. Open Optimum Form from its HTTPS address in Safari"),"Export should explain secure-context requirements before requesting random values");
- assert.ok(source.includes('!["edging-privacy","photo-library-privacy"].includes(record.id)'),"Device privacy lock must not be exported");
+ assert.ok(source.includes('!["photo-library-privacy"].includes(record.id)'),"Device privacy lock must not be exported");
  assert.ok(source.includes('Merge — keep existing records')&&source.includes('Replace — restore backup contents'));
  assert.ok(source.includes("restoreRecords(payload.records,mode)")&&source.includes("25*1024*1024"));
  assert.ok(source.includes('id="app-backup-passphrase-confirm"'),"Backup creation should ask users to confirm their passphrase");
@@ -1335,7 +1127,7 @@ test("Database restore validates records, supports merge and replace, and preser
  const db=await read("../src/core/database.js");
  assert.ok(db.includes('export async function restoreRecords(recordsByStore, mode = "merge")'));
  assert.ok(db.includes('["merge", "replace"].includes(mode)'));
- assert.ok(db.includes('["edging-privacy","photo-library-privacy"].includes(record.id)'));
+ assert.ok(db.includes('["photo-library-privacy"].includes(record.id)'));
  assert.ok(db.includes("devicePrivacy")&&db.includes("store.getAllKeys()")&&db.includes("store.clear()"));
 });
 
@@ -1344,7 +1136,7 @@ test("General app backup encrypts and decrypts all-store payloads with a passphr
  const { webcrypto } = await import("node:crypto");
  if (!globalThis.crypto) Object.defineProperty(globalThis,"crypto",{value:webcrypto,configurable:true});
  const { encryptAppBackup, decryptAppBackup } = await import("../src/modules/backup.js");
- const payload={app:"Optimum Form",version:1,records:{settings:[],workouts:[{id:"w1",kind:"session"}],schedule:[],nutrition:[],kegel:[],edging:[],progress:[]}};
+ const payload={app:"Optimum Form HER",version:1,records:{settings:[],workouts:[{id:"w1",kind:"session"}],schedule:[],nutrition:[],kegel:[],progress:[]}};
  const envelope=await encryptAppBackup(payload,"correct horse battery");
  assert.equal(envelope.format,"optimum-form-app-backup");
  assert.equal(envelope.cipher,"AES-256-GCM");
@@ -1361,11 +1153,11 @@ test("General app backup rejects unsupported or malformed encrypted envelopes", 
 
 test("General backup preview reports per-store counts without exposing record contents",async()=>{
  const {summarizeBackupContents}=await import("../src/modules/backup.js");
- const records={settings:[{id:"theme"}],workouts:[{id:"w1"},{id:"w2"}],schedule:[],nutrition:[{id:"meal"}],kegel:[],edging:[],progress:[{id:"photo"}]};
+ const records={settings:[{id:"theme"}],workouts:[{id:"w1"},{id:"w2"}],schedule:[],nutrition:[{id:"meal"}],kegel:[],progress:[{id:"photo"}]};
  const preview=summarizeBackupContents(records);
  assert.equal(preview.total,5);
- assert.deepEqual(preview.counts,{settings:1,workouts:2,schedule:0,nutrition:1,kegel:0,edging:0,progress:1});
- assert.deepEqual(summarizeBackupContents({}).counts,{settings:0,workouts:0,schedule:0,nutrition:0,kegel:0,edging:0,progress:0});
+ assert.deepEqual(preview.counts,{settings:1,workouts:2,schedule:0,nutrition:1,kegel:0,progress:1});
+ assert.deepEqual(summarizeBackupContents({}).counts,{settings:0,workouts:0,schedule:0,nutrition:0,kegel:0,progress:0});
 });
 test("Backup restore verifies and decrypts the selected file before offering destructive replacement",async()=>{
  const source=await read("../src/modules/backup.js");
@@ -1379,7 +1171,7 @@ test("Backup restore verifies and decrypts the selected file before offering des
 
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
- for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/modules/screen-wake.js","src/modules/weekly-planner.js","src/modules/coach-plan-import.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
+ for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/modules/screen-wake.js","src/modules/weekly-planner.js","src/modules/coach-plan-import.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
  assert.ok(sw.includes("optimum-form-shell-v127"),"The cache version should change when the app shell expands");
  assert.ok(sw.includes("./styles/app.css?v=102"),"The stylesheet cache version should change with the storage meter styles");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
@@ -1643,7 +1435,7 @@ test("General app backup refuses files that exceed the restore size limit", asyn
  const { webcrypto } = await import("node:crypto");
  if (!globalThis.crypto) Object.defineProperty(globalThis,"crypto",{value:webcrypto,configurable:true});
  const { encryptAppBackup } = await import("../src/modules/backup.js");
- const payload={app:"Optimum Form",version:1,records:{settings:[],workouts:[],schedule:[],nutrition:[],kegel:[],edging:[],progress:[{id:"large",kind:"progress-photo",dataUrl:"x".repeat(13*1024*1024)}]}};
+ const payload={app:"Optimum Form HER",version:1,records:{settings:[],workouts:[],schedule:[],nutrition:[],kegel:[],progress:[{id:"large",kind:"progress-photo",dataUrl:"x".repeat(13*1024*1024)}]}};
  await assert.rejects(()=>encryptAppBackup(payload,"correct horse battery"),/25 MB file limit/i,"An export larger than the restore limit must be stopped before encryption");
 });
 
@@ -1657,10 +1449,10 @@ test("General app backup rejects oversized envelopes before parsing ciphertext",
 
 test("Backup restore validates plain records and unique IDs before any database transaction", async () => {
  const { validateRestoreRecords } = await import("../src/core/database.js");
- const empty={settings:[],workouts:[],schedule:[],nutrition:[],kegel:[],edging:[],progress:[]};
- const valid={...empty,settings:[{id:"theme",value:"dark"},{id:"edging-privacy",value:"123456"}],progress:[{id:"photo-1",kind:"progress-photo"}]};
+ const empty={settings:[],workouts:[],schedule:[],nutrition:[],kegel:[],progress:[]};
+ const valid={...empty,settings:[{id:"theme",value:"dark"},{id:"photo-library-privacy",value:"123456"}],progress:[{id:"photo-1",kind:"progress-photo"}]};
  const normalized=validateRestoreRecords(valid);
- assert.deepEqual(normalized.settings,[{id:"theme",value:"dark"}],"Device-specific Edging privacy settings must not be imported");
+ assert.deepEqual(normalized.settings,[{id:"theme",value:"dark"}],"Device-specific Photo Library privacy settings must not be imported");
  assert.equal(normalized.progress.length,1);
  assert.throws(()=>validateRestoreRecords({...empty,progress:[[{id:"nested-array"}]]}),/Backup records are invalid/i,"Array-shaped records must be rejected");
  assert.throws(()=>validateRestoreRecords({...empty,progress:[{id:"duplicate"},{id:"duplicate"}]}),/Backup records are invalid/i,"Duplicate IDs must be rejected rather than silently discarded");
@@ -2241,7 +2033,7 @@ test("Screen changes use concise accessible announcements without exposing priva
  assert.ok(html.includes('<main id="main-content" tabindex="-1"></main>'));
  assert.ok(!html.includes('<main id="main-content" tabindex="-1" aria-live="polite"></main>'));
  assert.ok(app.includes('const announcement=document.querySelector("#app-announcements")'));
- assert.ok(app.includes('kegel:"Personal Training",edging:"Private training section opened"'));
+ assert.ok(app.includes('kegel:"Kegel Training"'));
  assert.ok(app.includes('if(announcement)announcement.textContent=screenLabels[name]||"Screen opened"'));
  assert.ok(css.includes(".sr-only{position:absolute!important"));
 });
@@ -2267,7 +2059,7 @@ test("feature sections recover with a clear message when local rendering or stor
   assert.ok(source.includes("function runSectionRenderer(renderer,root,label,page)"));
   assert.ok(source.includes('role="alert"'));
   assert.ok(source.includes("Your saved information has not been intentionally changed."));
-  for (const section of ["renderWorkout", "renderEdging", "renderNutrition", "renderProgress"]) {
+  for (const section of ["renderWorkout", "renderKegel", "renderAerobics", "renderYoga", "renderNutrition", "renderProgress"]) {
     assert.ok(source.includes("runSectionRenderer(" + section), section + " must use the safe renderer");
   }
   assert.ok(source.includes("runSectionRenderer(root=>renderSchedule(root,{resetView:true})"), "renderSchedule must use the safe renderer and reset its view on entry");
@@ -2300,7 +2092,7 @@ test("Edging privacy credential verification safely rejects malformed local reco
   assert.equal(await verifyPrivacyCredential("12345", {salt:"00".repeat(16),hash:"00".repeat(32),version:1,iterations:210000}), false);
 });
 
-test("Edging privacy credentials verify a valid PIN and reject an incorrect PIN", async () => {
+test("Photo Library privacy credentials verify a valid PIN and reject an incorrect PIN", async () => {
   const credential = await createPrivacyCredential("482615");
   assert.equal(await verifyPrivacyCredential("482615", credential), true);
   assert.equal(await verifyPrivacyCredential("482614", credential), false);
@@ -2331,14 +2123,10 @@ test("Timed training cues prepare iOS Safari audio during a user gesture", async
  const cues=await read("../src/modules/training-cues.js");
  const workout=await read("../src/modules/workout.js");
  const kegel=await read("../src/modules/kegel.js");
- const edging=await read("../src/modules/edging.js");
  assert.ok(cues.includes("export function prepareTrainingAudio()"));
  assert.ok(cues.includes("context.resume()"));
  assert.ok(workout.includes("prepareTrainingAudio();\n const entries="));
  assert.ok(kegel.includes("prepareTrainingAudio();\n const now="));
- assert.ok(edging.includes('addEventListener("click",()=>{prepareTrainingAudio();session='));
- assert.ok(!edging.includes("audio and vibration playback integration is still in development"));
- assert.ok(edging.includes("stopTrainingSpeech();"),"Private spoken coaching should stop when Edging is concealed or locked");
 });
 
 
@@ -2393,13 +2181,12 @@ test("exercise library opens illustrated movement guidance for every listed exer
 });
 
 
-test("calendar training entries open the matching workout, Kegel or Personal Training screen", async () => {
+test("calendar training entries open the matching workout or Kegel screen", async () => {
  const scheduleImport=await read("../src/modules/schedule.js");
  const appDashboard=await read("../src/app.js");
  assert.ok(scheduleImport.includes("getAllRecords, getRecord, putRecord, deleteRecord"),"Schedule must import getRecord for daily targets");
  assert.ok(appDashboard.includes("data-dashboard-open-training"),"Dashboard scheduled training entries need direct launch controls");
  assert.ok(appDashboard.includes("data-dashboard-training=\"kegel\""),"Dashboard needs a direct Kegel launch");
- assert.ok(appDashboard.includes("data-dashboard-training=\"personal\""),"Dashboard needs a direct Personal Training launch");
  const schedule=await read("../src/modules/schedule.js");
  const app=await read("../src/app.js");
  const workout=await read("../src/modules/workout.js");
@@ -2439,30 +2226,21 @@ test("personal goals screen provides an adult healthy-weight reference and edita
 });
 
 // Keep both training tools covered within the renamed portal.
-test("Personal Training portal contains separate Kegel and Edging sections and home tiles follow the requested order", async () => {
+test("HER home has independent Kegel, Aerobics and Yoga training centres", async () => {
  const app=await read("../src/app.js");
  const html=await read("../index.html");
+ const worker=await read("../service-worker.js");
  const homeStart=html.indexOf('<template data-template="home">');
  const homeEnd=html.indexOf("</template>",homeStart)+11;
  const home=html.slice(homeStart,homeEnd);
- const kegelStart=html.indexOf('<template data-template="kegel">');
- const kegelEnd=html.indexOf("</template>",kegelStart)+11;
- const kegel=html.slice(kegelStart,kegelEnd);
- for(const tile of ['data-go="workout"','data-go="kegel"','data-go="schedule"','data-go="dashboard"','data-go="goals"','data-go="progress"','data-go="settings"','data-go="nutrition"']) assert.ok(home.includes(tile),tile);
- assert.ok(home.includes("Personal Training"));
- assert.ok(!home.includes("Kegel Training"));
- assert.ok(!home.includes('data-go="edging"'));
- assert.ok(kegel.includes("<h2>Personal Training</h2>"));
- assert.ok(kegel.includes("<h3>Kegel Training</h3>"));
- assert.ok(kegel.includes("<h3>Edging Training</h3>"));
- assert.ok(kegel.includes('id="kegel-root"'));
- assert.ok(kegel.includes('id="personal-training-root"'));
- assert.ok(app.includes('await renderEdging(personalRoot)'));
- assert.ok(app.includes('personalTraining:category==="personal"'));
- assert.ok(app.includes('category==="workout"?"workout":"kegel"'));
- assert.ok(app.includes('if((currentScreen==="kegel"||currentScreen==="edging")&&name!==currentScreen)lockEdgingPrivacy()'));
+ for(const tile of ['data-go="workout"','data-go="kegel"','data-go="aerobics"','data-go="yoga"','data-go="schedule"','data-go="dashboard"','data-go="goals"','data-go="progress"','data-go="settings"','data-go="nutrition"']) assert.ok(home.includes(tile),tile);
+ for(const screen of ["kegel","aerobics","yoga"]) assert.ok(html.includes('data-template="'+screen+'"'),screen+" screen is missing");
+ assert.ok(app.includes('import { renderAerobics } from "./modules/aerobics.js"'));
+ assert.ok(app.includes('import { renderYoga } from "./modules/yoga.js"'));
+ assert.ok(app.includes('runSectionRenderer(renderAerobics'));
+ assert.ok(app.includes('runSectionRenderer(renderYoga'));
+ for(const file of ["aerobics.js","yoga.js","movement-centre.js"]) assert.ok(worker.includes('"./src/modules/'+file+'"'),file+" must be cached for offline use");
 });
-
 
 test("Goals support selecting multiple main goals and save the chosen activity level", async () => {
  const source=await read("../src/modules/goals.js");
@@ -2527,8 +2305,8 @@ test("Photo Library has a separate six-digit PIN gate and locks when the app is 
  for(const feature of ["photo-library-privacy","createPrivacyCredential(pin)","verifyPrivacyCredential(pin,credential)","photoLibraryUnlocked","lockProgressPhotoLibrary","photo-library-pin-form",'inputmode="numeric"']) assert.ok(source.includes(feature),`Photo Library PIN is missing: ${feature}`);
  assert.ok(app.includes('currentScreen==="progress"&&name!=="progress"'));
  assert.ok(source.includes('document.visibilityState==="hidden"'));
- assert.ok(db.includes('["edging-privacy","photo-library-privacy"]'));
- assert.ok(backup.includes('["edging-privacy","photo-library-privacy"]'));
+ assert.ok(db.includes('["photo-library-privacy"]'));
+ assert.ok(backup.includes('["photo-library-privacy"]'));
 });
 
 
@@ -2669,7 +2447,7 @@ test("AI Personal Coach provides a private one-way Coach Plan import", async () 
   assert.ok(coach.includes("readCoachPlanFile"));
   assert.ok(coach.includes("saveApprovedCoachPlan"));
   assert.ok(coach.includes("approve.disabled=true"));
-  for (const protectedArea of ["Photo Library", "Personal Training (Kegel and Edging)", "Private files", "Backups", "PINs, passwords and credentials"]) assert.ok(coach.includes(protectedArea));
+  for (const protectedArea of ["Photo Library", "Kegel Training", "Private files", "Backups", "PINs, passwords and credentials"]) assert.ok(coach.includes(protectedArea));
   assert.ok(coach.includes("Manual one-way import"));
   assert.ok(coach.includes("No account linking, API key, subscription or network transfer"));
   assert.doesNotMatch(coach, /\bfetch\s*\(/);
