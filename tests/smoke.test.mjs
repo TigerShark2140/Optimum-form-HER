@@ -958,12 +958,13 @@ test("Settings provide persistent user-selectable accent colour palettes", async
  const app=await read("../src/app.js");
  const html=await read("../index.html");
  const css=await read("../styles/app.css");
- assert.ok(app.includes('accentColor:"pink"'));
- assert.ok(app.includes('dataset.accent=savedPreferences.accentColor||"pink"'));
- assert.ok(app.includes('accentColor.value=savedPreferences.accentColor||"pink"'));
+ assert.ok(app.includes('accentColor:"blue"'));
+ assert.ok(app.includes('dataset.accent=savedPreferences.accentColor||"blue"'));
+ assert.ok(app.includes('accentColor.value=savedPreferences.accentColor||"blue"'));
+ assert.ok(app.includes('savedPreferences.accentColor="blue"'));
  assert.ok(app.includes('accentColor:accentColor.value'));
  assert.ok(html.includes('id="preference-accent-color"'));
- for(const palette of ["pink","violet","green","orange"])assert.ok(css.includes('data-accent="'+palette+'"'),"Missing accent palette "+palette);
+ for(const palette of ["blue","violet","green","orange"])assert.ok(css.includes('data-accent="'+palette+'"'),"Missing accent palette "+palette);
 });
 
 test("Training cues respect saved preferences and are connected to timed training phases", async () => {
@@ -2789,7 +2790,7 @@ test("AI permission controller never persists a protected-area grant", async () 
 });
 
 
-test("AI Personal Coach provides a private one-way Coach Plan import", async () => {
+test("ChatGPT Coach Plan provides a private one-way Coach Plan import", async () => {
   const html = await read("../index.html");
   const app = await read("../src/app.js");
   const coach = await read("../src/modules/ai-coach.js");
@@ -2799,7 +2800,7 @@ test("AI Personal Coach provides a private one-way Coach Plan import", async () 
   assert.ok(html.includes('data-go="ai-coach"'));
   assert.ok(html.includes('data-template="ai-coach"'));
   assert.ok(app.includes('import { renderAiCoach } from "./modules/ai-coach.js"'));
-  assert.ok(app.includes('runSectionRenderer(renderAiCoach,main,"AI Personal Coach","ai-coach")'));
+  assert.ok(app.includes('runSectionRenderer(renderAiCoach,main,"ChatGPT Coach Plan","ai-coach")'));
   assert.ok(layout.includes('"ai-coach": ".ai-coach-screen > .ai-coach-panel"'));
   assert.ok(coach.includes('type="file" accept=".json,application/json"'));
   assert.ok(coach.includes("readCoachPlanFile"));
