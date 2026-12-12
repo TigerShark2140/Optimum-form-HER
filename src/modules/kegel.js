@@ -74,7 +74,7 @@ async function tick(){
 function startClock(){clearInterval(timer);timer=setInterval(()=>{void tick().catch(pauseAfterPersistenceError);},250);}
 window.addEventListener("optimum-form-screen-change",async event=>{
  if(event.detail?.previous!=="kegel"||event.detail?.screen==="kegel"||!active||active.paused)return;
- active.paused=true;active.lastTick=Date.now();clearInterval(timer);timer=null;void allowScreenToSleep();await persistActive();
+ active.paused=true;active.lastTick=Date.now();clearInterval(timer);timer=null;void allowScreenToSleep();await persistActive().catch(pauseAfterPersistenceError);
 });
 document.addEventListener("visibilitychange",async()=>{
  if(!active)return;
