@@ -20,3 +20,10 @@ test("nutrition meal and saved-food deletion failures are reported",async()=>{
  assert.match(source,/It remains in your history/);
  assert.match(source,/It remains available/);
 });
+test("recommended nutrition target failure is not overwritten with a success message",async()=>{
+ const source=await read("../src/modules/nutrition.js");
+ const handler=source.slice(source.indexOf("useRecommendations?.addEventListener"),source.indexOf('root.querySelector("#nutrition-date")'));
+ const successMessage='notice="Recommended nutrition values have been added to your daily tracker targets."';
+ assert.equal(handler.split(successMessage).length-1,1);
+ assert.match(handler,/catch\(error\)\{[\s\S]*?Could not save the recommended targets/);
+});
