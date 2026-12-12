@@ -18,3 +18,13 @@ test("completed movement programmes reuse one completion record when a save is r
   assert.match(source, /pendingCompletionRecord=null;clearMovementSaveWarning\(\)/);
   assert.match(source, /Your programme is complete, but its history could not be saved yet/);
 });
+
+test("Yoga and Aerobics movement sessions checkpoint when the installed app is closed or navigated away", () => {
+  assert.match(source, /pageHideHandler=\(\)=>\{if\(!routine\)return/);
+  assert.match(source, /window\.addEventListener\("pagehide",pageHideHandler\)/);
+  assert.match(source, /window\.removeEventListener\("pagehide",pageHideHandler\)/);
+});
+
+test("moving to the next guided movement handles persistence failures without an unhandled save rejection", () => {
+  assert.match(source, /index\+\+;showStep\(\);await persistMovementSafely\(\)/);
+});
