@@ -1035,13 +1035,16 @@ test("Aerobics and Yoga programmes persist progress and recover after leaving or
   'remainingByIndex:[...remainingByIndex]',
   'completedMoves:[...completedMoves]',
   'skippedMoves:[...skippedMoves]',
-  'void persistMovement().catch(error=>console.error("Movement session save:",error))',
+  'const persistMovementSafely=async()=>',
+  'Your programme has been paused because progress could not be saved',
+  'Retry saving progress',
   'screenChangeHandler=event=>{if(routine&&event.detail?.screen!==kind)',
   'const interrupted=await getRecord("workouts",activeMovementId)',
   'Would you like to resume where you paused?',
   'await deleteRecord("workouts",activeMovementId)'
  ]) assert.ok(source.includes(feature),`Movement session recovery is missing: ${feature}`);
- assert.ok(source.includes('await putRecord("workouts",record);await deleteRecord("workouts",activeMovementId);'),"A completed programme must be saved before its interrupted-session record is removed");
+ assert.ok(source.includes('await putRecord("workouts",record);')&&source.includes('await deleteRecord("workouts",activeMovementId);'),"A completed programme must be saved before its interrupted-session record is removed");
+ assert.ok(source.includes("pendingCompletionRecord")&&source.includes("Your programme is complete, but its history could not be saved yet"),"Completion retries must reuse the same saved session record");
 });
 
 test("Aerobics and Yoga guided sessions include timed coaching and screen-wake support", async () => {
