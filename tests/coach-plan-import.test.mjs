@@ -77,3 +77,9 @@ test("Coach Plan file selection ignores stale asynchronous reads", async () => {
  assert.match(source, /if\(revision!==selectionRevision\)return/);
  assert.match(source, /pendingPlan=parsedPlan/);
 });
+
+
+test("rejects unsupported exercise timing modes",()=>{
+  const payload=makePlan();payload.plan.days[0].exercises[0].mode="unexpected";
+  assert.throws(()=>validateCoachPlan(payload,catalog),/unsupported timing mode/);
+});
