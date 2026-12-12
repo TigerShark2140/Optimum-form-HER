@@ -767,3 +767,5 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 
 /* User-supplied movement demonstration photos */
 .movement-personal-photo{margin:10px 0;padding:9px;border:1px solid var(--accent);border-radius:13px;background:var(--surface);text-align:center}.movement-personal-photo img{display:block;width:100%;max-height:360px;object-fit:contain;border-radius:9px;background:#080d16}.movement-personal-photo figcaption{padding:8px 3px 1px;color:var(--accent);font-size:.7rem;font-weight:750;letter-spacing:.07em}.movement-photo-picker{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}.movement-photo-picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+
+@media(max-width:380px){.set-entry{grid-template-columns:repeat(2,minmax(0,1fr))}.set-entry label{min-width:0}.set-entry button{grid-column:1/-1}}
