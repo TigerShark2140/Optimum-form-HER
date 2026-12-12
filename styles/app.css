@@ -642,7 +642,7 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 @property --kegel-sweep{syntax:"<angle>";inherits:false;initial-value:0deg}
 @keyframes kegel-sweep{from{--kegel-sweep:0deg}to{--kegel-sweep:360deg}}
 @keyframes kegel-release{from{--kegel-sweep:360deg}to{--kegel-sweep:0deg}}
-.kegel-pie .kegel-countdown{font-size:clamp(2.8rem,13vw,4.2rem);line-height:1;color:#fff}
+.kegel-pie .kegel-countdown{font-size:clamp(2.8rem,13vw,4.2rem);line-height:1;color:#fff!important}
 .kegel-pie .kegel-countdown span{font-size:.82rem}
 /* Quick repetitions use a vertical colour wipe instead of the long-hold circular sweep. */
 .kegel-pie.kegel-quick-squeeze,.kegel-pie.kegel-quick-release{overflow:hidden;background:#f044a5;animation:none}
