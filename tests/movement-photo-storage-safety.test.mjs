@@ -57,3 +57,14 @@ test("restored movement photos accept only bounded local JPEG data URLs",()=>{
  for(const value of ["https://example.com/photo.jpg","data:text/html;base64,PHNjcmlwdD4=","data:image/png;base64,AAAA","data:image/jpeg;base64,"])assert.equal(safeMovementPhotoDataUrl(value),"");
  assert.equal(safeMovementPhotoDataUrl("data:image/jpeg;base64,"+"A".repeat(350001)),"");
 });
+
+test("Yoga and Aerobics movement details support silent looping 3–5 second local videos",async()=>{
+ const movement=await readFile(new URL("../src/modules/movement-centre.js",import.meta.url),"utf8");
+ for(const feature of ["movement-reference-video:","Choose / Record 3–5 sec video","autoplay muted loop playsinline","capture=","approximately 3–5 seconds long","data-movement-video-reset","videoRecords=Object.fromEntries"])assert.ok(movement.includes(feature),"Missing feature: "+feature);
+});
+test("Yoga and Aerobics looping videos are validated and retained in encrypted local backups",async()=>{
+ const database=await readFile(new URL("../src/core/database.js",import.meta.url),"utf8");
+ assert.ok(database.includes('"movement-reference-video"'));
+ assert.ok(database.includes("8500000"));
+ assert.ok(database.includes("data:video"));
+});

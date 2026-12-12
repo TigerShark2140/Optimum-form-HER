@@ -82,7 +82,7 @@ export async function putRecord(storeName, record) {
     const transaction = db.transaction(storeName, "readwrite");
     transaction.objectStore(storeName).put(record);
     transaction.oncomplete = () => resolve(record);
-    const rejectSaveError=()=>{const error=transaction.error;if(error?.name==="QuotaExceededError"){const friendly=new Error("Optimum Form HER could not save because the browser storage allowance appears to be full. Delete a few old progress photos or martial-arts videos, then try again. Your existing photos have not been intentionally deleted.");friendly.name="QuotaExceededError";reject(friendly);return;}reject(error||new Error("Could not save local data."));};
+    const rejectSaveError=()=>{const error=transaction.error;if(error?.name==="QuotaExceededError"){const friendly=new Error("Optimum Form HER could not save because the browser storage allowance appears to be full. Delete a few old progress photos or training videos, then try again. Your existing photos and videos have not been intentionally deleted.");friendly.name="QuotaExceededError";reject(friendly);return;}reject(error||new Error("Could not save local data."));};
     transaction.onerror = rejectSaveError;
     transaction.onabort = rejectSaveError;
   });
@@ -163,10 +163,10 @@ export function validateRestoreRecords(recordsByStore) {
         const encodedData=typeof record.dataUrl==="string"?record.dataUrl.slice(record.dataUrl.indexOf(",")+1):"";
         if(typeof record.dataUrl!=="string"||!encodedData||record.dataUrl.length>350000||!photoPattern.test(record.dataUrl))throw new Error("Backup contains an invalid or oversized photo.");
       }
-      if(storeName==="progress"&&record.kind==="martial-arts-video"){
+      if(storeName==="progress"&&["martial-arts-video","movement-reference-video"].includes(record.kind)){
         const videoPattern=/^data:video\/(?:mp4|quicktime|webm|x-m4v);base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{4})$/;
         const encodedData=typeof record.dataUrl==="string"?record.dataUrl.slice(record.dataUrl.indexOf(",")+1):"";
-        if(typeof record.dataUrl!=="string"||!encodedData||record.dataUrl.length>8500000||!videoPattern.test(record.dataUrl))throw new Error("Backup contains an invalid or oversized martial-arts video.");
+        if(typeof record.dataUrl!=="string"||!encodedData||record.dataUrl.length>8500000||!videoPattern.test(record.dataUrl))throw new Error("Backup contains an invalid or oversized training video.");
       }
       seen.add(record.id);
     }
