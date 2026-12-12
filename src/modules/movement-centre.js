@@ -195,7 +195,7 @@ export async function renderMovementCentre(root,kind){
  const completeCurrent=async()=>{
   if(!routine)return;
   completedMoves.add(routine[3][index]);await stopTimer();
-  if(index<routine[3].length-1){index++;showStep();await persistMovementSafely();}else await finish();
+  if(index<routine[3].length-1){index++;showStep();}else await finish();
  };
  const skipCurrent=async()=>{
   if(!routine)return;
