@@ -26,5 +26,6 @@ test("Yoga and Aerobics movement sessions checkpoint when the installed app is c
 });
 
 test("moving to the next guided movement handles persistence failures without an unhandled save rejection", () => {
-  assert.match(source, /if\(index<routine\[3\]\.length-1\)\{index\+\+;showStep\(\);\}else await finish\(\)/);\n  assert.match(source, /const showStep=\(\)=>[\s\S]*?void persistMovementSafely\(\)/);
+  assert.match(source, /if\(index<routine\[3\]\.length-1\)\{index\+\+;showStep\(\);\}else await finish\(\)/);
+  assert.match(source, /const showStep=\(\)=>[\s\S]*?void persistMovementSafely\(\)/);
 });
