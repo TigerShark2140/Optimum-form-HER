@@ -20,7 +20,6 @@ test("Tempo Coach removes lifecycle listeners when coaching ends or continues",a
  assert.match(source,/removeEventListener\("optimum-form-screen-change",handleTempoScreenChange\)/);
  assert.match(source,/cleanupTempoLifecycle\(\);if\(tempoTicker\)/);
 });
-
 test("Tempo Coach reconciles a background interruption during an asynchronous save without losing or restarting a set",async()=>{
  const source=await read("../src/modules/workout.js");
  assert.match(source,/transitioning=false,pendingSuspend=false/);
@@ -29,5 +28,6 @@ test("Tempo Coach reconciles a background interruption during an asynchronous sa
  assert.match(source,/const settleTempoTransition=\(\)=>\{/);
  assert.match(source,/if\(pendingSuspend\|\|\(typeof document!=="undefined"&&document\.hidden\)\)\{pendingSuspend=false;suspendTempoCoach\(\);return;\}/);
  assert.match(source,/if\(stage==="stopped"\)\{transitioning=false;pendingSuspend=false;return;\}/);
- assert.match(source,/stage="saving-rest";transitioning=true;void save\(\)\.then\(saved=>\{transitioning=false;/);\n assert.match(source,/\["completed","save-error","rest-save-error","stopped"\]/);
+ assert.match(source,/stage="saving-rest";transitioning=true;void save\(\)\.then\(saved=>\{transitioning=false;/);
+ assert.match(source,/\["completed","save-error","rest-save-error","stopped"\]/);
 });
