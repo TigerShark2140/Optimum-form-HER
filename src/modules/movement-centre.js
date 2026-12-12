@@ -79,7 +79,7 @@ export async function renderMovementCentre(root,kind){
  if(!root||!LIBRARIES[kind])return;
  const data=LIBRARIES[kind];
  let filter="All",query="",routine=null,index=0,started=0,timer=null,running=false,lastTick=0,pausedTotal=0,pauseStarted=0,screenChangeHandler=null,photosLoaded=false;
- let remainingByIndex=[],completedMoves=new Set(),skippedMoves=new Set(),visibilityHandler=null,photoRecords={},routineIndex=-1,activeMovementId="active-movement-"+kind;let pendingCompletionRecord=null;
+ let remainingByIndex=[],completedMoves=new Set(),skippedMoves=new Set(),visibilityHandler=null,pageHideHandler=null,photoRecords={},routineIndex=-1,activeMovementId="active-movement-"+kind;let pendingCompletionRecord=null;
  const history=async()=>(await getAllRecords("workouts")).filter(x=>x?.kind==="session"&&x.trainingStyle===kind&&Number.isFinite(new Date(x.completedAt).getTime())).sort((a,b)=>new Date(b.completedAt)-new Date(a.completedAt));
  const persistMovement=async()=>{
   if(!routine)return;
@@ -146,8 +146,9 @@ export async function renderMovementCentre(root,kind){
  };
  const removeSessionListeners=()=>{
   if(visibilityHandler)document.removeEventListener("visibilitychange",visibilityHandler);
+  if(pageHideHandler)window.removeEventListener("pagehide",pageHideHandler);
   if(screenChangeHandler)window.removeEventListener("optimum-form-screen-change",screenChangeHandler);
-  visibilityHandler=null;screenChangeHandler=null;
+  visibilityHandler=null;pageHideHandler=null;screenChangeHandler=null;
  };
  const render=async()=>{
   if(!photosLoaded){
@@ -175,7 +176,9 @@ export async function renderMovementCentre(root,kind){
    }
   };
   screenChangeHandler=event=>{if(routine&&event.detail?.screen!==kind){if(running)void pauseTimer();else if(!pauseStarted)pauseStarted=Date.now();void persistMovementSafely();}};
+  pageHideHandler=()=>{if(!routine)return;if(running)void pauseTimer().then(()=>persistMovementSafely());else{if(!pauseStarted)pauseStarted=Date.now();void persistMovementSafely();}};
   document.addEventListener("visibilitychange",visibilityHandler);
+  window.addEventListener("pagehide",pageHideHandler);
   window.addEventListener("optimum-form-screen-change",screenChangeHandler);
   showStep();void persistMovementSafely();
  };
@@ -192,7 +195,7 @@ export async function renderMovementCentre(root,kind){
  const completeCurrent=async()=>{
   if(!routine)return;
   completedMoves.add(routine[3][index]);await stopTimer();
-  if(index<routine[3].length-1){index++;showStep();await persistMovement();}else await finish();
+  if(index<routine[3].length-1){index++;showStep();await persistMovementSafely();}else await finish();
  };
  const skipCurrent=async()=>{
   if(!routine)return;
