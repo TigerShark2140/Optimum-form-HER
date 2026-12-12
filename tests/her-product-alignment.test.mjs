@@ -33,4 +33,6 @@ test("HER presents the one-way ChatGPT Coach Plan import rather than an AI chat 
  assert.match(coach,/Approve and import plan/);
  assert.doesNotMatch(index,/AI Personal Coach/);
  assert.doesNotMatch(index,/Edging Centre/i);
+ assert.match(index,/manual one-way import/i);
+ assert.doesNotMatch(index,/secure AI connection|data-sharing choices/i);
 });
