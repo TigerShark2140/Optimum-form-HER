@@ -85,6 +85,29 @@ export async function renderMovementCentre(root,kind){
   if(!routine)return;
   await putRecord("workouts",{id:activeMovementId,kind:"active-session",trainingStyle:kind,routineIndex,movementIndex:index,title:routine[0],startedAt:new Date(started).toISOString(),pausedTotal,remainingByIndex:[...remainingByIndex],completedMoves:[...completedMoves],skippedMoves:[...skippedMoves],updatedAt:new Date().toISOString()});
  };
+ const showMovementSaveWarning=(message,retry)=>{
+  let warning=root.querySelector("#movement-save-warning");
+  if(!warning){warning=document.createElement("p");warning.id="movement-save-warning";warning.className="inline-notice";warning.setAttribute("role","alert");root.querySelector(".movement-session")?.append(warning);}
+  if(warning)warning.textContent=message;
+  let button=root.querySelector("#movement-save-retry");
+  if(!button){button=document.createElement("button");button.id="movement-save-retry";button.type="button";button.className="button secondary";button.textContent="Retry saving progress";root.querySelector(".movement-session")?.append(button);}
+  if(button)button.onclick=()=>void retry();
+ };
+ const clearMovementSaveWarning=()=>{
+  root.querySelector("#movement-save-warning")?.remove();
+  root.querySelector("#movement-save-retry")?.remove();
+ };
+ const persistMovementSafely=async()=>{
+  try{await persistMovement();clearMovementSaveWarning();return true;}
+  catch(error){
+   console.error("Movement session save:",error);
+   if(running){const elapsed=Math.floor((Date.now()-lastTick)/1000);remainingByIndex[index]=Math.max(0,(remainingByIndex[index]??0)-Math.max(0,elapsed));pauseStarted=Date.now();await stopTimer();}
+   else if(!pauseStarted)pauseStarted=Date.now();
+   updateTimerUi();
+   showMovementSaveWarning("Your programme has been paused because progress could not be saved. The last saved checkpoint is still available. Check device storage, then retry.",()=>void persistMovementSafely());
+   return false;
+  }
+ };
  const stopTimer=async()=>{
   if(timer){clearInterval(timer);timer=null;}
   running=false;lastTick=0;
@@ -117,7 +140,7 @@ export async function renderMovementCentre(root,kind){
     clearInterval(timer);timer=null;running=false;void allowScreenToSleep();void playTrainingCue("Movement timer complete",{area:kind});
    }
    updateTimerUi();
-   void persistMovement().catch(error=>console.error("Movement session save:",error));
+   void persistMovementSafely();
   },250);
   updateTimerUi();
  };
@@ -146,15 +169,15 @@ export async function renderMovementCentre(root,kind){
    if(document.hidden){
     if(running)void pauseTimer();
     else if(!pauseStarted)pauseStarted=Date.now();
-    void persistMovement();
+    void persistMovementSafely();
    }else if(pauseStarted){
-    pausedTotal+=Date.now()-pauseStarted;pauseStarted=0;void persistMovement();updateTimerUi();
+    pausedTotal+=Date.now()-pauseStarted;pauseStarted=0;void persistMovementSafely();updateTimerUi();
    }
   };
-  screenChangeHandler=event=>{if(routine&&event.detail?.screen!==kind){if(running)void pauseTimer();else if(!pauseStarted)pauseStarted=Date.now();void persistMovement().catch(error=>console.error("Movement session pause:",error));}};
+  screenChangeHandler=event=>{if(routine&&event.detail?.screen!==kind){if(running)void pauseTimer();else if(!pauseStarted)pauseStarted=Date.now();void persistMovementSafely();}};
   document.addEventListener("visibilitychange",visibilityHandler);
   window.addEventListener("optimum-form-screen-change",screenChangeHandler);
-  showStep();void persistMovement().catch(error=>console.error("Movement session start:",error));
+  showStep();void persistMovementSafely();
  };
  const showStep=()=>{
   const names=routine[3],move=currentMove(),seconds=remainingByIndex[index]??move[2]*60;
@@ -164,7 +187,7 @@ export async function renderMovementCentre(root,kind){
   root.querySelector("#movement-next").addEventListener("click",()=>void completeCurrent());
   root.querySelector("#movement-skip").addEventListener("click",()=>void skipCurrent());
   root.querySelector("#movement-cancel").addEventListener("click",()=>void cancel());
-  void persistMovement().catch(error=>console.error("Movement step save:",error));
+  void persistMovementSafely();
  };
  const completeCurrent=async()=>{
   if(!routine)return;
@@ -186,8 +209,15 @@ export async function renderMovementCentre(root,kind){
   const pausedNow=pauseStarted?Date.now()-pauseStarted:0;
   const minutes=Math.max(1,Math.round((Date.now()-started-pausedTotal-pausedNow)/60000));
   const record={id:"movement-"+uid(),kind:"session",trainingStyle:kind,title:routine[0],completedAt:new Date().toISOString(),durationMinutes:minutes,totalSets:0,entries:routine[3].map(name=>({exerciseId:name,exerciseName:name,sets:[],status:completedMoves.has(name)?"completed":skippedMoves.has(name)?"skipped":"not-completed"})),completedExercises:[...completedMoves],skippedExercises:[...skippedMoves],notes:"Completed guided "+kind+" programme."};
-  await putRecord("workouts",record);await deleteRecord("workouts",activeMovementId);routine=null;await render();
-  const notice=document.createElement("p");notice.className="inline-notice";notice.textContent="Programme completed and saved to your local training history and My Progress.";root.querySelector(".movement-centre")?.prepend(notice);
+  try{
+   await putRecord("workouts",record);
+   await deleteRecord("workouts",activeMovementId);
+   clearMovementSaveWarning();routine=null;await render();
+   const notice=document.createElement("p");notice.className="inline-notice";notice.textContent="Programme completed and saved to your local training history and My Progress.";root.querySelector(".movement-centre")?.prepend(notice);
+  }catch(error){
+   console.error("Movement programme completion save:",error);
+   showMovementSaveWarning("Your programme is complete, but its history could not be saved yet. Your previous checkpoint remains available. Check device storage, then retry.",()=>void finish());
+  }
  };
  const interrupted=await getRecord("workouts",activeMovementId);
  if(interrupted?.kind==="active-session"&&interrupted.trainingStyle===kind){
