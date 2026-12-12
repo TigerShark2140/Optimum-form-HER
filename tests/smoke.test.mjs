@@ -1445,7 +1445,7 @@ test("Nutrition meal and target forms reject negative, non-finite and empty data
  assert.ok(source.includes('if(!Number.isFinite(value)||value<0||value>100000000)'),"Meal nutrients must be finite, non-negative and bounded");
  assert.ok(source.includes('if(!Number.isFinite(value)||value<0){notice="Targets must be valid non-negative numbers.'),"Daily targets must reject negative and non-finite values");
  assert.ok(source.includes('if(!name){notice="Enter a meal or food name before saving."'),"Meal records must have a name");
- assert.ok(source.includes('if(!/^\\\\d{4}-\\\\d{2}-\\\\d{2}$/.test(selectedDate)'),"Meal records must use a valid calendar date format");
+ assert.ok(source.includes('import { parseNutritionDate } from "./nutrition-date.js";')&&source.includes("if(!parseNutritionDate(selectedDate))"),"Meal records must use a real calendar date");
  assert.ok(source.includes('await putRecord("nutrition",{id:"meal-"+crypto.randomUUID()'),"Valid meals should still be stored locally");
 });
 
