@@ -32,7 +32,11 @@ function applyAppearance(value=savedPreferences.appearance) {
 async function loadPreferences() {
   const saved=await getRecord("settings","preferences");
   savedPreferences={...savedPreferences,...(saved?.value||{})};
-  applyAppearance();
+  if(!["blue","violet","green","orange"].includes(savedPreferences.accentColor)){
+    savedPreferences.accentColor="blue";
+    try{await savePreferences();}
+    catch(error){console.warn("Could not migrate the saved HER accent preference:",error);applyAppearance();}
+  }else applyAppearance();
 }
 async function savePreferences() {
   await putRecord("settings",{id:"preferences",value:savedPreferences,updatedAt:new Date().toISOString()});
@@ -52,7 +56,7 @@ function wireSettings() {
   if(!appearance||!units||!accentColor||!largeText||!highContrast||!reduceMotion||!audioCues||!spokenCoaching||!vibration||!scheduleReminders)return;
   appearance.value=savedPreferences.appearance;
   units.value=savedPreferences.units;
-  accentColor.value=savedPreferences.accentColor||"pink";
+  accentColor.value=savedPreferences.accentColor||"blue";
   largeText.checked=savedPreferences.largeText;
   highContrast.checked=savedPreferences.highContrast;
   reduceMotion.checked=savedPreferences.reduceMotion;
