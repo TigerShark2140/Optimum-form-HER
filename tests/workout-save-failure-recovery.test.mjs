@@ -10,7 +10,7 @@ test("HER workout timer and substitution save failures remain recoverable",async
  assert.match(source,/Retry saving/);
  assert.match(source,/Skip rest save:/);
  assert.match(source,/Workout substitution save:/);
- assert.match(source,/The previous exercise has been restored/);
+ assert.match(source,/Your previous exercise has been restored/);
 });
 test("HER Tempo Coach rolls back an automatically completed set when saving fails",async()=>{
  const source=await read("../src/modules/workout.js");
