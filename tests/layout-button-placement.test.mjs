@@ -18,6 +18,12 @@ test("widgets with Start or Begin controls get a compact Start action", async ()
   assert.ok(source.includes('compactStart.hidden = !collapsed.has(entry.id)'));
 });
 
+test("My Progress widgets use their nested headings and ignore camera countdown actions", async () => {
+  const source = await read("../src/modules/layout.js");
+  assert.ok(source.includes(":scope .progress-area-heading > h3"));
+  assert.ok(source.includes('!control.closest("#progress-photo-form, #progress-camera-panel")'));
+});
+
 test("compact Start is styled between the title and collapse control", async () => {
   const css = await read("../styles/app.css");
   assert.ok(css.includes(".layout-widget-header> .layout-widget-start{order:2") || css.includes(".layout-widget-header>.layout-widget-start{order:2"));
@@ -27,7 +33,7 @@ test("compact Start is styled between the title and collapse control", async () 
 test("the installed app receives the updated layout and stylesheet cache", async () => {
   const worker = await read("../service-worker.js");
   const html = await read("../index.html");
-  assert.ok(worker.includes('const CACHE_NAME = "optimum-form-her-shell-v55"'));
+  assert.ok(worker.includes('const CACHE_NAME = "optimum-form-her-shell-v56"'));
   assert.ok(worker.includes("styles/app.css?v=111"));
   assert.ok(html.includes("styles/app.css?v=111"));
 });
