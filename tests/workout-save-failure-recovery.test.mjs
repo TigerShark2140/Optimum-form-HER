@@ -29,3 +29,13 @@ test("a failed workout discard keeps the session available and reports the failu
  assert.match(source,/local storage did not confirm deletion/);
  assert.match(source,/catch\(error\)\{console\.error\("Workout discard:",error\);[\s\S]*?renderSession\(root\)/);
 });
+
+test("HER warm-up and cool-down progress rolls back when a checkpoint save fails",async()=>{
+ const source=await read("../src/modules/workout.js");
+ assert.match(source,/showWorkoutPhaseSaveWarning\(root\)/);
+ assert.match(source,/Workout phase completion save:/);
+ assert.match(source,/Workout phase skip save:/);
+ assert.match(source,/Workout phase step save:/);
+ assert.match(source,/active\[stepsKey\]=previousSteps;active\[completedKey\]=previousCompleted/);
+ assert.match(source,/active\[skippedKey\]=previousSkipped;active\[stepsKey\]=previousSteps;active\[completedKey\]=previousCompleted/);
+});
