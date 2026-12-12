@@ -53,6 +53,7 @@ const LIBRARIES={
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now()+"-"+Math.random().toString(16).slice(2);
 const photoId=(kind,name)=>"movement-reference-photo:"+kind+":"+name;
+export function safeMovementPhotoDataUrl(value){return typeof value==="string"&&value.length<=350000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)?value:"";}
 async function optimizeMovementPhoto(file){
  if(!file||!file.type?.startsWith("image/"))throw new Error("Please choose an image file.");
  if(file.size>15*1024*1024)throw new Error("Choose an image smaller than 15 MB.");
@@ -128,7 +129,7 @@ export async function renderMovementCentre(root,kind){
  const render=async()=>{
   if(!photosLoaded){
    const savedProgress=await getAllRecords("progress");
-   photoRecords=Object.fromEntries(savedProgress.filter(record=>record?.kind==="movement-reference-photo"&&record.trainingStyle===kind&&typeof record.movementName==="string"&&typeof record.dataUrl==="string").map(record=>[record.movementName,record]));
+   photoRecords=Object.fromEntries(savedProgress.filter(record=>record?.kind==="movement-reference-photo"&&record.trainingStyle===kind&&typeof record.movementName==="string"&&safeMovementPhotoDataUrl(record.dataUrl)).map(record=>[record.movementName,{...record,dataUrl:safeMovementPhotoDataUrl(record.dataUrl)}]));
    photosLoaded=true;
   }
   const sessions=await history(),moves=data.moves.filter(m=>(filter==="All"||m[1]===filter)&&(!query||m[0].toLowerCase().includes(query)));
