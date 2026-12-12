@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, access } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -23,4 +23,18 @@ test("every local JavaScript dependency reachable from app startup is pre-cached
  }
  await visit("src/app.js");
  for(const dependency of visited)assert.ok(cached.has(dependency),"Offline shell is missing "+dependency);
+});
+
+test("every asset listed in the offline app shell exists in the repository",async()=>{
+ const worker=await readFile(path.join(root,"service-worker.js"),"utf8");
+ const match=worker.match(/const APP_SHELL = \[([\s\S]*?)\];/);
+ assert.ok(match,"Service worker must declare its offline app shell");
+ const assets=JSON.parse("["+match[1]+"]");
+ assert.ok(assets.length>0);
+ for(const asset of assets){
+  assert.equal(typeof asset,"string");
+  assert.ok(asset.startsWith("./"),"Offline asset must stay inside the app scope: "+asset);
+  const relative=asset.slice(2).split("?")[0]||"index.html";
+  await assert.doesNotReject(()=>access(path.join(root,relative)),"Offline shell asset is missing: "+asset);
+ }
 });
