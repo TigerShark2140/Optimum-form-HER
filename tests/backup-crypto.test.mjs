@@ -11,7 +11,11 @@ const records = {
   schedule: [],
   nutrition: [],
   kegel: [],
-  progress: [{ id: "measurement-1", value: 0 }]
+  progress: [
+    { id: "measurement-1", value: 0 },
+    { id: "progress-photo-1", kind: "progress-photo", dataUrl: "data:image/jpeg;base64,QUJD" },
+    { id: "movement-reference-photo:yoga:Mountain Pose", kind: "movement-reference-photo", trainingStyle: "yoga", movementName: "Mountain Pose", dataUrl: "data:image/jpeg;base64,REVG" }
+  ]
 };
 
 test("encrypted HER backups round-trip and reject wrong passphrases, tampering, and foreign app payloads", async () => {
@@ -22,6 +26,8 @@ test("encrypted HER backups round-trip and reject wrong passphrases, tampering, 
   const restored = await decryptAppBackup(envelope, passphrase);
   assert.equal(restored.app, "Optimum Form HER");
   assert.deepEqual(restored.records, records);
+  assert.equal(restored.records.progress.some(record => record.kind === "progress-photo"), true);
+  assert.equal(restored.records.progress.some(record => record.kind === "movement-reference-photo" && record.trainingStyle === "yoga"), true);
 
   await assert.rejects(
     () => decryptAppBackup(envelope, "a different sufficiently long passphrase"),
