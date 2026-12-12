@@ -1317,6 +1317,11 @@ function showRestSaveWarning(root,message){
  retry.addEventListener("click",async()=>{retry.disabled=true;try{await putRecord("workouts",active);renderSession(root);}catch(error){retry.disabled=false;console.error("Rest checkpoint retry:",error);}});
  warning.append(retry);
 }
+function showWorkoutPhaseSaveWarning(root){
+ const warning=document.createElement("p");warning.className="inline-notice";warning.setAttribute("role","alert");
+ warning.textContent="That warm-up or cool-down change was not saved. The previous progress has been restored; please try again.";
+ root.querySelector(".session-actions")?.before(warning);
+}
 function renderSession(root){
  if(active?.restPausedRemainingMs!=null){active.restEndsAt=Date.now()+Math.max(0,active.restPausedRemainingMs);delete active.restPausedRemainingMs;putRecord("workouts",active).catch(error=>{notice="The rest timer update could not be saved. Your workout remains open; check device storage.";console.error("Rest checkpoint save:",error);showRestSaveWarning(root,notice);});}
  void keepScreenAwake();
@@ -1331,38 +1336,24 @@ function renderSession(root){
  root.innerHTML='<section class="screen-content active-workout"><p class="eyebrow">ACTIVE SESSION</p><h2>'+esc(active.planName)+'</h2><p class="muted">Elapsed time: '+minutes+' min · Record actual sets as you complete them.</p>'+(active.recoveredAt?'<p class="inline-notice" role="status">Saved workout restored. Your next uncompleted set is ready.</p>':"")+optionalPhaseMarkup("warmup",!!active.warmupCompleted,active.warmupStepsCompleted,!!active.warmupSkipped)+'<div class="session-sequence"><p class="pill">'+esc((active.workoutFormat||"straight")==="superset"?"SUPERSETS":(active.workoutFormat||"straight")==="circuit"?"CIRCUIT":"STRAIGHT SETS")+'</p><p class="muted small-copy">Step '+Math.min(active.sequenceIndex+1,sequence.length)+' of '+sequence.length+'</p>'+(currentStep?'<article class="session-exercise"><h3>'+esc(currentExercise?currentExercise.name:"Exercise")+'</h3><p class="muted small-copy">Round '+(currentStep.round+1)+' · Target: '+currentEntry.settings.sets+' sets × '+(currentEntry.settings.mode==="timed"?currentEntry.settings.durationSeconds+' sec hold':currentEntry.settings.reps+' reps')+' · Rest '+currentEntry.settings.restSeconds+' sec · Tempo '+esc(currentEntry.settings.tempo||"self-paced")+'</p><button type="button" class="button secondary tempo-coach-button" data-tempo-coach="'+currentStep.entryIndex+'">Start visual tempo coach</button><button type="button" class="text-button" data-exercise-guide="'+esc(currentExercise?.id||"")+'">View illustrated exercise guide</button>'+substitutionMarkup(currentEntry,currentStep.entryIndex,currentExercise)+'<div>'+currentEntry.sets.map((s,i)=>'<p class="set-line">Set '+(i+1)+': '+(currentEntry.settings.mode==="timed"?(s.seconds||0)+' sec hold':(s.reps||0)+' reps')+(s.load?' · '+s.load+' '+esc(s.unit):"")+'</p>').join("")+'</div><form class="set-entry" data-entry="'+currentStep.entryIndex+'"><label>'+(currentEntry.settings.mode==="timed"?'Seconds held':'Reps')+'<input name="'+(currentEntry.settings.mode==="timed"?'seconds':'reps')+'" type="number" min="1" max="3600" required placeholder="'+(currentEntry.settings.mode==="timed"?'Seconds':'Reps')+'" value="'+(currentEntry.settings.mode==="timed"?currentEntry.settings.durationSeconds:currentEntry.settings.reps)+'"></label>'+(currentEntry.settings.mode==="timed"?'':'<label>Load optional<input name="load" type="number" min="0" step="0.5" placeholder="Weight"></label><label>Unit<select name="unit"><option value="kg" '+(sessionImperialUnits?"":"selected")+' >kg</option><option value="lb" '+(sessionImperialUnits?"selected":"")+' >lb</option></select></label>')+'<button class="button secondary" type="submit">Log set</button></form></article>':'<p class="inline-notice" role="status">All planned rounds are complete. Finish and save your workout when ready.</p>')+(currentStep?(()=>{const upcoming=upcomingWorkoutSteps(sequence,active.sequenceIndex,active.entries,Object.fromEntries(EXERCISES.map(x=>[x.id,x.name])));return upcoming.length?'<section class="upcoming-workout"><h4>Coming up</h4><ol>'+upcoming.map(step=>'<li><strong>'+esc(step.exerciseName)+'</strong><span class="muted small-copy">Round '+step.round+' · '+esc(step.target)+(step.restAfter?' · Rest follows':'')+'</span></li>').join("")+'</ol></section>':"";})():"")+'</div>'+'</div>'+optionalPhaseMarkup("cooldown",!!active.cooldownCompleted,active.cooldownStepsCompleted,!!active.cooldownSkipped)+(active.restEndsAt?'<section class="rest-timer-card"><p class="eyebrow">REST TIMER</p><h3 id="rest-countdown">--:--</h3><p class="muted small-copy">Recover before your next set. The timer uses elapsed time, so it remains accurate if the screen pauses.</p><button class="button secondary" id="skip-rest">Skip rest</button></section>':'')+'<div class="session-actions"><button class="button secondary" id="discard-session">Discard</button><button class="button primary" id="finish-session">Finish and save</button></div><p class="muted small-copy">Your session is saved on this device as you go. If the app closes or is interrupted, you can resume it when you return.</p></section>';
  root.querySelectorAll("[data-exercise-guide]").forEach(button=>button.addEventListener("click",()=>{const ex=EXERCISES.find(item=>item.id===button.dataset.exerciseGuide);if(ex)showExerciseDetail(root,ex);}));
  root.querySelectorAll("[data-phase-complete]").forEach(button=>button.addEventListener("click",async()=>{
-  const phase=button.dataset.phaseComplete,stepsKey=phase==="warmup"?"warmupStepsCompleted":"cooldownStepsCompleted";
-  const total=root.querySelectorAll('[data-phase-step="'+phase+'"]').length;
-  const progress=buildWorkoutPhaseProgress(active[stepsKey],total);
-  active[stepsKey]=progress.isComplete?[]:Array.from({length:total},(_,index)=>index);
-  active[phase==="warmup"?"warmupCompleted":"cooldownCompleted"]=!progress.isComplete;
-  await putRecord("workouts",active);
-  renderSession(root);
+  const phase=button.dataset.phaseComplete,stepsKey=phase==="warmup"?"warmupStepsCompleted":"cooldownStepsCompleted",completedKey=phase==="warmup"?"warmupCompleted":"cooldownCompleted";
+  const total=root.querySelectorAll('[data-phase-step="'+phase+'"]').length,progress=buildWorkoutPhaseProgress(active[stepsKey],total);
+  const previousSteps=active[stepsKey],previousCompleted=active[completedKey];
+  active[stepsKey]=progress.isComplete?[]:Array.from({length:total},(_,index)=>index);active[completedKey]=!progress.isComplete;
+  try{await putRecord("workouts",active);renderSession(root);}catch(error){active[stepsKey]=previousSteps;active[completedKey]=previousCompleted;showWorkoutPhaseSaveWarning(root);console.error("Workout phase completion save:",error);}
  }));
  root.querySelectorAll("[data-phase-skip]").forEach(button=>button.addEventListener("click",async()=>{
-  const phase=button.dataset.phaseSkip,skippedKey=phase==="warmup"?"warmupSkipped":"cooldownSkipped";
-  const stepsKey=phase==="warmup"?"warmupStepsCompleted":"cooldownStepsCompleted";
-  const completedKey=phase==="warmup"?"warmupCompleted":"cooldownCompleted";
-  if(active[skippedKey]){
-   active[skippedKey]=false;
-  }else{
-   active[skippedKey]=true;
-   active[stepsKey]=[];
-   active[completedKey]=false;
-  }
-  await putRecord("workouts",active);
-  renderSession(root);
+  const phase=button.dataset.phaseSkip,skippedKey=phase==="warmup"?"warmupSkipped":"cooldownSkipped",stepsKey=phase==="warmup"?"warmupStepsCompleted":"cooldownStepsCompleted",completedKey=phase==="warmup"?"warmupCompleted":"cooldownCompleted";
+  const previousSkipped=active[skippedKey],previousSteps=active[stepsKey],previousCompleted=active[completedKey];
+  if(active[skippedKey])active[skippedKey]=false;else{active[skippedKey]=true;active[stepsKey]=[];active[completedKey]=false;}
+  try{await putRecord("workouts",active);renderSession(root);}catch(error){active[skippedKey]=previousSkipped;active[stepsKey]=previousSteps;active[completedKey]=previousCompleted;showWorkoutPhaseSaveWarning(root);console.error("Workout phase skip save:",error);}
  }));
  root.querySelectorAll("[data-phase-step]").forEach(input=>input.addEventListener("change",async()=>{
-  const phase=input.dataset.phaseStep,stepsKey=phase==="warmup"?"warmupStepsCompleted":"cooldownStepsCompleted";
-  const total=root.querySelectorAll('[data-phase-step="'+phase+'"]').length;
-  const selected=Array.from(root.querySelectorAll('[data-phase-step="'+phase+'"]:checked')).map(item=>Number(item.value));
-  const progress=buildWorkoutPhaseProgress(selected,total);
-  active[stepsKey]=progress.completedSteps;
-  active[phase==="warmup"?"warmupSkipped":"cooldownSkipped"]=false;
-  active[phase==="warmup"?"warmupCompleted":"cooldownCompleted"]=progress.isComplete;
-  await putRecord("workouts",active);
-  renderSession(root);
+  const phase=input.dataset.phaseStep,stepsKey=phase==="warmup"?"warmupStepsCompleted":"cooldownStepsCompleted",skippedKey=phase==="warmup"?"warmupSkipped":"cooldownSkipped",completedKey=phase==="warmup"?"warmupCompleted":"cooldownCompleted";
+  const total=root.querySelectorAll('[data-phase-step="'+phase+'"]').length,selected=Array.from(root.querySelectorAll('[data-phase-step="'+phase+'"]:checked')).map(item=>Number(item.value)),progress=buildWorkoutPhaseProgress(selected,total);
+  const previousSteps=active[stepsKey],previousSkipped=active[skippedKey],previousCompleted=active[completedKey];
+  active[stepsKey]=progress.completedSteps;active[skippedKey]=false;active[completedKey]=progress.isComplete;
+  try{await putRecord("workouts",active);renderSession(root);}catch(error){active[stepsKey]=previousSteps;active[skippedKey]=previousSkipped;active[completedKey]=previousCompleted;showWorkoutPhaseSaveWarning(root);console.error("Workout phase step save:",error);}
  }));
  root.querySelectorAll("[data-tempo-coach]").forEach(button=>button.addEventListener("click",()=>{
   // Unlock/resume Web Audio directly in the Tempo Coach tap gesture (important on iOS).
