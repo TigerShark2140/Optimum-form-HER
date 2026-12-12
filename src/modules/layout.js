@@ -4,7 +4,7 @@ const PAGE_WIDGETS = {
   home: ".welcome, #home-reminders-root, .home-grid",
   dashboard: ".dashboard-panel, .dashboard-section, .dashboard-card, .feature-panel",
   recommendations: ".recommendation-screen > .recommendation-summary, .recommendation-screen > .feature-panel, .recommendation-screen > .recommendation-actions",
-  workout: "#workout-panel > *",
+  workout: "#workout-panel > *, .workout-screen > .feature-panel, .workout-screen > section",
   kegel: ".kegel-centre > section, .kegel-centre > .kegel-panel",
   aerobics: ".movement-centre > section, .movement-centre > .movement-panel",
   yoga: ".movement-centre > section, .movement-centre > .movement-panel",
@@ -12,7 +12,7 @@ const PAGE_WIDGETS = {
   schedule: ".schedule-screen > section, .schedule-screen > div, .schedule-screen > form",
   goals: ".goals-screen > form > .feature-panel",
   progress: ".progress-centre > section, .progress-centre > .progress-area, .progress-centre > .feature-panel",
-  settings: ".settings-group",
+  settings: ".settings-group, #backup-root > .backup-centre, #backup-root > .settings-group",
   "ai-coach": ".ai-coach-screen > .ai-coach-panel"
 };
 
@@ -24,20 +24,20 @@ const titleFor = element => {
   const heading = element.querySelector(":scope > h2, :scope > h3, :scope > h4, :scope .section-heading h3, :scope .portal-heading h3, :scope legend");
   return (heading?.textContent || element.getAttribute("aria-label") || element.id || (element.classList[0] || "Section").replace(/[-_]+/g, " ")).trim().slice(0, 70);
 };
-const isSessionScreen = root => root.querySelector(".active-workout, .guided-routine-screen, .kegel-session-head");
+const isSessionScreen = root => root.querySelector(".active-workout, .guided-routine-screen, .kegel-session-head, .movement-session");
 
 function candidateNodes(root, page) {
   const selector = PAGE_WIDGETS[page];
   if (!selector || !root) return [];
   let matches = [...root.querySelectorAll(selector)].filter(node => !node.closest("[data-layout-widget]"));
-  if (page === "workout" && isSessionScreen(root)) return [];
-  if (page === "kegel" && isSessionScreen(root)) return [];
+  if (["workout", "kegel", "aerobics", "yoga"].includes(page) && isSessionScreen(root)) return [];
   if (!matches.length) return [];
-  const parentCounts = new Map();
-  for (const node of matches) parentCounts.set(node.parentElement, (parentCounts.get(node.parentElement) || 0) + 1);
-  const parent = [...parentCounts.entries()].sort((a,b) => b[1]-a[1])[0]?.[0];
-  if (!parent || parentCounts.get(parent) < 2) return [];
-  matches = matches.filter(node => node.parentElement === parent);
+  // Keep only the outermost selected sections. This prevents a broad page
+  // selector from wrapping a panel and then wrapping its nested cards again.
+  matches = matches.filter(node => !matches.some(other => other !== node && other.contains(node)));
+  // Selected sections may live in different source containers (for example,
+  // Settings and Backup). They are intentionally gathered into one page
+  // canvas so every meaningful section can be reordered together.
   return matches;
 }
 
@@ -48,7 +48,7 @@ export async function applyPageLayout(root, page) {
   if (pending.has(page)) return false;
   pending.add(page);
   const nodes = candidateNodes(root, page);
-  if (nodes.length < 2) { pending.delete(page); return false; }
+  if (nodes.length < 1) { pending.delete(page); return false; }
 
   const recordId = "layout:" + page;
   let saved = {};
@@ -56,7 +56,9 @@ export async function applyPageLayout(root, page) {
   catch (error) { console.warn("Layout preferences could not be loaded:", error); }
 
   const entries = nodes.map((node, index) => {
-    const id = node.id || node.dataset.layoutId || slug(node.classList[0]) + "-" + index;
+    const baseId = node.dataset.layoutId || node.id || slug(titleFor(node)) || slug(node.classList[0]) || "section";
+    const duplicateIndex = nodes.slice(0, index).filter(previous => (previous.dataset.layoutId || previous.id || slug(titleFor(previous)) || slug(previous.classList[0]) || "section") === baseId).length;
+    const id = duplicateIndex ? baseId + "-" + (duplicateIndex + 1) : baseId;
     node.dataset.layoutId = id;
     const title = titleFor(node);
     const widget = document.createElement("div");
@@ -81,7 +83,7 @@ export async function applyPageLayout(root, page) {
     actions.className = "layout-widget-primary-actions";
     for (const action of [...node.querySelectorAll("[data-layout-primary-action='true']")]) actions.append(action);
     if (actions.childElementCount) header.append(actions);
-    const originalStart = [...node.querySelectorAll("button, a, [role='button']")].find(control => /^(start|begin)\b/i.test((control.textContent || "").trim()));
+    const originalStart = node.querySelector("[data-layout-start-action='true']") || [...node.querySelectorAll("button, a, [role='button']")].find(control => /^(start|begin)\b/i.test((control.textContent || "").trim()));
     let compactStart = null;
     if (originalStart) {
       compactStart = document.createElement("button");
