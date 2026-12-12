@@ -2886,3 +2886,14 @@ test("active workout set-entry controls fit narrow iPhone screens without horizo
  assert.match(css, /\.set-entry label\{min-width:0\}/);
  assert.match(css, /\.set-entry button\{grid-column:1\/-1\}/);
 });
+
+test("Self-Defence & Martial Arts is available as a home-grid destination with safety-first beginner content", async () => {
+ const html=await read("../index.html");
+ const app=await read("../src/app.js");
+ const module=await read("../src/modules/self-defence.js");
+ assert.match(html,/<button class="feature-tile" data-go="self-defence">[\s\S]*?Self-Defence &amp; Martial Arts[\s\S]*?<\/button>/);
+ assert.match(html,/<template data-template="self-defence">[\s\S]*?id="self-defence-root"[\s\S]*?<\/template>/);
+ assert.ok(app.includes('import { renderSelfDefence } from "./modules/self-defence.js"'));
+ assert.ok(app.includes('if(name==="self-defence")'));
+ for(const phrase of ["Awareness & prevention","Boundaries & de-escalation","Escape & getting help","Train safely","Do not practise throws, joint techniques or sparring alone"]) assert.ok(module.includes(phrase),`missing safety-first content: ${phrase}`);
+});
