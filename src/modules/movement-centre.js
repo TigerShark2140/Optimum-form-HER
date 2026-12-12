@@ -79,7 +79,7 @@ export async function renderMovementCentre(root,kind){
  if(!root||!LIBRARIES[kind])return;
  const data=LIBRARIES[kind];
  let filter="All",query="",routine=null,index=0,started=0,timer=null,running=false,lastTick=0,pausedTotal=0,pauseStarted=0,screenChangeHandler=null,photosLoaded=false;
- let remainingByIndex=[],completedMoves=new Set(),skippedMoves=new Set(),visibilityHandler=null,photoRecords={},routineIndex=-1,activeMovementId="active-movement-"+kind;
+ let remainingByIndex=[],completedMoves=new Set(),skippedMoves=new Set(),visibilityHandler=null,photoRecords={},routineIndex=-1,activeMovementId="active-movement-"+kind;let pendingCompletionRecord=null;
  const history=async()=>(await getAllRecords("workouts")).filter(x=>x?.kind==="session"&&x.trainingStyle===kind&&Number.isFinite(new Date(x.completedAt).getTime())).sort((a,b)=>new Date(b.completedAt)-new Date(a.completedAt));
  const persistMovement=async()=>{
   if(!routine)return;
@@ -208,11 +208,12 @@ export async function renderMovementCentre(root,kind){
   if(!completedMoves.size){await deleteRecord("workouts",activeMovementId);routine=null;await render();const note=document.createElement("p");note.className="inline-notice";note.textContent="No completed movements were saved. You can start another programme whenever you are ready.";root.querySelector(".movement-centre")?.prepend(note);return;}
   const pausedNow=pauseStarted?Date.now()-pauseStarted:0;
   const minutes=Math.max(1,Math.round((Date.now()-started-pausedTotal-pausedNow)/60000));
-  const record={id:"movement-"+uid(),kind:"session",trainingStyle:kind,title:routine[0],completedAt:new Date().toISOString(),durationMinutes:minutes,totalSets:0,entries:routine[3].map(name=>({exerciseId:name,exerciseName:name,sets:[],status:completedMoves.has(name)?"completed":skippedMoves.has(name)?"skipped":"not-completed"})),completedExercises:[...completedMoves],skippedExercises:[...skippedMoves],notes:"Completed guided "+kind+" programme."};
+  if(!pendingCompletionRecord)pendingCompletionRecord={id:"movement-"+uid(),kind:"session",trainingStyle:kind,title:routine[0],completedAt:new Date().toISOString(),durationMinutes:minutes,totalSets:0,entries:routine[3].map(name=>({exerciseId:name,exerciseName:name,sets:[],status:completedMoves.has(name)?"completed":skippedMoves.has(name)?"skipped":"not-completed"})),completedExercises:[...completedMoves],skippedExercises:[...skippedMoves],notes:"Completed guided "+kind+" programme."};
+  const record=pendingCompletionRecord;
   try{
    await putRecord("workouts",record);
    await deleteRecord("workouts",activeMovementId);
-   clearMovementSaveWarning();routine=null;await render();
+   pendingCompletionRecord=null;clearMovementSaveWarning();routine=null;await render();
    const notice=document.createElement("p");notice.className="inline-notice";notice.textContent="Programme completed and saved to your local training history and My Progress.";root.querySelector(".movement-centre")?.prepend(notice);
   }catch(error){
    console.error("Movement programme completion save:",error);
