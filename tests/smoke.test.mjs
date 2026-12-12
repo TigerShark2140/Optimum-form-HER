@@ -2492,6 +2492,8 @@ test("calendar training entries open the matching workout or Kegel screen", asyn
  assert.ok(app.includes('trainingLaunch?.startMode'));
  assert.ok(workout.includes('if(planId){'));
  assert.ok(kegel.includes('if(startMode==="strength"||startMode==="relax"){startSession(startMode);return;}'));
+ assert.ok(schedule.includes('category:key==="workout"?"workout":key==="kegel"?"kegel":key==="aerobics"?"aerobics":"yoga"'),"Daily targets must map both HER movement centres to their matching category");
+ assert.ok(app.includes('["aerobics","yoga"].includes(category)?category:category==="kegel"?"kegel":"workout"'),"Schedule and Dashboard launches must route Aerobics and Yoga to their own screens");
 });
 
 
