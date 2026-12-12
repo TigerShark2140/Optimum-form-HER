@@ -1309,13 +1309,21 @@ function renderGuidedSession(root){
  });
  if(!["paused","complete"].includes(state.stage)){guidedTicker=setInterval(update,100);}
 }
+function showRestSaveWarning(root,message){
+ let warning=root.querySelector("#rest-save-warning");
+ if(!warning){warning=document.createElement("p");warning.id="rest-save-warning";warning.className="inline-notice";warning.setAttribute("role","alert");root.querySelector(".rest-timer-card")?.append(warning);if(!warning.isConnected)root.querySelector(".session-actions")?.before(warning);}
+ warning.textContent=message+" ";
+ const retry=document.createElement("button");retry.type="button";retry.className="text-button";retry.textContent="Retry saving";
+ retry.addEventListener("click",async()=>{retry.disabled=true;try{await putRecord("workouts",active);renderSession(root);}catch(error){retry.disabled=false;console.error("Rest checkpoint retry:",error);}});
+ warning.append(retry);
+}
 function renderSession(root){
- if(active?.restPausedRemainingMs!=null){active.restEndsAt=Date.now()+Math.max(0,active.restPausedRemainingMs);delete active.restPausedRemainingMs;putRecord("workouts",active).catch(error=>{notice="The rest timer update could not be saved. Your workout remains open; check device storage.";console.error("Rest checkpoint save:",error);});}
+ if(active?.restPausedRemainingMs!=null){active.restEndsAt=Date.now()+Math.max(0,active.restPausedRemainingMs);delete active.restPausedRemainingMs;putRecord("workouts",active).catch(error=>{notice="The rest timer update could not be saved. Your workout remains open; check device storage.";console.error("Rest checkpoint save:",error);showRestSaveWarning(root,notice);});}
  void keepScreenAwake();
  if(active?.guidedRoutine){renderGuidedSession(root);return;}
  if(restTicker){clearInterval(restTicker);restTicker=null;}
  if(tempoTicker){clearInterval(tempoTicker);tempoTicker=null;}
- if(active.restEndsAt&&active.restEndsAt<=Date.now()){active.restEndsAt=null;active.restExerciseIndex=null;putRecord("workouts",active).catch(error=>{notice="The completed rest timer could not be saved. Check device storage before leaving.";console.error("Rest completion checkpoint:",error);});}
+ if(active.restEndsAt&&active.restEndsAt<=Date.now()){active.restEndsAt=null;active.restExerciseIndex=null;putRecord("workouts",active).catch(error=>{notice="The completed rest timer could not be saved. Check device storage before leaving.";console.error("Rest completion checkpoint:",error);showRestSaveWarning(root,notice);});}
  const minutes=Math.floor((Date.now()-new Date(active.startedAt).getTime())/60000);
  const sequence=buildWorkoutSequence(active.entries,active.workoutFormat||"straight");
  if(!Number.isInteger(active.sequenceIndex)){active.sequenceIndex=Math.max(0,sequence.findIndex(step=>(active.entries[step.entryIndex]?.sets?.length||0)<=step.round));if(active.sequenceIndex<0)active.sequenceIndex=sequence.length;}
@@ -1448,10 +1456,10 @@ function renderSession(root){
   const updateRest=()=>{
    const remaining=Math.max(0,Math.ceil((active.restEndsAt-Date.now())/1000));
    if(countdown)countdown.textContent=String(Math.floor(remaining/60)).padStart(2,"0")+":"+String(remaining%60).padStart(2,"0");
-   if(remaining===0){clearInterval(restTicker);restTicker=null;const previousEnd=active.restEndsAt,previousIndex=active.restExerciseIndex;active.restEndsAt=null;active.restExerciseIndex=null;void playTrainingCue("Rest period complete. Continue when you are ready.",{area:"workout"});putRecord("workouts",active).then(()=>renderSession(root)).catch(error=>{active.restEndsAt=previousEnd;active.restExerciseIndex=previousIndex;console.error("Rest completion checkpoint:",error);});}
+   if(remaining===0){clearInterval(restTicker);restTicker=null;const previousEnd=active.restEndsAt,previousIndex=active.restExerciseIndex;active.restEndsAt=null;active.restExerciseIndex=null;void playTrainingCue("Rest period complete. Continue when you are ready.",{area:"workout"});putRecord("workouts",active).then(()=>renderSession(root)).catch(error=>{active.restEndsAt=previousEnd;active.restExerciseIndex=previousIndex;console.error("Rest completion checkpoint:",error);showRestSaveWarning(root,"Rest finished, but the updated workout could not be saved. Retry before leaving.");});}
   };
   updateRest();restTicker=setInterval(updateRest,250);
-  root.querySelector("#skip-rest").addEventListener("click",async()=>{clearInterval(restTicker);restTicker=null;const previousEnd=active.restEndsAt,previousIndex=active.restExerciseIndex;active.restEndsAt=null;active.restExerciseIndex=null;try{await putRecord("workouts",active);renderSession(root);}catch(error){active.restEndsAt=previousEnd;active.restExerciseIndex=previousIndex;console.error("Skip rest save:",error);notice="The rest change could not be saved. Your previous timer state has been restored.";const message=document.createElement("p");message.className="inline-notice";message.setAttribute("role","alert");message.textContent=notice;root.querySelector(".session-actions")?.before(message);}});
+  root.querySelector("#skip-rest").addEventListener("click",async()=>{clearInterval(restTicker);restTicker=null;const previousEnd=active.restEndsAt,previousIndex=active.restExerciseIndex;active.restEndsAt=null;active.restExerciseIndex=null;try{await putRecord("workouts",active);renderSession(root);}catch(error){active.restEndsAt=previousEnd;active.restExerciseIndex=previousIndex;console.error("Skip rest save:",error);showRestSaveWarning(root,"The rest change could not be saved. Your previous timer state has been restored.");}});
  }
  root.querySelector("#discard-session").addEventListener("click",async()=>{if(restTicker){clearInterval(restTicker);restTicker=null;}if(tempoTicker){clearInterval(tempoTicker);tempoTicker=null;}void allowScreenToSleep();const sessionId=active.id;active=null;await deleteRecord("workouts",sessionId);notice="Session discarded.";renderWorkout(root);});
  root.querySelector("#finish-session").addEventListener("click",()=>{
