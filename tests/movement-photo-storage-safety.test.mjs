@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { safeMovementPhotoDataUrl } from "../src/modules/movement-centre.js";
 import { readFile } from "node:fs/promises";
 
 test("Aerobics and Yoga demonstration photos are resized and capped before local storage", async () => {
@@ -48,4 +49,11 @@ test("Progress camera permission requests cannot activate after leaving or hidin
  assert.match(source, /const requestRevision=\+\+cameraRequestRevision/);
  assert.match(source, /requestRevision!==cameraRequestRevision\|\|document\.visibilityState==="hidden"/);
  assert.match(source, /cameraRequestRevision\+\+;stopCameraCountdown\(\)/);
+});
+
+test("restored movement photos accept only bounded local JPEG data URLs",()=>{
+ const valid="data:image/jpeg;base64,"+"A".repeat(100);
+ assert.equal(safeMovementPhotoDataUrl(valid),valid);
+ for(const value of ["https://example.com/photo.jpg","data:text/html;base64,PHNjcmlwdD4=","data:image/png;base64,AAAA","data:image/jpeg;base64,"])assert.equal(safeMovementPhotoDataUrl(value),"");
+ assert.equal(safeMovementPhotoDataUrl("data:image/jpeg;base64,"+"A".repeat(350001)),"");
 });
