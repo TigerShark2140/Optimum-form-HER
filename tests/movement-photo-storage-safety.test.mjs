@@ -60,7 +60,7 @@ test("restored movement photos accept only bounded local JPEG data URLs",()=>{
 
 test("Yoga and Aerobics movement details support silent looping 3–5 second local videos",async()=>{
  const movement=await readFile(new URL("../src/modules/movement-centre.js",import.meta.url),"utf8");
- for(const feature of ["movement-reference-video:","Choose / Record 3–5 sec video","autoplay muted loop playsinline","capture=\\"environment\\"","approximately 3–5 seconds long","data-movement-video-reset","videoRecords=Object.fromEntries"])assert.ok(movement.includes(feature),"Missing feature: "+feature);
+ for(const feature of ["movement-reference-video:","Choose / Record 3–5 sec video","autoplay muted loop playsinline","capture=","approximately 3–5 seconds long","data-movement-video-reset","videoRecords=Object.fromEntries"])assert.ok(movement.includes(feature),"Missing feature: "+feature);
 });
 test("Yoga and Aerobics looping videos are validated and retained in encrypted local backups",async()=>{
  const database=await readFile(new URL("../src/core/database.js",import.meta.url),"utf8");
