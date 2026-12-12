@@ -13,7 +13,7 @@ test("HER keeps its local database, service-worker cache, and backups independen
   ]);
 
   assert.match(database, /const DB_NAME = "optimum-form-her"/);
-  assert.match(worker, /const CACHE_NAME = "optimum-form-her-shell-v38"/);
+  assert.match(worker, /const CACHE_NAME = "optimum-form-her-shell-v39"/);
   assert.match(worker, /key\.startsWith\("optimum-form-her-"\)/);
   assert.match(backup, /app:"Optimum Form HER"/);
   assert.match(backup, /optimum-form-her-backup-/);
