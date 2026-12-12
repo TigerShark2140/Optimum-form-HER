@@ -28,6 +28,7 @@ test("Tempo Coach reconciles a background interruption during an asynchronous sa
  assert.match(source,/const settleTempoTransition=\(\)=>\{/);
  assert.match(source,/if\(pendingSuspend\|\|\(typeof document!=="undefined"&&document\.hidden\)\)\{pendingSuspend=false;suspendTempoCoach\(\);return;\}/);
  assert.match(source,/if\(stage==="stopped"\)\{transitioning=false;pendingSuspend=false;return;\}/);
+ assert.match(source,/\["app-paused","completed","save-error","rest-save-error","stopped"\]\.includes\(stage\)/);
  assert.match(source,/stage="saving-rest";transitioning=true;void save\(\)\.then\(saved=>\{transitioning=false;/);
  assert.match(source,/\["completed","save-error","rest-save-error","stopped"\]/);
 });
