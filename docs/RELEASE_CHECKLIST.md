@@ -19,9 +19,9 @@ Use the iPhone 12 mini with the target iOS/Safari version recorded in the README
 - [ ] Open the HTTPS URL in Safari and choose Share → Add to Home Screen.
 - [ ] Confirm the correct app icon, app name, standalone launch, portrait layout, safe areas and bottom navigation.
 - [ ] Complete onboarding and verify settings persist after closing and reopening the Home Screen app.
-- [ ] Save and reload representative records in Workout, Kegel, Schedule, Nutrition and Progress.
+- [ ] Save and reload representative records in Workout, Kegel, Aerobics, Yoga, Schedule, Nutrition and Progress.
 - [ ] Run a workout and test set logging, rest countdown, Tempo Coach, pause/resume, background/foreground and screen-awake behaviour.
-- [ ] Run a Kegel session and test phase cues, pause/resume, screen-awake behaviour and recovery after closing/reopening.
+- [ ] Run a Kegel session and test phase cues, pause/resume, screen-awake behaviour and recovery after closing/reopening.\n- [ ] Complete an Aerobics session and a Yoga session; verify instructions, timers, completion records and recovery after interruption.
 - [ ] Load the app once, enable Airplane Mode, then relaunch and navigate the cached app shell.
 - [ ] Export an encrypted backup to Files. Verify a safe test restore without risking the only copy of important data.
 - [ ] Confirm privacy PIN behaviour and understand that the PIN is an access barrier, not encryption of photos at rest.
