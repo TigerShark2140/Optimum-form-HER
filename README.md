@@ -30,6 +30,22 @@ All app records remain on the device by default. Encrypted Backup & Restore is a
 
 HER uses its own IndexedDB database name and service-worker cache so it cannot overwrite Optimum Form's local data when both apps share a browser origin.
 
+## iPhone compatibility and final acceptance
+
+The intended first test device is the iPhone 12 mini running iOS 27.2.1 in Safari. The app uses relative paths so it can run under the repository's GitHub Pages subpath. This is a compatibility target, not a claim of completed physical-device certification.
+
+Before launch, install the deployed HTTPS build from Safari and verify:
+
+- The pink Home Screen icon, standalone launch, portrait layout, safe areas and bottom navigation.
+- Complete onboarding and save records in Workout, Kegel, Aerobics, Yoga, Schedule, Nutrition and Progress.
+- Close and reopen the Home Screen app and confirm saved records remain.
+- Launch once, enable Airplane Mode, then reopen and navigate the cached app shell.
+- Test timers and screen-awake behaviour during Workout, Kegel, Yoga and Aerobics sessions, including background/resume.
+- Test the photo-library PIN, encrypted backup export, and a safe test restore.
+- Check date/time controls, file selection, keyboard scrolling, sound cues and small-screen layout.
+
+Browser-based CI verifies code and static assets but cannot replace this physical-device acceptance pass. Browser storage can be reclaimed by iOS; keep encrypted backups outside Safari.
+
 ## Development
 
 Work on the `development` branch. Validate JavaScript module syntax and run the smoke tests with:
