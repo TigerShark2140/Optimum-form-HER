@@ -1418,7 +1418,7 @@ function renderSession(root){
    }
    if(stage==="resting"){
     const remaining=stageEndsAt-now;label.textContent="Rest";count.textContent=formatTime(remaining);
-    if(remaining<=0){void playTrainingCue("Rest period complete. Continue when you are ready.",{area:"workout"});stage="saving-rest";void save().then(saved=>{if(!saved){stage="rest-save-error";label.textContent="Rest update not saved";count.textContent="Not saved";status.textContent="Rest ended, but the workout checkpoint could not be saved. Stop coaching and log the set manually after checking device storage.";restControl.hidden=true;return;}beginSet();});}
+    if(remaining<=0){void playTrainingCue("Rest period complete. Continue when you are ready.",{area:"workout"});stage="saving-rest";transitioning=true;void save().then(saved=>{transitioning=false;if(stage==="stopped"){pendingSuspend=false;return;}if(!saved){stage="rest-save-error";pendingSuspend=false;label.textContent="Rest update not saved";count.textContent="Not saved";status.textContent="Rest ended, but the workout checkpoint could not be saved. Stop coaching and log the set manually after checking device storage.";restControl.hidden=true;return;}beginSet();settleTempoTransition();});}
    }
    if(stage==="paused"){label.textContent="Rest paused";count.textContent=formatTime(pausedRemaining);status.textContent="You can continue extra reps now. Resume the rest timer when you are ready.";restControl.textContent="Resume rest";restControl.hidden=false;}
    if(stage==="save-error"){restControl.hidden=true;}
@@ -1446,11 +1446,11 @@ function renderSession(root){
    else if(stage==="working"){workingStartedAt=now-suspendedElapsed;lastCuePhase=null;}
    suspendedStage=null;suspendedRemaining=0;suspendedElapsed=0;
    tick();
-   if(stage!=="completed"&&stage!=="save-error"&&stage!=="stopped")tempoTicker=setInterval(tick,100);
+   if(stage!=="completed"&&stage!=="save-error"&&stage!=="rest-save-error"&&stage!=="stopped")tempoTicker=setInterval(tick,100);
   };
   const settleTempoTransition=()=>{
    if(pendingSuspend||(typeof document!=="undefined"&&document.hidden)){pendingSuspend=false;suspendTempoCoach();return;}
-   if(!tempoTicker&&!["completed","save-error","stopped"].includes(stage)){tick();tempoTicker=setInterval(tick,100);}
+   if(!tempoTicker&&!["completed","save-error","rest-save-error","stopped"].includes(stage)){tick();tempoTicker=setInterval(tick,100);}
   };
   const handleTempoVisibility=()=>{if(document.hidden)suspendTempoCoach();else resumeTempoCoach();};
   const handleTempoPageHide=()=>suspendTempoCoach();
