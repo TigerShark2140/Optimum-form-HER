@@ -13,7 +13,8 @@ const PAGE_WIDGETS = {
   goals: ".goals-screen > form > .feature-panel",
   progress: ".progress-centre > .progress-area",
   settings: ".settings-group, #backup-root > .backup-centre, #backup-root > .settings-group",
-  "ai-coach": ".ai-coach-screen > .ai-coach-panel"
+  "ai-coach": ".ai-coach-screen > .ai-coach-panel",
+  "self-defence": ".self-defence-intro, .self-defence-section, .self-defence-safety"
 };
 
 const layoutObservers = new WeakMap();
