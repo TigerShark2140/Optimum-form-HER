@@ -7,6 +7,8 @@ test("HER uses the approved electric-blue default and matching accent palette",a
  const [app,index,css]=await Promise.all([read("../src/app.js"),read("../index.html"),read("../styles/app.css")]);
  assert.match(app,/accentColor:"blue"/);
  assert.match(app,/accentColor\|\|"blue"/);
+ assert.match(app,/!\["blue","violet","green","orange"\]\.includes\(savedPreferences\.accentColor\)/);
+ assert.match(app,/savedPreferences\.accentColor="blue"/);
  assert.match(index,/value="blue">Electric blue/);
  assert.doesNotMatch(index,/value="pink">Electric pink/);
  assert.match(css,/html\[data-accent="blue"\]\{--blue:#3d8dff/);
