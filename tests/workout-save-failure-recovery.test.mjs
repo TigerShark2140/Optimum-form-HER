@@ -15,7 +15,7 @@ test("HER workout timer and substitution save failures remain recoverable",async
 test("HER Tempo Coach rolls back an automatically completed set when saving fails",async()=>{
  const source=await read("../src/modules/workout.js");
  assert.match(source,/const save=async\(\)=>\{try\{await putRecord\("workouts",active\);return true;/);
- assert.match(source,/if\(!await save\(\)\)\{[\s\S]*?entry\.sets\.pop\(\);setsCompleted=previousSetsCompleted;active\.sequenceIndex=previousSequenceIndex;stage="save-error"/);
+ assert.match(source,/const saved=await save\(\);[\s\S]*?if\(!saved\)\{[\s\S]*?entry\.sets\.pop\(\);setsCompleted=previousSetsCompleted;active\.sequenceIndex=previousSequenceIndex;stage="save-error"/);
  assert.match(source,/Set not recorded/);
 });
 test("HER guided workout does not advance after a failed checkpoint",async()=>{
