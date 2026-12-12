@@ -1,7 +1,7 @@
 {
-  "name": "Optimum Form",
-  "short_name": "Optimum Form",
-  "description": "Your personal fitness and wellbeing companion.",
+  "name": "Optimum Form HER",
+  "short_name": "Optimum Form HER",
+  "description": "Your personal fitness, movement and wellbeing companion.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

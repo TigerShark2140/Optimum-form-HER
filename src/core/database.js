@@ -1,6 +1,6 @@
-const DB_NAME = "optimum-form";
+const DB_NAME = "optimum-form-her";
 const DB_VERSION = 1;
-const STORES = ["settings", "workouts", "schedule", "nutrition", "kegel", "edging", "progress"];
+const STORES = ["settings", "workouts", "schedule", "nutrition", "kegel", "progress"];
 export const STORE_NAMES = Object.freeze([...STORES]);
 
 let databasePromise;
@@ -41,7 +41,7 @@ export function openDatabase() {
       request.onblocked = () => {
         blocked = true;
         databasePromise = undefined;
-        reject(new Error("A storage update is waiting for another open Optimum Form tab to close. Close other Optimum Form tabs, then try again."));
+        reject(new Error("A storage update is waiting for another open Optimum Form HER tab to close. Close other Optimum Form HER tabs, then try again."));
       };
     });
   }
@@ -82,7 +82,34 @@ export async function putRecord(storeName, record) {
     const transaction = db.transaction(storeName, "readwrite");
     transaction.objectStore(storeName).put(record);
     transaction.oncomplete = () => resolve(record);
-    const rejectSaveError=()=>{const error=transaction.error;if(error?.name==="QuotaExceededError"){const friendly=new Error("Optimum Form could not save because the browser storage allowance appears to be full. Delete a few old progress photos, then try again. Your existing photos have not been intentionally deleted.");friendly.name="QuotaExceededError";reject(friendly);return;}reject(error||new Error("Could not save local data."));};
+    const rejectSaveError=()=>{const error=transaction.error;if(error?.name==="QuotaExceededError"){const friendly=new Error("Optimum Form HER could not save because the browser storage allowance appears to be full. Delete a few old progress photos, then try again. Your existing photos have not been intentionally deleted.");friendly.name="QuotaExceededError";reject(friendly);return;}reject(error||new Error("Could not save local data."));};
+    transaction.onerror = rejectSaveError;
+    transaction.onabort = rejectSaveError;
+  });
+}
+
+export async function putRecords(entries) {
+  if (!Array.isArray(entries) || !entries.length) throw new Error("At least one record is required.");
+  for (const entry of entries) {
+    if (!entry || typeof entry !== "object" || !STORES.includes(entry.storeName) || !entry.record || typeof entry.record !== "object" || !entry.record.id) {
+      throw new Error("The records to save are invalid.");
+    }
+  }
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction([...new Set(entries.map(entry => entry.storeName))], "readwrite");
+    for (const entry of entries) transaction.objectStore(entry.storeName).put(entry.record);
+    transaction.oncomplete = () => resolve(entries.length);
+    const rejectSaveError = () => {
+      const error = transaction.error;
+      if (error?.name === "QuotaExceededError") {
+        const friendly = new Error("Optimum Form HER could not save because the browser storage allowance appears to be full. Delete a few old progress photos, then try again. Existing records have not been intentionally deleted.");
+        friendly.name = "QuotaExceededError";
+        reject(friendly);
+        return;
+      }
+      reject(error || new Error("Could not save local data."));
+    };
     transaction.onerror = rejectSaveError;
     transaction.onabort = rejectSaveError;
   });
@@ -119,17 +146,26 @@ export async function deleteRecord(storeName, id) {
 
 
 export function validateRestoreRecords(recordsByStore) {
-  if (!recordsByStore || typeof recordsByStore !== "object" || Array.isArray(recordsByStore)) throw new Error("Backup records are invalid.");
+  if (!recordsByStore || typeof recordsByStore !== "object" || Array.isArray(recordsByStore) || (Object.getPrototypeOf(recordsByStore) !== Object.prototype && Object.getPrototypeOf(recordsByStore) !== null)) throw new Error("Backup records are invalid.");
+  const suppliedStores = Object.keys(recordsByStore);
+  if (suppliedStores.length !== STORES.length || STORES.some(storeName => !Object.prototype.hasOwnProperty.call(recordsByStore, storeName)) || suppliedStores.some(storeName => !STORES.includes(storeName))) throw new Error("Backup records are incomplete or contain unsupported data categories.");
   const normalized = {};
   for (const storeName of STORES) {
-    const records = recordsByStore[storeName] ?? [];
+    const records = recordsByStore[storeName];
     if (!Array.isArray(records)) throw new Error("Backup records are invalid.");
     const seen = new Set();
     for (const record of records) {
       if (!record || typeof record !== "object" || Array.isArray(record) || (Object.getPrototypeOf(record) !== Object.prototype && Object.getPrototypeOf(record) !== null) || typeof record.id !== "string" || !record.id || seen.has(record.id)) throw new Error("Backup records are invalid.");
+      if (storeName === "progress" && ["progress-photo", "movement-reference-photo"].includes(record.kind)) {
+        const photoPattern = record.kind === "movement-reference-photo"
+          ? /^data:image\/jpeg;base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{4})$/
+          : /^data:image\/(?:jpeg|png|webp);base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{4})$/;
+        const encodedData=typeof record.dataUrl==="string"?record.dataUrl.slice(record.dataUrl.indexOf(",")+1):"";
+         if (typeof record.dataUrl !== "string" || !encodedData || record.dataUrl.length > 350000 || !photoPattern.test(record.dataUrl)) throw new Error("Backup contains an invalid or oversized photo.");
+      }
       seen.add(record.id);
     }
-    normalized[storeName] = records.filter(record => !(storeName === "settings" && ["edging-privacy","photo-library-privacy"].includes(record.id)));
+    normalized[storeName] = records.filter(record => !(storeName === "settings" && ["photo-library-privacy"].includes(record.id)));
   }
   return normalized;
 }
@@ -137,7 +173,7 @@ export function validateRestoreRecords(recordsByStore) {
 export async function restoreRecords(recordsByStore, mode = "merge") {
   if (!["merge", "replace"].includes(mode)) throw new Error("Restore instructions are invalid.");
   const normalized = validateRestoreRecords(recordsByStore);
-  const devicePrivacy = mode === "replace" ? await Promise.all(["edging-privacy","photo-library-privacy"].map(id => getRecord("settings", id))) : [];
+  const devicePrivacy = mode === "replace" ? await Promise.all(["photo-library-privacy"].map(id => getRecord("settings", id))) : [];
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(STORES, "readwrite");

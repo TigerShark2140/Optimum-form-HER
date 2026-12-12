@@ -1,0 +1,242 @@
+import { getAllRecords, getRecord, putRecord, deleteRecord } from "../core/database.js";
+import { keepScreenAwake, allowScreenToSleep } from "./screen-wake.js";
+import { playTrainingCue } from "./training-cues.js";
+
+const LIBRARIES={
+ aerobics:{
+  title:"Aerobics",filters:["All","Low impact","Dance","Intervals","Endurance"],
+  moves:[
+   ["March & Reach","Warm-up",4,"March gently in place, gradually adding comfortable arm reaches.","Keep the steps small and the arms below shoulder height."],
+   ["Step Touch","Low impact",5,"Step sideways, bring the other foot in, then change direction. Add relaxed arm swings.","Use a smaller step or hold a stable support."],
+   ["Side Step & Reach","Low impact",5,"Travel side to side while reaching across the body in a smooth rhythm.","Keep the reach low and the step narrow."],
+   ["Heel Dig & Curl","Low impact",5,"Alternate a heel touch in front with a gentle heel curl behind.","Keep the curl small and use a chair for balance if helpful."],
+   ["Standing Knee Drives","Intervals",5,"Alternate lifting one knee while driving the opposite arm forward.","Slow down and lift only as high as feels comfortable."],
+   ["Boxer Step","Dance",6,"Shift weight gently between feet with relaxed alternating punches.","Stay planted and make the arm movements smaller."],
+   ["Grapevine Travel","Dance",6,"Step sideways, cross the trailing foot behind, step sideways again and tap.","Replace the cross-step with a simple side step."],
+   ["Low-impact Dance Flow","Dance",8,"Combine step touch, heel digs and knee drives in a continuous sequence.","Choose two movements and keep a conversational pace."],
+   ["Power March","Endurance",8,"March with purposeful arm drive at a steady, sustainable pace.","Reduce speed and knee lift; pause whenever needed."],
+   ["Reverse Toe Tap","Low impact",5,"Tap one foot diagonally behind, return to centre and alternate.","Use a shorter tap and keep a hand near a support."],
+   ["Cardio Intervals","Intervals",10,"Alternate 40 seconds of brisk step touch with 20 seconds of easy marching. Repeat with heel digs.","Use 20 seconds of work and 40 seconds of recovery."],
+   ["Cool-down Walk","Cool-down",4,"Walk slowly in place and let breathing settle. Gently move shoulders and ankles.","Sit and perform comfortable ankle and shoulder movements."]
+  ],
+  routines:[
+   ["Gentle Start","Beginner",15,["March & Reach","Step Touch","Side Step & Reach","Heel Dig & Curl","Cool-down Walk"],"Low-impact introduction with no jumping."],
+   ["Dance & Rhythm","Beginner–Intermediate",22,["March & Reach","Step Touch","Grapevine Travel","Boxer Step","Low-impact Dance Flow","Cool-down Walk"],"Coordination and steady cardio."],
+   ["Cardio Endurance","Intermediate",25,["March & Reach","Power March","Side Step & Reach","Low-impact Dance Flow","Reverse Toe Tap","Cool-down Walk"],"A continuous moderate session with flexible pacing."],
+   ["Interval Conditioning","Intermediate",20,["March & Reach","Cardio Intervals","Boxer Step","Cool-down Walk"],"Alternating effort and recovery without required impact."]
+  ]
+ },
+ yoga:{
+  title:"Yoga",filters:["All","Gentle","Mobility","Balance","Strength","Restorative"],
+  moves:[
+   ["Mountain Pose","Gentle",2,"Stand comfortably with feet grounded, knees soft and shoulders relaxed. Breathe naturally.","Stand beside a wall or practise seated with a tall, comfortable posture."],
+   ["Cat–Cow","Mobility",3,"On hands and knees, gently alternate rounding and lengthening the spine with your breath.","Practise seated with hands on thighs and a small comfortable movement."],
+   ["Supported Child’s Pose","Restorative",3,"Ease hips back and rest the torso forward only as far as comfortable.","Place cushions under the torso or choose a supported seated rest."],
+   ["Downward Dog","Mobility",2,"Lift hips back and up while keeping knees softly bent and spine long.","Place hands on a wall and step back into a gentle hip hinge."],
+   ["Low Lunge","Mobility",2,"Step one foot forward, lower the back knee onto padding and shift gently until a mild front-hip stretch is felt.","Keep the torso upright and reduce depth; use a chair for support."],
+   ["Warrior II","Strength",2,"Stand with feet wide, turn the front foot out and bend the front knee within a comfortable range. Extend arms.","Shorten the stance and keep the front knee less bent."],
+   ["Tree Balance","Balance",2,"Stand tall with toes of one foot on the floor beside the standing foot, or rest the sole at the calf.","Hold a wall or chair; keep toes on the floor."],
+   ["Bridge Pose","Strength",3,"Lie on your back with knees bent. Lift hips to a comfortable height, then lower slowly.","Lift only a small distance or practise gentle pelvic tilts."],
+   ["Seated Forward Fold","Gentle",3,"Sit with legs comfortably extended or knees bent. Hinge slightly from hips and rest hands on thighs or shins.","Sit on a folded blanket and keep knees bent; do not pull yourself down."],
+   ["Supine Figure Four","Restorative",3,"Lie on your back, cross one ankle over the opposite thigh and draw legs closer only to a mild stretch.","Keep the lower foot grounded and reduce the range."],
+   ["Legs on Chair","Restorative",5,"Lie on your back with calves resting on a chair or sofa. Relax and breathe naturally.","Place cushions beneath the knees if more comfortable."],
+   ["Supine Twist","Mobility",3,"Lie on your back with knees bent and let them move a small distance to one side.","Support knees with a cushion and use a small range."]
+  ],
+  routines:[
+   ["Gentle Foundations","Beginner",15,["Mountain Pose","Cat–Cow","Low Lunge","Seated Forward Fold","Legs on Chair"],"Breath-led introduction to comfortable movement."],
+   ["Mobility Flow","Beginner–Intermediate",18,["Mountain Pose","Cat–Cow","Downward Dog","Low Lunge","Supine Twist","Supported Child’s Pose"],"Gentle whole-body mobility."],
+   ["Balance & Strength","Intermediate",20,["Mountain Pose","Warrior II","Tree Balance","Bridge Pose","Supine Figure Four"],"Controlled standing balance and basic strength."],
+   ["Restorative Reset","All levels",15,["Supported Child’s Pose","Seated Forward Fold","Supine Figure Four","Legs on Chair","Supine Twist"],"A supported, low-effort practice."]
+  ]
+ }
+};
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now()+"-"+Math.random().toString(16).slice(2);
+const photoId=(kind,name)=>"movement-reference-photo:"+kind+":"+name;
+export function safeMovementPhotoDataUrl(value){return typeof value==="string"&&value.length<=350000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)?value:"";}
+async function optimizeMovementPhoto(file){
+ if(!file||!file.type?.startsWith("image/"))throw new Error("Please choose an image file.");
+ if(file.size>15*1024*1024)throw new Error("Choose an image smaller than 15 MB.");
+ const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(new Error("The image could not be read."));reader.onload=()=>resolve(String(reader.result||""));reader.readAsDataURL(file);});
+ const image=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("Try choosing a JPEG or PNG image."));img.src=dataUrl;});
+ const scale=Math.min(1,1400/Math.max(image.naturalWidth,image.naturalHeight));
+ const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+ const context=canvas.getContext("2d");if(!context)throw new Error("Image resizing is not available.");
+ context.drawImage(image,0,0,canvas.width,canvas.height);
+ let working=canvas,optimized=working.toDataURL("image/jpeg",0.76);
+ for(let attempt=0;optimized.length>350000&&attempt<4;attempt++){
+  const smaller=document.createElement("canvas"),factor=0.78;
+  smaller.width=Math.max(1,Math.round(working.width*factor));smaller.height=Math.max(1,Math.round(working.height*factor));
+  const smallerContext=smaller.getContext("2d");if(!smallerContext)break;
+  smallerContext.drawImage(working,0,0,smaller.width,smaller.height);working=smaller;
+  optimized=working.toDataURL("image/jpeg",attempt===3?0.48:0.62);
+ }
+ if(optimized.length>350000)throw new Error("This image is still too large after compression. Choose a smaller or simpler image.");
+ return optimized;
+}
+
+export async function renderMovementCentre(root,kind){
+ if(!root||!LIBRARIES[kind])return;
+ const data=LIBRARIES[kind];
+ let filter="All",query="",routine=null,index=0,started=0,timer=null,running=false,lastTick=0,pausedTotal=0,pauseStarted=0,screenChangeHandler=null,photosLoaded=false;
+ let remainingByIndex=[],completedMoves=new Set(),skippedMoves=new Set(),visibilityHandler=null,pageHideHandler=null,photoRecords={},routineIndex=-1,activeMovementId="active-movement-"+kind;let pendingCompletionRecord=null;
+ const history=async()=>(await getAllRecords("workouts")).filter(x=>x?.kind==="session"&&x.trainingStyle===kind&&Number.isFinite(new Date(x.completedAt).getTime())).sort((a,b)=>new Date(b.completedAt)-new Date(a.completedAt));
+ const persistMovement=async()=>{
+  if(!routine)return;
+  await putRecord("workouts",{id:activeMovementId,kind:"active-session",trainingStyle:kind,routineIndex,movementIndex:index,title:routine[0],startedAt:new Date(started).toISOString(),pausedTotal,remainingByIndex:[...remainingByIndex],completedMoves:[...completedMoves],skippedMoves:[...skippedMoves],updatedAt:new Date().toISOString()});
+ };
+ const showMovementSaveWarning=(message,retry)=>{
+  let warning=root.querySelector("#movement-save-warning");
+  if(!warning){warning=document.createElement("p");warning.id="movement-save-warning";warning.className="inline-notice";warning.setAttribute("role","alert");root.querySelector(".movement-session")?.append(warning);}
+  if(warning)warning.textContent=message;
+  let button=root.querySelector("#movement-save-retry");
+  if(!button){button=document.createElement("button");button.id="movement-save-retry";button.type="button";button.className="button secondary";button.textContent="Retry saving progress";root.querySelector(".movement-session")?.append(button);}
+  if(button)button.onclick=()=>void retry();
+ };
+ const clearMovementSaveWarning=()=>{
+  root.querySelector("#movement-save-warning")?.remove();
+  root.querySelector("#movement-save-retry")?.remove();
+ };
+ const persistMovementSafely=async()=>{
+  try{await persistMovement();clearMovementSaveWarning();return true;}
+  catch(error){
+   console.error("Movement session save:",error);
+   if(running){const elapsed=Math.floor((Date.now()-lastTick)/1000);remainingByIndex[index]=Math.max(0,(remainingByIndex[index]??0)-Math.max(0,elapsed));pauseStarted=Date.now();await stopTimer();}
+   else if(!pauseStarted)pauseStarted=Date.now();
+   updateTimerUi();
+   showMovementSaveWarning("Your programme has been paused because progress could not be saved. The last saved checkpoint is still available. Check device storage, then retry.",()=>void persistMovementSafely());
+   return false;
+  }
+ };
+ const stopTimer=async()=>{
+  if(timer){clearInterval(timer);timer=null;}
+  running=false;lastTick=0;
+  await allowScreenToSleep();
+ };
+ const currentMove=()=>routine?data.moves.find(m=>m[0]===routine[3][index]):null;
+ const updateTimerUi=()=>{
+  const move=currentMove();if(!move)return;
+  const clock=root.querySelector("#movement-clock"),toggle=root.querySelector("#movement-timer-toggle"),status=root.querySelector("#movement-timer-status");
+  const seconds=Math.max(0,remainingByIndex[index]??move[2]*60);
+  if(clock)clock.textContent=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+  if(toggle)toggle.textContent=running?"Pause timer":seconds===0?"Restart timer":seconds===move[2]*60?"Start timer":"Resume timer";
+  if(status)status.textContent=seconds===0?"Timer complete. Mark this movement complete or restart the timer.":running?"Timer running. Keep your pace comfortable.":"Timer paused. You can restart or complete this movement when ready.";
+ };
+ const pauseTimer=async()=>{
+  if(running){const elapsed=Math.floor((Date.now()-lastTick)/1000);remainingByIndex[index]=Math.max(0,(remainingByIndex[index]??0)-elapsed);pauseStarted=Date.now();}
+  await stopTimer();updateTimerUi();
+ };
+ const startTimer=async()=>{
+  const move=currentMove();if(!move)return;
+  if((remainingByIndex[index]??move[2]*60)<=0)remainingByIndex[index]=move[2]*60;
+  if(pauseStarted){pausedTotal+=Date.now()-pauseStarted;pauseStarted=0;}
+  running=true;lastTick=Date.now();void keepScreenAwake();void playTrainingCue("Movement timer started",{area:kind});
+  timer=setInterval(()=>{
+   if(!running)return;
+   const elapsed=Math.floor((Date.now()-lastTick)/1000);
+   if(elapsed<1)return;
+   lastTick=Date.now();remainingByIndex[index]=Math.max(0,(remainingByIndex[index]??0)-elapsed);
+   if(remainingByIndex[index]<=0){
+    clearInterval(timer);timer=null;running=false;void allowScreenToSleep();void playTrainingCue("Movement timer complete",{area:kind});
+   }
+   updateTimerUi();
+   void persistMovementSafely();
+  },250);
+  updateTimerUi();
+ };
+ const removeSessionListeners=()=>{
+  if(visibilityHandler)document.removeEventListener("visibilitychange",visibilityHandler);
+  if(pageHideHandler)window.removeEventListener("pagehide",pageHideHandler);
+  if(screenChangeHandler)window.removeEventListener("optimum-form-screen-change",screenChangeHandler);
+  visibilityHandler=null;pageHideHandler=null;screenChangeHandler=null;
+ };
+ const render=async()=>{
+  if(!photosLoaded){
+   const savedProgress=await getAllRecords("progress");
+   photoRecords=Object.fromEntries(savedProgress.filter(record=>record?.kind==="movement-reference-photo"&&record.trainingStyle===kind&&typeof record.movementName==="string"&&safeMovementPhotoDataUrl(record.dataUrl)).map(record=>[record.movementName,{...record,dataUrl:safeMovementPhotoDataUrl(record.dataUrl)}]));
+   photosLoaded=true;
+  }
+  const sessions=await history(),moves=data.moves.filter(m=>(filter==="All"||m[1]===filter)&&(!query||m[0].toLowerCase().includes(query)));
+  root.innerHTML='<div class="movement-centre"><section class="movement-panel"><h3>Guided programmes</h3><p class="muted small-copy">Each programme is a complete sequence with a timer for each movement. Adjust the range and pace to suit your day; skip any movement that does not feel right.</p><div class="movement-routines">'+data.routines.map((r,i)=>'<article class="movement-routine"><span class="pill">'+esc(r[1])+'</span><h4>'+esc(r[0])+'</h4><p class="muted small-copy">'+esc(r[4])+'</p><p class="movement-meta">'+r[2]+' min · '+r[3].length+' movements</p><button class="button primary" type="button" data-routine="'+i+'">Start programme</button></article>').join("")+'</div></section><section class="movement-panel"><h3>Movement library</h3><label class="movement-search">Search movements<input id="movement-query" type="search" placeholder="Find a movement" value="'+esc(query)+'"></label><div class="filter-row">'+data.filters.map(f=>'<button class="filter-chip '+(f===filter?'selected':'')+'" type="button" data-filter="'+esc(f)+'">'+esc(f)+'</button>').join("")+'</div><div class="movement-library">'+moves.map(m=>{const photo=photoRecords[m[0]];return '<details class="movement-card"><summary><strong>'+esc(m[0])+'</strong><span>'+esc(m[1])+' · '+m[2]+' min</span></summary>'+(photo?'<figure class="movement-personal-photo"><img src="'+esc(photo.dataUrl)+'" alt="Demonstration for '+esc(m[0])+'"><figcaption>YOUR DEMONSTRATION PHOTO</figcaption></figure>':'<p class="muted small-copy">Add your own demonstration photo.</p>')+'<p>'+esc(m[3])+'</p><p class="muted small-copy"><strong>Adaptation:</strong> '+esc(m[4])+'</p><label class="button secondary movement-photo-picker">Choose / Take Photo<input type="file" accept="image/*" data-movement-photo="'+esc(m[0])+'" aria-label="Choose demonstration photo"></label>'+(photo?'<button type="button" class="text-button" data-movement-photo-reset="'+esc(m[0])+'">Remove photo</button>':'')+'<p class="muted small-copy">Saved on this device; available offline. iPhone may offer Take Photo.</p></details>';}).join("")+'</div></section><section class="movement-panel"><h3>My '+data.title+' history</h3><div class="progress-metrics"><article><span>Completed sessions</span><strong>'+sessions.length+'</strong></article><article><span>Total minutes</span><strong>'+sessions.reduce((n,s)=>{const minutes=Number(s.durationMinutes);return n+(Number.isFinite(minutes)&&minutes>0?minutes:0);},0)+'</strong></article><article><span>Last 30 days</span><strong>'+sessions.filter(s=>{const age=Date.now()-new Date(s.completedAt).getTime();return age>=0&&age<30*86400000;}).length+'</strong></article></div>'+(sessions.length?'<ul class="movement-history">'+sessions.slice(0,8).map(s=>'<li><span><strong>'+esc(s.title)+'</strong><small>'+new Date(s.completedAt).toLocaleDateString()+'</small></span><strong>'+Number(s.durationMinutes||0)+' min</strong></li>').join("")+'</ul>':'<p class="muted small-copy">Completed programmes will appear here and in My Progress.</p>')+'</section></div>';
+  root.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.filter;void render();}));
+  root.querySelector("#movement-query").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();const p=e.target.selectionStart;void render().then(()=>{const q=root.querySelector("#movement-query");q.focus();q.setSelectionRange(p,p);});});
+  root.querySelectorAll("[data-routine]").forEach(b=>b.addEventListener("click",()=>begin(Number(b.dataset.routine))));
+  root.querySelectorAll("[data-movement-photo]").forEach(input=>input.addEventListener("change",async()=>{const file=input.files?.[0];if(!file)return;input.disabled=true;try{const name=input.dataset.movementPhoto,dataUrl=await optimizeMovementPhoto(file),record={id:photoId(kind,name),kind:"movement-reference-photo",trainingStyle:kind,movementName:name,dataUrl,updatedAt:new Date().toISOString()};await putRecord("progress",record);photoRecords[name]=record;await render();}catch(error){alert(error?.message||"The photo could not be saved.");input.disabled=false;input.value="";}}));
+  root.querySelectorAll("[data-movement-photo-reset]").forEach(button=>button.addEventListener("click",async()=>{const name=button.dataset.movementPhotoReset;if(!confirm("Remove your demonstration photo for "+name+"?"))return;const record=photoRecords[name];if(record)await deleteRecord("progress",record.id);delete photoRecords[name];await render();}));
+ };
+ const begin=i=>{
+  routineIndex=i;routine=data.routines[i];index=0;started=Date.now();pausedTotal=0;pauseStarted=0;remainingByIndex=routine[3].map(name=>(data.moves.find(m=>m[0]===name)?.[2]||1)*60);completedMoves=new Set();skippedMoves=new Set();
+  visibilityHandler=()=>{
+   if(document.hidden){
+    if(running)void pauseTimer();
+    else if(!pauseStarted)pauseStarted=Date.now();
+    void persistMovementSafely();
+   }else if(pauseStarted){
+    pausedTotal+=Date.now()-pauseStarted;pauseStarted=0;void persistMovementSafely();updateTimerUi();
+   }
+  };
+  screenChangeHandler=event=>{if(routine&&event.detail?.screen!==kind){if(running)void pauseTimer();else if(!pauseStarted)pauseStarted=Date.now();void persistMovementSafely();}};
+  pageHideHandler=()=>{if(!routine)return;if(running)void pauseTimer().then(()=>persistMovementSafely());else{if(!pauseStarted)pauseStarted=Date.now();void persistMovementSafely();}};
+  document.addEventListener("visibilitychange",visibilityHandler);
+  window.addEventListener("pagehide",pageHideHandler);
+  window.addEventListener("optimum-form-screen-change",screenChangeHandler);
+  showStep();void persistMovementSafely();
+ };
+ const showStep=()=>{
+  const names=routine[3],move=currentMove(),seconds=remainingByIndex[index]??move[2]*60;
+  root.innerHTML='<section class="movement-session movement-panel"><p class="eyebrow">GUIDED '+data.title.toUpperCase()+' · '+(index+1)+' OF '+names.length+'</p><h3>'+esc(routine[0])+'</h3><div class="movement-session-progress"><span style="width:'+Math.round((index+1)/names.length*100)+'%"></span></div><h2>'+esc(move[0])+'</h2><div class="movement-clock" id="movement-clock" aria-live="off">'+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,"0")+'</div><p class="muted small-copy">'+move[2]+' minute guide · Timer is optional; move at a comfortable pace.</p><p>'+esc(move[3])+'</p><p class="muted"><strong>Adaptation:</strong> '+esc(move[4])+'</p><p class="muted small-copy">Breathe normally. Stop if you feel pain, dizziness or unusual discomfort.</p><p class="movement-timer-status muted small-copy" id="movement-timer-status">Timer paused. You can start it when ready.</p><button class="button secondary" id="movement-timer-toggle">'+(seconds===move[2]*60?"Start timer":seconds===0?"Restart timer":"Resume timer")+'</button><div class="movement-session-actions"><button class="button secondary" id="movement-prev" '+(index===0?'disabled':'')+'>Previous</button><button class="button primary" id="movement-next">'+(index===names.length-1?'Complete programme':'Complete movement')+'</button></div><button class="text-button" id="movement-skip">Skip this movement</button><button class="text-button" id="movement-cancel">End session without saving</button></section>';
+  root.querySelector("#movement-timer-toggle").addEventListener("click",()=>{if(running)void pauseTimer();else void startTimer();});
+  root.querySelector("#movement-prev").addEventListener("click",async()=>{if(index>0){await pauseTimer();index--;showStep();}});
+  root.querySelector("#movement-next").addEventListener("click",()=>void completeCurrent());
+  root.querySelector("#movement-skip").addEventListener("click",()=>void skipCurrent());
+  root.querySelector("#movement-cancel").addEventListener("click",()=>void cancel());
+  void persistMovementSafely();
+ };
+ const completeCurrent=async()=>{
+  if(!routine)return;
+  completedMoves.add(routine[3][index]);await stopTimer();
+  if(index<routine[3].length-1){index++;showStep();}else await finish();
+ };
+ const skipCurrent=async()=>{
+  if(!routine)return;
+  skippedMoves.add(routine[3][index]);await stopTimer();
+  if(index<routine[3].length-1){index++;showStep();}else await finish();
+ };
+ const cancel=async()=>{
+  await stopTimer();removeSessionListeners();await deleteRecord("workouts",activeMovementId);routine=null;await render();
+ };
+ const finish=async()=>{
+  if(!routine)return;
+  await stopTimer();removeSessionListeners();
+  if(!completedMoves.size){await deleteRecord("workouts",activeMovementId);routine=null;await render();const note=document.createElement("p");note.className="inline-notice";note.textContent="No completed movements were saved. You can start another programme whenever you are ready.";root.querySelector(".movement-centre")?.prepend(note);return;}
+  const pausedNow=pauseStarted?Date.now()-pauseStarted:0;
+  const minutes=Math.max(1,Math.round((Date.now()-started-pausedTotal-pausedNow)/60000));
+  if(!pendingCompletionRecord)pendingCompletionRecord={id:"movement-"+uid(),kind:"session",trainingStyle:kind,title:routine[0],completedAt:new Date().toISOString(),durationMinutes:minutes,totalSets:0,entries:routine[3].map(name=>({exerciseId:name,exerciseName:name,sets:[],status:completedMoves.has(name)?"completed":skippedMoves.has(name)?"skipped":"not-completed"})),completedExercises:[...completedMoves],skippedExercises:[...skippedMoves],notes:"Completed guided "+kind+" programme."};
+  const record=pendingCompletionRecord;
+  try{
+   await putRecord("workouts",record);
+   await deleteRecord("workouts",activeMovementId);
+   pendingCompletionRecord=null;clearMovementSaveWarning();routine=null;await render();
+   const notice=document.createElement("p");notice.className="inline-notice";notice.textContent="Programme completed and saved to your local training history and My Progress.";root.querySelector(".movement-centre")?.prepend(notice);
+  }catch(error){
+   console.error("Movement programme completion save:",error);
+   showMovementSaveWarning("Your programme is complete, but its history could not be saved yet. Your previous checkpoint remains available. Check device storage, then retry.",()=>void finish());
+  }
+ };
+ const interrupted=await getRecord("workouts",activeMovementId);
+ if(interrupted?.kind==="active-session"&&interrupted.trainingStyle===kind){
+  if(confirm("An unfinished "+data.title.toLowerCase()+" programme was saved on this device. Would you like to resume where you paused?")){
+   const savedIndex=Number(interrupted.routineIndex),savedRoutine=data.routines[savedIndex];
+   if(savedRoutine&&Array.isArray(interrupted.remainingByIndex)&&interrupted.remainingByIndex.length===savedRoutine[3].length){
+    routineIndex=savedIndex;routine=savedRoutine;index=Math.min(savedRoutine[3].length-1,Math.max(0,Number(interrupted.movementIndex)||0));
+    started=Number.isFinite(new Date(interrupted.startedAt).getTime())?new Date(interrupted.startedAt).getTime():Date.now();
+    pausedTotal=Math.max(0,Number(interrupted.pausedTotal)||0);pauseStarted=Date.now();
+    remainingByIndex=savedRoutine[3].map((name,i)=>{const maximum=(data.moves.find(m=>m[0]===name)?.[2]||1)*60;const value=Number(interrupted.remainingByIndex[i]);return Number.isFinite(value)?Math.max(0,Math.min(maximum,value)):maximum;});
+    completedMoves=new Set((Array.isArray(interrupted.completedMoves)?interrupted.completedMoves:[]).filter(name=>savedRoutine[3].includes(name)));
+    skippedMoves=new Set((Array.isArray(interrupted.skippedMoves)?interrupted.skippedMoves:[]).filter(name=>savedRoutine[3].includes(name)));
+    showStep();
+   }else{await deleteRecord("workouts",activeMovementId);}
+  }else{await deleteRecord("workouts",activeMovementId);}
+ }
+ if(!routine)await render();
+}

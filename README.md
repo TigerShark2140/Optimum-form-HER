@@ -1,63 +1,58 @@
-# Optimum Form
+# Optimum Form HER
 
-Optimum Form is an offline-first, installable personal fitness and wellbeing app.
+Optimum Form HER is an independent, privacy-first fitness and wellbeing app for women. It shares the engineering foundation of Optimum Form while maintaining its own product identity, local data, offline cache and release lifecycle.
+
+## Product principles
+
+- Dark interface with electric blue as the default accent; violet, green and orange are also available.
+- Offline-first and local-device storage; no mandatory account or cloud service.
+- Independent HER database and service-worker cache, separate from Optimum Form.
+- Individualized recommendations rather than assumptions that all women have the same needs.
+- Training, recovery, nutrition, scheduling and progress are designed as connected parts of one system.
+- Accessibility, safe movement adaptations and user control are core requirements.
+
+## Training centres
+
+- Workout Centre: strength, calisthenics, equipment training, mobility and recovery.
+- Kegel Training: pelvic-floor strengthening and relaxation with adjustable sessions.
+- Aerobics Centre: low-impact cardio, dance-inspired movement, endurance and intervals.
+- Yoga Centre: gentle, mobility, balance, strength and restorative practices.
+- Nutrition Centre, My Schedule and My Progress support the training centres.
+
+Aerobics and Yoga include guided programmes, movement instructions, adaptations and locally saved session history. Completed sessions contribute to the overall workout and progress history.
+
+## ChatGPT Coach Plan
+
+The Coach Plan screen accepts a plan supplied by the user for local import and use. It is not a live ChatGPT conversation, does not connect to an AI service, and does not require an API key.
+
+## Release and hosting
+
+The full deployment and physical iPhone acceptance checklist is in [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
+
+The GitHub Pages workflow deploys only from `main` and asks GitHub Actions to enable Pages automatically during deployment. If GitHub denies that request for lack of repository-administrator permission, the owner must enable **Settings → Pages → Build and deployment → Source → GitHub Actions** and rerun the deployment. Merging an approved candidate to `main` creates a hosted validation build; because this repository is public, the URL may be publicly reachable. Do not announce or treat the app as launched until the physical-device acceptance checks and final launch decision are complete. Development branches do not publish the app.
+
+## Privacy and storage
+
+App records are stored on the device by default. Encrypted Backup & Restore is available for moving or safeguarding local records. The Photo Library access PIN is device-specific and is not included in backups; it is an access barrier, not encryption of photos at rest.
+
+HER uses its own IndexedDB database name and service-worker cache so it does not overwrite Optimum Form's local data when both apps share a browser origin. Browser storage can still be reclaimed by iOS; keep encrypted backups outside Safari.
+
+## iPhone compatibility and final acceptance
+
+The intended first test device is the iPhone 12 mini running iOS 27.2.1 in Safari. Relative paths allow the app to run under the repository's GitHub Pages subpath. This is a compatibility target, not a claim of completed physical-device certification.
+
+After a controlled HTTPS deployment, install from Safari and verify the app icon, standalone launch, portrait layout, safe areas and bottom navigation. Then test onboarding and saved records in Workout, Kegel, Aerobics, Yoga, Schedule, Nutrition and Progress; workout and movement timers; screen-awake behaviour; background/resume; Airplane Mode/offline relaunch; photo-library PIN; encrypted backup and safe test restore; date/time controls; file selection; keyboard scrolling; sound cues; and small-screen layout.
+
+Browser-based CI verifies code and static assets but cannot replace physical iPhone acceptance.
 
 ## Development
 
-- Active development branch: `development`
-- Production branch: `main` (kept separate until explicitly approved)
-- Front end: HTML, CSS and JavaScript modules
-- Local persistence: IndexedDB
-- Offline app shell: Service Worker
-- Hosting target: GitHub Pages
+The active working branch is `development`; `main` remains the production branch and is not changed without explicit release approval.
 
-## iPhone compatibility target
-
-The current compatibility target is Safari 27.2 on iOS 27.2.1. The app uses standard web-platform features available in modern Safari: IndexedDB for local records, service workers and Cache Storage for the offline shell, and Web Crypto for encrypted backups. The layout includes the iPhone viewport and safe-area settings and uses dynamic viewport units with a legacy fallback.
-
-This is a code-level compatibility target, not a claim of completed physical-device certification. Final acceptance still requires testing on the actual iPhone after the app is hosted over HTTPS and installed from Safari. Browser storage can be reclaimed by iOS; users should keep an encrypted backup outside Safari.
-
-### Physical iPhone acceptance checks
-
-- Open the hosted app in Safari and add it to the Home Screen.
-- Confirm the Home Screen icon, standalone launch, portrait layout, status area and bottom navigation.
-- Complete setup, save a record in each major section, close/reopen the app and confirm records remain.
-- Load the app once, enable Airplane Mode, then relaunch and navigate through the cached app shell.
-- Exercise date/time pickers, number fields, file selection, audio controls where available, and on-screen keyboard scrolling.
-- Export an encrypted backup, then verify a test restore without replacing the only copy of important data.
-- Background and resume the app during ordinary use and confirm interrupted-session safeguards behave as designed.
-
-## Local validation
-
-Run the smoke tests with Node.js 22 or later:
+Run the automated tests with Node.js 22 or later:
 
 ```sh
 node --test tests/*.test.mjs
 ```
 
-Check module syntax:
-
-```sh
-node --input-type=module --check < src/app.js
-node --input-type=module --check < src/core/database.js
-```
-
-GitHub Actions runs these checks for pushes and pull requests targeting `development`.
-
-## Privacy and data
-
-The app is designed for local-first use. Do not add analytics, advertising, third-party tracking, cloud storage, or paid APIs without explicit approval. Browser storage is not a substitute for a user-managed backup; iOS may reclaim website storage under device storage pressure.
-
-## Current development status
-
-- Nutrition includes daily targets, manual meal logging, saved foods, a searchable offline starter catalogue of generic USDA reference foods with gram-based scaling, and macro plus selected micronutrient fields. Unavailable nutrient values remain blank rather than being estimated.
-- Settings now include persistent accent colour choices (electric blue, violet, green and orange), alongside theme, units, accessibility and training cue preferences.
-- The Dashboard reads local schedule, completed workout and nutrition records to show a compact seven-day training snapshot, upcoming saved activities and today's logged nutrition.
-- Settings now explain local data handling and provide a double-confirmed whole-app deletion control. The deletion uses one IndexedDB transaction across all app stores and returns the app to initial setup; exported Files backups are unaffected.
-- Optional training cues now connect to workout rest completion and Kegel/Edging phase changes. They respect saved subtle-audio, spoken-coaching and vibration preferences, subject to browser and device support.
-- My Progress includes separate training, fitness assessment, readiness, nutrition, private-training and activity summaries with selectable time windows and trend groupings.
-- General Backup & Restore supports encrypted whole-app exports and merge/replace restoration. The device-specific Edging privacy lock is not exported and is preserved during replacement.
-- The service worker pre-caches the app modules for first-install offline use and updates its cache version when the shell changes.
-- Development remains on the `development` branch. `main` is not changed without explicit approval.
-
-Features still require continued implementation, regression checks and final installation/testing on a physical iPhone. Browser-based CI does not establish real-device compatibility.
+Do not describe the app as launch-ready until the release checklist and physical-device acceptance are complete.

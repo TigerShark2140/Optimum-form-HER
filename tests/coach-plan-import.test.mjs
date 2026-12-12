@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { validateCoachPlan } from "../src/modules/coach-plan-import.js";
 
 const catalog=[{id:"push-up",name:"Push-up"}];
@@ -32,7 +33,7 @@ test("validates a seven-day Coach Plan and normalizes exercise settings",()=>{
 
 test("rejects an unsupported file format or version",()=>{
   const payload=makePlan();payload.version=99;
-  assert.throws(()=>validateCoachPlan(payload,catalog),/supported Optimum Form Coach Plan/);
+  assert.throws(()=>validateCoachPlan(payload,catalog),/supported Optimum Form HER Coach Plan/);
 });
 
 test("rejects missing or duplicate weekdays",()=>{
@@ -54,9 +55,31 @@ test("rejects unsafe numeric settings and invalid week start dates",()=>{
   assert.throws(()=>validateCoachPlan(date,catalog),/valid Monday/);
 });
 
+
+test("rejects impossible calendar dates even when JavaScript would normalize them to Monday",()=>{
+  for (const weekStart of ["2026-02-30","2025-02-29","2026-13-01"]) {
+    const payload=makePlan();payload.plan.weekStart=weekStart;
+    assert.throws(()=>validateCoachPlan(payload,catalog),/valid Monday/);
+  }
+});
+
 test("supports timed exercise entries",()=>{
   const payload=makePlan();payload.plan.days[0].exercises[0]={exerciseId:"push-up",mode:"timed",sets:2,durationSeconds:30,restSeconds:45};
   const result=validateCoachPlan(payload,catalog);
   assert.equal(result.days[0].exercises[0].mode,"timed");
   assert.equal(result.days[0].exercises[0].durationSeconds,30);
+});
+
+test("Coach Plan file selection ignores stale asynchronous reads", async () => {
+ const source = await readFile(new URL("../src/modules/ai-coach.js", import.meta.url), "utf8");
+ assert.match(source, /let pendingPlan=null,selectionRevision=0/);
+ assert.match(source, /const revision=\+\+selectionRevision/);
+ assert.match(source, /if\(revision!==selectionRevision\)return/);
+ assert.match(source, /pendingPlan=parsedPlan/);
+});
+
+
+test("rejects unsupported exercise timing modes",()=>{
+  const payload=makePlan();payload.plan.days[0].exercises[0].mode="unexpected";
+  assert.throws(()=>validateCoachPlan(payload,catalog),/unsupported timing mode/);
 });

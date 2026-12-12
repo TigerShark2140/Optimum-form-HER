@@ -1,9 +1,9 @@
-import { getAllRecords, getRecord, putRecord, deleteRecord } from "../core/database.js";
+import { getAllRecords, getRecord, putRecord, deleteRecord, putRecords } from "../core/database.js";
 import { buildWorkoutRecoveryInsights } from "./workout.js";
 
 const CATEGORIES = [
-  ["work","Work"],["workout","Workout"],["recovery","Recovery"],
-  ["kegel","Kegel"],["edging","Edging"],["nutrition","Nutrition"],["personal","Personal"]
+  ["work","Work"],["workout","Workout"],["aerobics","Aerobics"],["yoga","Yoga"],["recovery","Recovery"],
+  ["kegel","Kegel"],["nutrition","Nutrition"],["personal","Personal"]
 ];
 let weekOffset = 0;
 let notice = "";
@@ -17,6 +17,8 @@ let monthOffset = 0;
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const localDate = date => [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
 const fromDate = value => { const [y,m,d]=value.split("-").map(Number); return new Date(y,m-1,d,12); };
+const calendarDayNumber=value=>{const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value));if(!match)throw new Error("A valid calendar date is required.");const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]),stamp=Date.UTC(year,month-1,day),date=new Date(stamp);if(date.getUTCFullYear()!==year||date.getUTCMonth()!==month-1||date.getUTCDate()!==day)throw new Error("A valid calendar date is required.");return stamp/86400000;};
+export const calendarWeeksBetween=(startDate,endDate)=>Math.floor((calendarDayNumber(endDate)-calendarDayNumber(startDate))/7);
 const shiftDate = (date,days) => { const next=new Date(date);next.setDate(next.getDate()+days);return next; };
 const startOfWeek = date => { const day=date.getDay();return shiftDate(new Date(date.getFullYear(),date.getMonth(),date.getDate(),12),-((day+6)%7)); };
 const categoryName = key => CATEGORIES.find(x=>x[0]===key)?.[1] || "Personal";
@@ -58,7 +60,8 @@ export const buildGradualReturnSettings = (record=null) => ({
 const TRAINING_TARGET_TYPES = [
  {key:"workout",label:"Workout Centre",records:"workouts"},
  {key:"kegel",label:"Kegel",records:"kegel"},
- {key:"personal",label:"Personal Training",records:"personal"}
+ {key:"aerobics",label:"Aerobics",records:"workouts"},
+ {key:"yoga",label:"Yoga",records:"workouts"}
 ];
 export function buildScheduledWorkoutRoutine(activities=[],workoutRecords=[],dateKey=localDate(new Date())) {
  const plans=new Map((workoutRecords||[]).filter(item=>item?.kind==="plan").map(plan=>[plan.id,plan]));
@@ -81,14 +84,15 @@ export function normalizeDailyTrainingTargets(value={}) {
  const result={};
  for(let day=0;day<7;day++) {
   const saved=value?.[day]||{};
-  result[day]={workout:Math.max(0,Math.min(5,Math.floor(Number(saved.workout)||0))),kegel:Math.max(0,Math.min(5,Math.floor(Number(saved.kegel)||0))),personal:Math.max(0,Math.min(5,Math.floor(Number(saved.personal)||0)))};
+  result[day]={workout:Math.max(0,Math.min(5,Math.floor(Number(saved.workout)||0))),kegel:Math.max(0,Math.min(5,Math.floor(Number(saved.kegel)||0))),aerobics:Math.max(0,Math.min(5,Math.floor(Number(saved.aerobics)||0))),yoga:Math.max(0,Math.min(5,Math.floor(Number(saved.yoga)||0)))};
  }
  return result;
 }
 const completedOnDate=(record,dateKey)=>Boolean(record?.completedAt&&localDate(new Date(record.completedAt))===dateKey);
-export function buildDailyTrainingTargetSummary(date,targets={},workouts=[],kegel=[],personal=[]) {
+export function buildDailyTrainingTargetSummary(date,targets={},workouts=[],kegel=[]) {
  const key=localDate(date),dayTargets=normalizeDailyTrainingTargets(targets)[date.getDay()];
- const sources={workout:(workouts||[]).filter(item=>item?.kind==="session"&&completedOnDate(item,key)),kegel:(kegel||[]).filter(item=>item?.kind==="session"&&completedOnDate(item,key)),personal:(personal||[]).filter(item=>["session","challenge-attempt","relaxation"].includes(item?.kind)&&completedOnDate(item,key))};
+ const completedWorkouts=(workouts||[]).filter(item=>item?.kind==="session"&&completedOnDate(item,key));
+ const sources={workout:completedWorkouts.filter(item=>!["aerobics","yoga"].includes(item.trainingStyle)),aerobics:completedWorkouts.filter(item=>item.trainingStyle==="aerobics"),yoga:completedWorkouts.filter(item=>item.trainingStyle==="yoga"),kegel:(kegel||[]).filter(item=>item?.kind==="session"&&completedOnDate(item,key))};
  return TRAINING_TARGET_TYPES.filter(type=>dayTargets[type.key]>0).map(type=>({key:type.key,label:type.label,target:dayTargets[type.key],completed:sources[type.key].length,remaining:Math.max(0,dayTargets[type.key]-sources[type.key].length)}));
 }
 
@@ -101,10 +105,15 @@ export const recoveryScheduleSuggestion = (insights,dateKey,activities=[],choice
  return {recommendation,choice:validChoice,effectiveChoice,title,canAdd:Boolean(title)&&!duplicate,dateKey,duration:20,category:"recovery",repeat:"none",reason:insights?.reason||""};
 };
 export const findConflicts = items => {
-  const timed=items.filter(item=>item.time&&Number(item.duration)>0).map(item=>{
+  const timed=(Array.isArray(items)?items:[]).filter(item=>{
+    if(typeof item?.time!=="string"||!/^([01]\d|2[0-3]):[0-5]\d$/.test(item.time))return false;
+    const duration=Number(item.duration),dayOffset=Number(item.dayOffset??0);
+    return Number.isFinite(duration)&&duration>0&&Number.isFinite(dayOffset);
+  }).map(item=>{
     const [hours,minutes]=item.time.split(":").map(Number);
+    const duration=Number(item.duration),dayOffset=Number(item.dayOffset??0);
     const start=hours*60+minutes+Number(item.dayOffset||0)*1440;
-    return {...item,start,end:start+Number(item.duration)};
+    return {...item,start,end:start+duration};
   }).sort((a,b)=>a.start-b.start);
   const conflicts=[];
   for(let i=0;i<timed.length;i++) for(let j=i+1;j<timed.length;j++) {
@@ -144,7 +153,7 @@ export async function renderSchedule(root, options = {}) {
   }
   const onOpenTraining=options.onOpenTraining||root.__onOpenTraining||(()=>{});
   const allRecords=await getAllRecords("schedule");
-  const [workoutRecords,progressRecords,kegelRecords,personalRecords,targetRecord]=await Promise.all([getAllRecords("workouts"),getAllRecords("progress"),getAllRecords("kegel"),getAllRecords("edging"),getRecord("settings","dailyTrainingTargets")]);
+  const [workoutRecords,progressRecords,kegelRecords,targetRecord]=await Promise.all([getAllRecords("workouts"),getAllRecords("progress"),getAllRecords("kegel"),getRecord("settings","dailyTrainingTargets")]);
   const dailyTargets=normalizeDailyTrainingTargets(targetRecord?.value);
   const recoveryInsights=buildWorkoutRecoveryInsights(workoutRecords,progressRecords);
   const trainingStatusRecord=allRecords.find(item=>item?.kind==="training-status")||null;
@@ -162,7 +171,7 @@ export async function renderSchedule(root, options = {}) {
   const monthStart=new Date(today.getFullYear(),today.getMonth()+monthOffset,1,12);
   const monthGridStart=startOfWeek(monthStart);
   const monthDays=Array.from({length:42},(_,i)=>shiftDate(monthGridStart,i));
-  const monthMarkup='<div class="schedule-month-grid" role="group" aria-label="Monthly calendar">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>'<span class="schedule-month-weekday">'+d+'</span>').join('')+monthDays.map(date=>{const dayItems=records.filter(item=>occurrence(item,date));const skippedCount=dayItems.filter(item=>skipped(item,date)).length;const isCurrent=date.getMonth()===monthStart.getMonth();const targetSummary=buildDailyTrainingTargetSummary(date,dailyTargets,workoutRecords,kegelRecords,personalRecords);const targetCount=targetSummary.reduce((sum,item)=>sum+item.target,0);return '<button type="button" class="schedule-month-day '+(isCurrent?'':'is-outside')+' '+(localDate(date)===localDate(today)?'is-today':'')+' '+(skippedCount?'has-skipped':'')+'" data-month-day="'+localDate(date)+'" aria-label="'+esc(dateLabel(date))+', '+dayItems.length+' activities, '+skippedCount+' skipped'+(targetCount?', '+targetCount+' training sessions targeted':'')+'"><strong>'+date.getDate()+'</strong><span>'+dayItems.length+'</span>'+(targetCount?'<small class="schedule-month-target">'+targetCount+' training</small>':'')+(skippedCount?'<small class="schedule-month-skipped">'+skippedCount+' skipped</small>':'')+(dayItems.length?'<i aria-hidden="true"></i>':'')+'</button>';}).join('')+'</div>';
+  const monthMarkup='<div class="schedule-month-grid" role="group" aria-label="Monthly calendar">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>'<span class="schedule-month-weekday">'+d+'</span>').join('')+monthDays.map(date=>{const dayItems=records.filter(item=>occurrence(item,date));const skippedCount=dayItems.filter(item=>skipped(item,date)).length;const isCurrent=date.getMonth()===monthStart.getMonth();const targetSummary=buildDailyTrainingTargetSummary(date,dailyTargets,workoutRecords,kegelRecords);const targetCount=targetSummary.reduce((sum,item)=>sum+item.target,0);return '<button type="button" class="schedule-month-day '+(isCurrent?'':'is-outside')+' '+(localDate(date)===localDate(today)?'is-today':'')+' '+(skippedCount?'has-skipped':'')+'" data-month-day="'+localDate(date)+'" aria-label="'+esc(dateLabel(date))+', '+dayItems.length+' activities, '+skippedCount+' skipped'+(targetCount?', '+targetCount+' training sessions targeted':'')+'"><strong>'+date.getDate()+'</strong><span>'+dayItems.length+'</span>'+(targetCount?'<small class="schedule-month-target">'+targetCount+' training</small>':'')+(skippedCount?'<small class="schedule-month-skipped">'+skippedCount+' skipped</small>':'')+(dayItems.length?'<i aria-hidden="true"></i>':'')+'</button>';}).join('')+'</div>';
   const weekStart=shiftDate(startOfWeek(today),weekOffset*7);
   const days=calendarMode==="today"?[today]:Array.from({length:7},(_,i)=>shiftDate(weekStart,i));
   const weekEnd=days[days.length-1];
@@ -180,10 +189,10 @@ export async function renderSchedule(root, options = {}) {
       const override=item.occurrenceOverrides?.[localDate(date)]||{};
       const displayItem={...item,...override};
       const isEditing=editingId===item.id&&editingDate===localDate(date);
-      return '<article class="schedule-event '+(isDone?'is-complete':'')+(isSkipped?' is-skipped':'')+'"><div class="schedule-event-top"><span class="schedule-category category-'+esc(displayItem.category)+'">'+esc(categoryName(displayItem.category))+'</span><div class="schedule-event-actions"><button class="text-button" type="button" data-edit="'+esc(item.id)+'" data-date="'+localDate(date)+'">Edit series</button>'+(item.repeat!=='none'?'<button class="text-button" type="button" data-edit-date="'+esc(item.id)+'" data-date="'+localDate(date)+'">Edit this date</button>'+(item.occurrenceOverrides?.[localDate(date)]?'<button class="text-button" type="button" data-reset-date="'+esc(item.id)+'" data-date="'+localDate(date)+'">Reset to series</button>':''):'')+'<button class="text-button schedule-delete" type="button" data-delete="'+esc(item.id)+'" aria-label="Delete '+esc(displayItem.title)+'">Delete</button></div></div>'+(pendingDeleteId===item.id?'<div class="schedule-delete-confirm" role="group" aria-label="Confirm deletion"><p class="muted small-copy">'+(item.repeat!=="none"?'Delete this recurring activity and all future occurrences?':'Delete this activity?')+' This cannot be undone.</p><button class="button primary" type="button" data-confirm-delete="'+esc(item.id)+'">Yes, delete</button><button class="button secondary" type="button" data-cancel-delete>Cancel</button></div>':'')+'<strong>'+esc(displayItem.title)+'</strong>'+(displayItem.planId||displayItem.category==="kegel"||displayItem.category==="edging"?'<button type="button" class="button secondary schedule-open-training" data-open-training="'+esc(item.id)+'" data-date="'+localDate(date)+'">Open training</button>':'')+'<p class="muted small-copy">'+(displayItem.time?esc(displayItem.time):'Time not set')+(displayItem.duration?' · '+displayItem.duration+' min':'')+(item.repeat==='daily'?' · Daily':item.repeat==='weekdays'?' · Weekdays':item.repeat==='biweekly'?' · Every 2 weeks':item.repeat==='weekly'?' · Weekly':item.repeat==='monthly'?' · Monthly':'')+(isSkipped?' · Skipped this date':'')+'</p>'+(displayItem.notes?'<p class="muted small-copy">'+esc(displayItem.notes)+'</p>':'')+(displayItem.countsAsPhysicalActivity?'<p class="muted small-copy">Included in opt-in physical-activity totals when completed.</p>':'')+'<div class="schedule-completion-row"><span class="muted small-copy">'+(isSkipped?'Occurrence skipped':isDone?'Completed':'Not completed')+'</span>'+(item.repeat!=='none'?'<button class="button secondary" type="button" data-skip="'+esc(item.id)+'" data-date="'+localDate(date)+'">'+(isSkipped?'Restore this date':'Skip this date')+'</button>':'')+(!isSkipped?'<button class="button '+(isDone?'secondary':'primary')+' schedule-complete" type="button" data-complete="'+esc(item.id)+'" data-date="'+localDate(date)+'">'+(isDone?'Mark not completed':'Mark complete')+'</button>':'')+'</div>'+(isEditing?activityForm(editingMode==='date'?displayItem:item,editingMode==='date'?localDate(date):null):'')+'</article>';
+      return '<article class="schedule-event '+(isDone?'is-complete':'')+(isSkipped?' is-skipped':'')+'"><div class="schedule-event-top"><span class="schedule-category category-'+esc(displayItem.category)+'">'+esc(categoryName(displayItem.category))+'</span><div class="schedule-event-actions"><button class="text-button" type="button" data-edit="'+esc(item.id)+'" data-date="'+localDate(date)+'">Edit series</button>'+(item.repeat!=='none'?'<button class="text-button" type="button" data-edit-date="'+esc(item.id)+'" data-date="'+localDate(date)+'">Edit this date</button>'+(item.occurrenceOverrides?.[localDate(date)]?'<button class="text-button" type="button" data-reset-date="'+esc(item.id)+'" data-date="'+localDate(date)+'">Reset to series</button>':''):'')+'<button class="text-button schedule-delete" type="button" data-delete="'+esc(item.id)+'" aria-label="Delete '+esc(displayItem.title)+'">Delete</button></div></div>'+(pendingDeleteId===item.id?'<div class="schedule-delete-confirm" role="group" aria-label="Confirm deletion"><p class="muted small-copy">'+(item.repeat!=="none"?'Delete this recurring activity and all future occurrences?':'Delete this activity?')+' This cannot be undone.</p><button class="button primary" type="button" data-confirm-delete="'+esc(item.id)+'">Yes, delete</button><button class="button secondary" type="button" data-cancel-delete>Cancel</button></div>':'')+'<strong>'+esc(displayItem.title)+'</strong>'+(displayItem.planId||["workout","kegel","aerobics","yoga"].includes(displayItem.category)?'<button type="button" class="button secondary schedule-open-training" data-open-training="'+esc(item.id)+'" data-date="'+localDate(date)+'">Open training</button>':'')+'<p class="muted small-copy">'+(displayItem.time?esc(displayItem.time):'Time not set')+(displayItem.duration?' · '+displayItem.duration+' min':'')+(item.repeat==='daily'?' · Daily':item.repeat==='weekdays'?' · Weekdays':item.repeat==='biweekly'?' · Every 2 weeks':item.repeat==='weekly'?' · Weekly':item.repeat==='monthly'?' · Monthly':'')+(isSkipped?' · Skipped this date':'')+'</p>'+(displayItem.notes?'<p class="muted small-copy">'+esc(displayItem.notes)+'</p>':'')+(displayItem.countsAsPhysicalActivity?'<p class="muted small-copy">Included in opt-in physical-activity totals when completed.</p>':'')+'<div class="schedule-completion-row"><span class="muted small-copy">'+(isSkipped?'Occurrence skipped':isDone?'Completed':'Not completed')+'</span>'+(item.repeat!=='none'?'<button class="button secondary" type="button" data-skip="'+esc(item.id)+'" data-date="'+localDate(date)+'">'+(isSkipped?'Restore this date':'Skip this date')+'</button>':'')+(!isSkipped?'<button class="button '+(isDone?'secondary':'primary')+' schedule-complete" type="button" data-complete="'+esc(item.id)+'" data-date="'+localDate(date)+'">'+(isDone?'Mark not completed':'Mark complete')+'</button>':'')+'</div>'+(isEditing?activityForm(editingMode==='date'?displayItem:item,editingMode==='date'?localDate(date):null):'')+'</article>';
     }).join(""):'<p class="muted small-copy schedule-empty">Nothing planned.</p>';
-    const targetSummary=buildDailyTrainingTargetSummary(date,dailyTargets,workoutRecords,kegelRecords,personalRecords);
-    const targetMarkup=targetSummary.length?'<div class="schedule-training-targets" aria-label="Daily training targets">'+targetSummary.map(item=>'<div><strong>'+item.target+' '+esc(item.label)+' '+(item.target===1?'session':'sessions')+' due today</strong><span>'+item.completed+' / '+item.target+' completed'+(item.remaining?' · '+item.remaining+' remaining':' · Target reached')+'</span><div class="schedule-target-actions">'+Array.from({length:item.target},(_,index)=>'<button type="button" class="text-button" data-open-target="'+item.key+'" data-session-index="'+(index+1)+'">'+(item.key==="workout"?"Workout":item.key==="kegel"?"Kegel":"Personal Training")+' '+(index+1)+' · Open</button>').join('')+'</div></div>').join('')+'</div>':'';
+    const targetSummary=buildDailyTrainingTargetSummary(date,dailyTargets,workoutRecords,kegelRecords);
+    const targetMarkup=targetSummary.length?'<div class="schedule-training-targets" aria-label="Daily training targets">'+targetSummary.map(item=>'<div><strong>'+item.target+' '+esc(item.label)+' '+(item.target===1?'session':'sessions')+' due today</strong><span>'+item.completed+' / '+item.target+' completed'+(item.remaining?' · '+item.remaining+' remaining':' · Target reached')+'</span><div class="schedule-target-actions">'+Array.from({length:item.target},(_,index)=>'<button type="button" class="text-button" data-open-target="'+item.key+'" data-session-index="'+(index+1)+'">'+({workout:"Workout",kegel:"Kegel",aerobics:"Aerobics",yoga:"Yoga"}[item.key])+' '+(index+1)+' · Open</button>').join('')+'</div></div>').join('')+'</div>':'';
     return '<section class="schedule-day '+(localDate(date)===localDate(today)?'is-today':'')+'"><div class="schedule-day-heading"><strong>'+esc(dateLabel(date))+'</strong><span>'+items.length+' '+(items.length===1?'activity':'activities')+'</span></div>'+targetMarkup+conflictMarkup+eventMarkup+'</section>';
   }).join("");
   const recoveryPanelMarkup='<section class="schedule-templates recovery-schedule-suggestion"><h3>Workout recovery suggestion</h3><p class="muted small-copy">Based on your recent completed workouts, effort ratings and recovery check-in.</p><strong>App suggestion: '+esc(({planned:"Train as planned",light:"Consider a lighter session",rest:"Consider a recovery day"}[recoverySuggestion.recommendation]))+'</strong>'+(recoverySuggestion.choice!=="suggested"?'<p class="muted small-copy">Your selected approach today: '+esc(({planned:"Train as planned",light:"Lighter session",rest:"Recovery day"}[recoverySuggestion.effectiveChoice]))+'</p>':'')+'<p>'+esc(recoverySuggestion.reason)+'</p>'+(recoverySuggestion.title?(recoverySuggestion.canAdd?'<button class="button primary" type="button" data-add-recovery-suggestion>Add one-time 20-minute recovery activity today</button>':'<p class="muted small-copy">A matching recovery activity is already on today\'s schedule.</p>'):'<p class="muted small-copy">No additional recovery activity is suggested right now.</p>')+'<p class="muted small-copy">Nothing is added or changed unless you choose the button. This will create a single activity for today only.</p></section>';
@@ -192,7 +201,7 @@ export async function renderSchedule(root, options = {}) {
   const trainingStatusMarkup='<section class="schedule-templates training-status-panel"><h3>'+esc(trainingStatus.title)+'</h3><p>'+esc(trainingStatus.message)+'</p>'+(trainingStatus.status==="paused"?'<p class="muted small-copy">This app does not currently send training notifications, so there are no reminder alerts to suppress. This mode records your pause and preserves your schedule.</p>':'')+(trainingStatus.status==="active"?'<button class="button secondary" type="button" data-training-status="pause">Start Sick / Away mode</button>':trainingStatus.status==="paused"?'<div class="plan-actions"><button class="button primary" type="button" data-training-status="gradual">Begin gradual return</button><button class="button secondary" type="button" data-training-status="resume">Resume normally</button></div>':'<button class="button secondary" type="button" data-training-status="resume">Finish gradual return / resume normally</button>')+'</section>';
   const weekMarkup='<div class="schedule-week-nav"><button class="button secondary" type="button" data-week="-1" aria-label="Previous week">‹ Previous</button><strong>'+weekStart.toLocaleDateString(undefined,{month:"short",day:"numeric"})+' – '+weekEnd.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})+'</strong><button class="button secondary" type="button" data-week="1" aria-label="Next week">Next ›</button></div>'+
     '<div class="schedule-week-summary"><strong>'+total+'</strong><span>'+done+' of '+total+' completed this week</span><button class="text-button" type="button" data-week="0">This week</button></div>'+
-    '<section class="schedule-templates daily-training-target-panel"><h3>Daily training targets</h3><p class="muted small-copy">Choose how many sessions you want to complete in each area on each day. Your calendar will show a simple reminder and count completed sessions from your saved training history. Set a target to 0 for days you want to leave open.</p><form id="daily-training-target-form"><div class="daily-training-target-grid"><div class="daily-training-target-heading"><span>Day</span><span>Workout Centre</span><span>Kegel</span><span>Personal Training</span></div>'+["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"].map((day,index)=>'<div class="daily-training-target-row"><strong>'+day+'</strong><label class="sr-only" for="training-target-workout-'+index+'">'+day+' Workout Centre sessions</label><input id="training-target-workout-'+index+'" name="workout-'+index+'" type="number" min="0" max="5" step="1" value="'+dailyTargets[index].workout+'"><label class="sr-only" for="training-target-kegel-'+index+'">'+day+' Kegel sessions</label><input id="training-target-kegel-'+index+'" name="kegel-'+index+'" type="number" min="0" max="5" step="1" value="'+dailyTargets[index].kegel+'"><label class="sr-only" for="training-target-personal-'+index+'">'+day+' Personal Training sessions</label><input id="training-target-personal-'+index+'" name="personal-'+index+'" type="number" min="0" max="5" step="1" value="'+dailyTargets[index].personal+'"></div>').join('')+'</div><button class="button secondary" type="submit">Save daily targets</button></form></section>'+
+    '<section class="schedule-templates daily-training-target-panel"><h3>Daily training targets</h3><p class="muted small-copy">Choose how many sessions you want to complete in each area on each day. Your calendar will show a simple reminder and count completed sessions from your saved training history. Set a target to 0 for days you want to leave open.</p><form id="daily-training-target-form"><div class="daily-training-target-grid"><div class="daily-training-target-heading"><span>Day</span><span>Workout Centre</span><span>Kegel</span><span>Aerobics</span><span>Yoga</span></div>'+["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"].map((day,index)=>'<div class="daily-training-target-row"><strong>'+day+'</strong><label class="sr-only" for="training-target-workout-'+index+'">'+day+' Workout Centre sessions</label><input id="training-target-workout-'+index+'" name="workout-'+index+'" type="number" min="0" max="5" step="1" value="'+dailyTargets[index].workout+'"><label class="sr-only" for="training-target-kegel-'+index+'">'+day+' Kegel sessions</label><input id="training-target-kegel-'+index+'" name="kegel-'+index+'" type="number" min="0" max="5" step="1" value="'+dailyTargets[index].kegel+'"><label class="sr-only" for="training-target-aerobics-'+index+'">'+day+' Aerobics sessions</label><input id="training-target-personal-'+index+'" name="aerobics-'+index+'" type="number" min="0" max="5" step="1" value="'+dailyTargets[index].aerobics+'"><label class="sr-only" for="training-target-yoga-'+index+'">'+day+' Yoga sessions</label><input id="training-target-yoga-'+index+'" name="yoga-'+index+'" type="number" min="0" max="5" step="1" value="'+dailyTargets[index].yoga+'"></div>').join('')+'</div><button class="button secondary" type="submit">Save daily targets</button></form></section>'+
     trainingStatusMarkup+
     gradualReturnMarkup+
     recoveryPanelMarkup+
@@ -204,18 +213,19 @@ export async function renderSchedule(root, options = {}) {
   const monthViewMarkup='<div class="schedule-week-nav"><button class="button secondary" type="button" data-month="-1" aria-label="Previous month">‹ Previous</button><strong>'+monthStart.toLocaleDateString(undefined,{month:'long',year:'numeric'})+'</strong><button class="button secondary" type="button" data-month="1" aria-label="Next month">Next ›</button></div>'+monthMarkup+'<p class="muted small-copy">Select a day to open its week and manage individual activities.</p>';
   root.innerHTML='<section class="screen-content schedule-screen"><p class="eyebrow">PLANNING</p><h2>My Schedule</h2><p class="muted">One local calendar for work, training, recovery and personal activities.</p>'+(notice?'<p class="inline-notice" role="status">'+esc(notice)+'</p>':'')+'<section class="schedule-daily-routine"><button type="button" class="button primary schedule-start-routine" id="start-day-routine" '+(todayRoutine?'':'disabled')+'>Start My Routine for Today</button><p class="muted small-copy">'+(todayRoutine?todayRoutine.entries.length+' scheduled exercise entries will run in one coached session.':'No unfinished Workout Centre plans are scheduled for today.')+'</p></section><div class="schedule-view-toggle"><button type="button" class="button '+(calendarMode==='today'?'primary':'secondary')+'" data-view="today">Today</button><button type="button" class="button '+(calendarMode==='week'?'primary':'secondary')+'" data-view="week">Week</button><button type="button" class="button '+(calendarMode==='month'?'primary':'secondary')+'" data-view="month">Month</button></div>'+(calendarMode==='month'?monthViewMarkup:calendarMode==='today'?todayMarkup:weekMarkup)+'<button class="button secondary" data-go="home">Back to Home</button></section>';
 
+  const persistScheduleChange=async operation=>{try{await operation();return true;}catch(error){console.error("Schedule storage operation:",error);notice=error.message||"Could not save this schedule change. Your previous calendar data has been kept.";return false;}};
   root.querySelector("#daily-training-target-form")?.addEventListener("submit",async event=>{
     event.preventDefault();
     const form=event.currentTarget,targets={};
     for(let day=0;day<7;day++){
       targets[day]={};
-      for(const area of ["workout","kegel","personal"]){
+      for(const area of ["workout","kegel","aerobics","yoga"]){
         const value=Number(form.elements[area+"-"+day].value);
         if(!Number.isInteger(value)||value<0||value>5){notice="Daily session targets must be whole numbers from 0 to 5.";await renderSchedule(root);return;}
         targets[day][area]=value;
       }
     }
-    await putRecord("settings",{id:"dailyTrainingTargets",kind:"daily-training-targets",value:targets,updatedAt:new Date().toISOString()});
+    if(!await persistScheduleChange(()=>putRecord("settings",{id:"dailyTrainingTargets",kind:"daily-training-targets",value:targets,updatedAt:new Date().toISOString()}))){await renderSchedule(root);return;}
     notice="Daily training targets saved. Your calendar reminders have been updated.";
     await renderSchedule(root);
   });
@@ -228,7 +238,7 @@ export async function renderSchedule(root, options = {}) {
     const nextReview=new Date();
     nextReview.setDate(nextReview.getDate()+reviewDays);
     const updated={...current,status:"gradual",gradualSessionsPerWeek:sessionsPerWeek,gradualReviewDays:reviewDays,gradualNextReviewDate:localDate(nextReview),gradualPreferencesUpdatedAt:new Date().toISOString()};
-    await putRecord("schedule",updated);
+    if(!await persistScheduleChange(()=>putRecord("schedule",updated))){await renderSchedule(root);return;}
     notice="Gradual return preferences saved. Your existing workout plans and activities were not changed.";
     await renderSchedule(root);
   });
@@ -238,7 +248,7 @@ export async function renderSchedule(root, options = {}) {
     const updated=action==="pause"?{...current,status:"paused",updatedAt:new Date().toISOString(),startedAt:new Date().toISOString()}:
       action==="gradual"?{...current,status:"gradual",updatedAt:new Date().toISOString(),returnStartedAt:new Date().toISOString()}:
       {...current,status:"active",updatedAt:new Date().toISOString(),resumedAt:new Date().toISOString()};
-    await putRecord("schedule",updated);
+    if(!await persistScheduleChange(()=>putRecord("schedule",updated))){await renderSchedule(root);return;}
     notice=action==="pause"?"Sick / Away mode is on. Your saved plans and activities were preserved.":
       action==="gradual"?"Gradual return is active. No workout plans or scheduled activities were changed.":
       "Normal training status restored. Your saved plans and activities remain unchanged.";
@@ -255,7 +265,7 @@ export async function renderSchedule(root, options = {}) {
     if(!suggestion.canAdd){notice="There is no new recovery activity to add. The suggestion may have changed or a matching activity already exists.";await renderSchedule(root);return;}
     if(!confirm("Add a one-time 20-minute "+suggestion.title.toLowerCase()+" activity to today's schedule? Existing activities will not be changed."))return;
     const created={id:id(),kind:"activity",title:suggestion.title,category:"recovery",date:today,time:"",duration:20,repeat:"none",notes:"Added from the Workout Recovery suggestion. Adjust or delete it any time.",createdAt:new Date().toISOString(),completedDates:[],skippedDates:[]};
-    await putRecord("schedule",created);
+    if(!await persistScheduleChange(()=>putRecord("schedule",created))){await renderSchedule(root);return;}
     notice="A one-time recovery activity was added to today's schedule. No other activities were changed.";
     await renderSchedule(root);
   });
@@ -264,28 +274,29 @@ export async function renderSchedule(root, options = {}) {
     event.preventDefault();
     const fields=event.currentTarget.elements,weekA=fields.weekA.value,weekB=fields.weekB.value,startDate=fields.startDate.value;
     if(!weekA||!weekB||weekA===weekB||!startDate||fromDate(startDate).getDay()!==1){notice="Choose two different templates and a Monday start date.";await renderSchedule(root);return;}
-    await putRecord("schedule",{id:id(),kind:"rotation",title:"Week A / Week B",weekA,weekB,startDate,createdAt:new Date().toISOString()});
+    if(!await persistScheduleChange(()=>putRecord("schedule",{id:id(),kind:"rotation",title:"Week A / Week B",weekA,weekB,startDate,createdAt:new Date().toISOString()}))){await renderSchedule(root);return;}
     notice="Alternating week rotation saved.";await renderSchedule(root);
   });
   root.querySelector("#schedule-rotation-apply")?.addEventListener("click",async()=>{
     const rotation=rotations.find(item=>item.id===root.querySelector("#schedule-rotation-choice")?.value);if(!rotation)return;
-    const weeks=Math.floor((fromDate(localDate(weekStart))-fromDate(rotation.startDate))/604800000);
+    const weeks=calendarWeeksBetween(rotation.startDate,localDate(weekStart));
     const useA=((weeks%2)+2)%2===0,template=templates.find(item=>item.id===(useA?rotation.weekA:rotation.weekB));
     if(!template){notice="The template used by this rotation no longer exists.";await renderSchedule(root);return;}
-    let added=0,duplicates=0;
+    let duplicates=0;const createdRecords=[];
     for(const item of template.activities||[]){
       const date=localDate(shiftDate(weekStart,item.offset));
-      if(hasMatchingOccurrence(allRecords,{...item},fromDate(date))){duplicates++;continue;}
-      const created={id:id(),kind:"activity",title:item.title,category:item.category,date,time:item.time||"",duration:item.duration||null,repeat:"none",notes:item.notes||"",createdAt:new Date().toISOString(),completedDates:[],skippedDates:[]};
-      await putRecord("schedule",created);
-      allRecords.push(created);
-      added++;
+      if(hasMatchingOccurrence([...allRecords,...createdRecords],{...item},fromDate(date))){duplicates++;continue;}
+      createdRecords.push({id:id(),kind:"activity",title:item.title,category:item.category,date,time:item.time||"",duration:item.duration||null,repeat:"none",notes:item.notes||"",createdAt:new Date().toISOString(),completedDates:[],skippedDates:[]});
     }
-    notice=(useA?"Week A":"Week B")+" applied: "+template.title+". "+added+" added"+(duplicates?"; "+duplicates+" matching activities already existed and were left unchanged.":".");await renderSchedule(root);
-  });
-  root.querySelector("#schedule-rotation-delete")?.addEventListener("click",async()=>{
+    try{
+      if(createdRecords.length)await putRecords(createdRecords.map(record=>({storeName:"schedule",record})));
+      allRecords.push(...createdRecords);
+      notice=(useA?"Week A":"Week B")+" applied: "+template.title+". "+createdRecords.length+" added"+(duplicates?"; "+duplicates+" matching activities already existed and were left unchanged.":".");
+    }catch(error){console.error("Schedule rotation apply:",error);notice=error.message||"Could not apply this rotation. No new activities were saved.";}
+    await renderSchedule(root);
+  });root.querySelector("#schedule-rotation-delete")?.addEventListener("click",async()=>{
     const rotation=rotations.find(item=>item.id===root.querySelector("#schedule-rotation-choice")?.value);if(!rotation)return;
-    await deleteRecord("schedule",rotation.id);notice="Rotation deleted; saved templates and scheduled activities were not changed.";await renderSchedule(root);
+    if(!await persistScheduleChange(()=>deleteRecord("schedule",rotation.id))){await renderSchedule(root);return;}notice="Rotation deleted; saved templates and scheduled activities were not changed.";await renderSchedule(root);
   });
   const templateSave=root.querySelector("#schedule-template-save");
   templateSave?.addEventListener("submit",async event=>{
@@ -297,27 +308,28 @@ export async function renderSchedule(root, options = {}) {
       return {offset:Math.round((fromDate(localDate(date))-fromDate(monday))/86400000),title:effective.title,category:effective.category,time:effective.time||"",duration:effective.duration||null,notes:effective.notes||""};
     }));
     if(!items.length){notice="Add at least one activity to this week before saving a template.";await renderSchedule(root);return;}
-    await putRecord("schedule",{id:id(),kind:"template",title:name,activities:items,createdAt:new Date().toISOString()});
+    if(!await persistScheduleChange(()=>putRecord("schedule",{id:id(),kind:"template",title:name,activities:items,createdAt:new Date().toISOString()}))){await renderSchedule(root);return;}
     notice="Schedule template saved.";await renderSchedule(root);
   });
   root.querySelector("#schedule-template-apply")?.addEventListener("click",async()=>{
     const choice=root.querySelector("#schedule-template-choice")?.value;
     const template=templates.find(item=>item.id===choice);if(!template)return;
-    let added=0,duplicates=0;
+    let duplicates=0;const createdRecords=[];
     for(const item of template.activities||[]){
       const date=localDate(shiftDate(weekStart,item.offset));
-      if(hasMatchingOccurrence(allRecords,{...item},fromDate(date))){duplicates++;continue;}
-      const created={id:id(),kind:"activity",title:item.title,category:item.category,date,time:item.time||"",duration:item.duration||null,repeat:"none",notes:item.notes||"",createdAt:new Date().toISOString(),completedDates:[],skippedDates:[]};
-      await putRecord("schedule",created);
-      allRecords.push(created);
-      added++;
+      if(hasMatchingOccurrence([...allRecords,...createdRecords],{...item},fromDate(date))){duplicates++;continue;}
+      createdRecords.push({id:id(),kind:"activity",title:item.title,category:item.category,date,time:item.time||"",duration:item.duration||null,repeat:"none",notes:item.notes||"",createdAt:new Date().toISOString(),completedDates:[],skippedDates:[]});
     }
-    notice=added+" activities added from "+template.title+(duplicates?"; "+duplicates+" matching activities already existed and were left unchanged.":".");await renderSchedule(root);
-  });
-  root.querySelector("#schedule-template-delete")?.addEventListener("click",async()=>{
+    try{
+      if(createdRecords.length)await putRecords(createdRecords.map(record=>({storeName:"schedule",record})));
+      allRecords.push(...createdRecords);
+      notice=createdRecords.length+" activities added from "+template.title+(duplicates?"; "+duplicates+" matching activities already existed and were left unchanged.":".");
+    }catch(error){console.error("Schedule template apply:",error);notice=error.message||"Could not apply this template. No new activities were saved.";}
+    await renderSchedule(root);
+  });root.querySelector("#schedule-template-delete")?.addEventListener("click",async()=>{
     const choice=root.querySelector("#schedule-template-choice")?.value;
     const template=templates.find(item=>item.id===choice);if(!template)return;
-    await deleteRecord("schedule",template.id);notice="Template deleted; existing scheduled activities were not changed.";await renderSchedule(root);
+    if(!await persistScheduleChange(()=>deleteRecord("schedule",template.id))){await renderSchedule(root);return;}notice="Template deleted; existing scheduled activities were not changed.";await renderSchedule(root);
   });
   root.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{calendarMode=button.dataset.view;editingId=null;editingDate=null;renderSchedule(root);}));
   root.querySelectorAll('[data-month]').forEach(button=>button.addEventListener('click',()=>{monthOffset+=Number(button.dataset.month);renderSchedule(root);}));
@@ -345,11 +357,11 @@ export async function renderSchedule(root, options = {}) {
       const updated={...existing};
       if(Object.keys(overrides).length) updated.occurrenceOverrides=overrides;
       else delete updated.occurrenceOverrides;
-      await putRecord("schedule",updated);
+      if(!await persistScheduleChange(()=>putRecord("schedule",updated))){await renderSchedule(root);return;}
       editingId=null;editingDate=null;editingMode='series';notice="Only this occurrence was updated; unchanged details will continue following the recurring series.";await renderSchedule(root);return;
     }
     const record={...(existing||{}),id:existing?.id||id(),kind:"activity",title,category:fields.category.value,date,time:fields.time.value||"",duration:fields.duration.value?Number(fields.duration.value):null,repeat:fields.repeat.value,notes:fields.notes.value.trim(),countsAsPhysicalActivity:fields.countsAsPhysicalActivity.checked,reminderEnabled:fields.reminderEnabled.checked,createdAt:existing?.createdAt||new Date().toISOString(),completedDates:existing?.completedDates||[],skippedDates:existing?.skippedDates||[]};
-    await putRecord("schedule",record);
+    if(!await persistScheduleChange(()=>putRecord("schedule",record))){await renderSchedule(root);return;}
     if(!existing) weekOffset=Math.round((startOfWeek(fromDate(date))-startOfWeek(today))/(7*86400000));
     editingId=null;editingDate=null;notice=existing?"Activity updated.":"Activity saved to your schedule.";await renderSchedule(root);
   }));
@@ -362,7 +374,7 @@ export async function renderSchedule(root, options = {}) {
   }));
   root.querySelectorAll("[data-open-target]").forEach(button=>button.addEventListener("click",()=>{
     const key=button.dataset.openTarget;
-    onOpenTraining({category:key==="workout"?"workout":key==="kegel"?"kegel":"edging",targetSession:true,sessionIndex:Number(button.dataset.sessionIndex)||1});
+    onOpenTraining({category:key==="workout"?"workout":key==="kegel"?"kegel":key==="aerobics"?"aerobics":"yoga",targetSession:true,sessionIndex:Number(button.dataset.sessionIndex)||1});
   }));
   root.querySelectorAll("[data-edit]").forEach(button=>button.addEventListener("click",()=>{editingId=editingId===button.dataset.edit?null:button.dataset.edit;editingDate=editingId?button.dataset.date:null;editingMode="series";renderSchedule(root);}));
   root.querySelectorAll("[data-edit-date]").forEach(button=>button.addEventListener("click",()=>{editingId=button.dataset.editDate;editingDate=button.dataset.date;editingMode="date";renderSchedule(root);}));
@@ -373,7 +385,7 @@ export async function renderSchedule(root, options = {}) {
     const updated={...record};
     if(Object.keys(overrides).length) updated.occurrenceOverrides=overrides;
     else delete updated.occurrenceOverrides;
-    await putRecord("schedule",updated);
+    if(!await persistScheduleChange(()=>putRecord("schedule",updated))){await renderSchedule(root);return;}
     notice="This date now follows the original recurring series again.";
     await renderSchedule(root);
   }));
@@ -382,14 +394,14 @@ export async function renderSchedule(root, options = {}) {
     const record=records.find(x=>x.id===button.dataset.complete);if(!record)return;
     const date=button.dataset.date,dates=new Set(record.completedDates||[]);
     if(dates.has(date)) dates.delete(date); else dates.add(date);
-    await putRecord("schedule",{...record,completedDates:[...dates].sort()});
+    if(!await persistScheduleChange(()=>putRecord("schedule",{...record,completedDates:[...dates].sort()}))){await renderSchedule(root);return;}
     notice=dates.has(date)?"Occurrence marked complete.":"Completion status reopened.";await renderSchedule(root);
   }));
   root.querySelectorAll("[data-skip]").forEach(button=>button.addEventListener("click",async()=>{
     const record=records.find(x=>x.id===button.dataset.skip);if(!record)return;
     const date=button.dataset.date,dates=new Set(record.skippedDates||[]);
     if(dates.has(date)) dates.delete(date); else dates.add(date);
-    await putRecord("schedule",{...record,skippedDates:[...dates].sort()});
+    if(!await persistScheduleChange(()=>putRecord("schedule",{...record,skippedDates:[...dates].sort()}))){await renderSchedule(root);return;}
     notice=dates.has(date)?"This occurrence was skipped. Future recurring activities remain scheduled.":"This date has been restored to your schedule.";await renderSchedule(root);
   }));
   root.querySelectorAll("[data-delete]").forEach(button=>button.addEventListener("click",async()=>{
@@ -401,7 +413,7 @@ export async function renderSchedule(root, options = {}) {
   }));
   root.querySelectorAll("[data-confirm-delete]").forEach(button=>button.addEventListener("click",async()=>{
     const record=records.find(x=>x.id===button.dataset.confirmDelete);if(!record)return;
-    await deleteRecord("schedule",record.id);pendingDeleteId=null;editingId=null;editingDate=null;
+    if(!await persistScheduleChange(()=>deleteRecord("schedule",record.id))){await renderSchedule(root);return;}pendingDeleteId=null;editingId=null;editingDate=null;
     notice=record.repeat!=="none"?"Recurring activity and its future occurrences deleted.":"Activity deleted.";await renderSchedule(root);
   }));
 }

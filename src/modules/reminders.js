@@ -1,6 +1,6 @@
 import { occurrence } from "./schedule.js";
 
-const TRAINING_CATEGORIES = new Set(["workout","recovery","kegel","edging"]);
+const TRAINING_CATEGORIES = new Set(["workout","recovery","kegel","aerobics","yoga"]);
 
 export function buildInAppScheduleReminders(records=[], trainingStatus="active", now=new Date(), windowMinutes=60) {
   if(!Array.isArray(records) || !(now instanceof Date) || !Number.isFinite(now.getTime())) return [];

@@ -9,7 +9,7 @@ const boundedInt = (value,min,max) => Number.isInteger(value) && value >= min &&
 const makeId = () => globalThis.crypto?.randomUUID?.() || "coach-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,10);
 
 export function validateCoachPlan(payload, exerciseCatalog) {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload) || payload.format !== COACH_PLAN_FORMAT || payload.version !== COACH_PLAN_VERSION) throw new Error("This is not a supported Optimum Form Coach Plan file.");
+  if (!payload || typeof payload !== "object" || Array.isArray(payload) || payload.format !== COACH_PLAN_FORMAT || payload.version !== COACH_PLAN_VERSION) throw new Error("This is not a supported Optimum Form HER Coach Plan file.");
   if (!payload.plan || typeof payload.plan !== "object" || Array.isArray(payload.plan)) throw new Error("The plan information is missing.");
   const plan=payload.plan;
   if (!text(plan.name,80)) throw new Error("The plan needs a name of 1–80 characters.");
@@ -25,7 +25,8 @@ export function validateCoachPlan(payload, exerciseCatalog) {
     if (!Array.isArray(day.exercises) || day.exercises.length < 1 || day.exercises.length > 20) throw new Error(day.day + " must contain 1–20 exercises.");
     const exercises = day.exercises.map(item => {
       const exercise=known.get(item?.exerciseId);
-      if (!exercise) throw new Error("An exercise is not in this version of the Optimum Form exercise library: " + String(item?.exerciseId || "unknown") + ".");
+      if (!exercise) throw new Error("An exercise is not in this version of the Optimum Form HER exercise library: " + String(item?.exerciseId || "unknown") + ".");
+      if (item.mode !== undefined && !["reps","timed"].includes(item.mode)) throw new Error("An exercise has an unsupported timing mode.");
       const mode=item.mode === "timed" ? "timed" : "reps";
       const sets=item.sets ?? 3, reps=item.reps ?? 10, restSeconds=item.restSeconds ?? 60, durationSeconds=item.durationSeconds ?? 30;
       if (!boundedInt(sets,1,10) || !boundedInt(restSeconds,0,600) || (mode==="reps" ? !boundedInt(reps,1,100) : !boundedInt(durationSeconds,5,600))) throw new Error("Exercise settings are outside the allowed limits.");
@@ -37,7 +38,9 @@ export function validateCoachPlan(payload, exerciseCatalog) {
   });
   if (seenDays.size !== 7) throw new Error("The weekly plan must include Monday through Sunday.");
   const weekStart=plan.weekStart || nextMonday();
-  if (typeof weekStart!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(weekStart) || Number.isNaN(new Date(weekStart+"T12:00:00").getTime()) || new Date(weekStart+"T12:00:00").getDay()!==1) throw new Error("The plan start date must be a valid Monday in YYYY-MM-DD format.");
+  const weekStartMatch=typeof weekStart==="string"?/^(\d{4})-(\d{2})-(\d{2})$/.exec(weekStart):null;
+  const weekStartDate=weekStartMatch?new Date(Number(weekStartMatch[1]),Number(weekStartMatch[2])-1,Number(weekStartMatch[3]),12):null;
+  if (!weekStartMatch || !weekStartDate || weekStartDate.getFullYear()!==Number(weekStartMatch[1]) || weekStartDate.getMonth()+1!==Number(weekStartMatch[2]) || weekStartDate.getDate()!==Number(weekStartMatch[3]) || weekStartDate.getDay()!==1) throw new Error("The plan start date must be a valid Monday in YYYY-MM-DD format.");
   return {name:plan.name.trim(),goal:(plan.goal||"General fitness").trim(),weekStart,days:normalizedDays};
 }
 function nextMonday() {
