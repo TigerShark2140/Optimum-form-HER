@@ -1,9 +1,9 @@
-const CACHE_NAME = "optimum-form-her-shell-v52";
+const CACHE_NAME = "optimum-form-her-shell-v53";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./styles/app.css?v=108",
+  "./styles/app.css?v=109",
   "./src/app.js",
   "./src/modules/workout.js",
   "./src/modules/layout.js",
