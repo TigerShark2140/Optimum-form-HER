@@ -11,7 +11,7 @@ const PAGE_WIDGETS = {
   nutrition: ".nutrition-centre > section, .nutrition-centre > .nutrition-form, .nutrition-centre > .nutrition-summary, .nutrition-centre > .nutrition-date, .nutrition-centre > .nutrition-period, .nutrition-centre > .nutrition-recommendations, .nutrition-centre > .section-heading",
   schedule: ".schedule-screen > section, .schedule-screen > div, .schedule-screen > form",
   goals: ".goals-screen > form > .feature-panel",
-  progress: ".progress-centre > section, .progress-centre > .progress-area, .progress-centre > .feature-panel",
+  progress: ".progress-centre > .progress-area",
   settings: ".settings-group, #backup-root > .backup-centre, #backup-root > .settings-group",
   "ai-coach": ".ai-coach-screen > .ai-coach-panel"
 };
@@ -20,8 +20,10 @@ const layoutObservers = new WeakMap();
 const layoutPending = new WeakMap();
 
 const slug = value => String(value || "section").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-const titleFor = element => {
-  const heading = element.querySelector(":scope > h2, :scope > h3, :scope > h4, :scope .section-heading h3, :scope .portal-heading h3, :scope .progress-area-heading > h3, :scope legend");
+const titleFor = (element, page) => {
+  const heading = page === "progress"
+    ? element.querySelector(".progress-area-heading > h3")
+    : element.querySelector(":scope > h2, :scope > h3, :scope > h4, :scope .section-heading h3, :scope .portal-heading h3, :scope legend");
   return (heading?.textContent || element.getAttribute("aria-label") || element.id || (element.classList[0] || "Section").replace(/[-_]+/g, " ")).trim().slice(0, 70);
 };
 const isSessionScreen = root => root.querySelector(".active-workout, .guided-routine-screen, .kegel-session-head, .movement-session");
@@ -56,18 +58,20 @@ export async function applyPageLayout(root, page) {
   catch (error) { console.warn("Layout preferences could not be loaded:", error); }
 
   const entries = nodes.map((node, index) => {
-    const baseId = node.dataset.layoutId || node.id || slug(titleFor(node)) || slug(node.classList[0]) || "section";
-    const duplicateIndex = nodes.slice(0, index).filter(previous => (previous.dataset.layoutId || previous.id || slug(titleFor(previous)) || slug(previous.classList[0]) || "section") === baseId).length;
+    const baseId = node.dataset.layoutId || node.id || slug(titleFor(node, page)) || slug(node.classList[0]) || "section";
+    const duplicateIndex = nodes.slice(0, index).filter(previous => (previous.dataset.layoutId || previous.id || slug(titleFor(previous, page)) || slug(previous.classList[0]) || "section") === baseId).length;
     const id = duplicateIndex ? baseId + "-" + (duplicateIndex + 1) : baseId;
     node.dataset.layoutId = id;
-    const title = titleFor(node);
+    const title = titleFor(node, page);
     const widget = document.createElement("div");
     widget.className = "layout-widget";
     widget.dataset.layoutWidget = id;
     widget.dataset.layoutTitle = title;
     const header = document.createElement("div");
     header.className = "layout-widget-header";
-    const heading = node.querySelector(":scope > h2, :scope > h3, :scope > h4, :scope .section-heading h3, :scope .portal-heading h3, :scope .progress-area-heading > h3, :scope legend");
+    const heading = page === "progress"
+      ? node.querySelector(".progress-area-heading > h3")
+      : node.querySelector(":scope > h2, :scope > h3, :scope > h4, :scope .section-heading h3, :scope .portal-heading h3, :scope legend");
     if (heading) header.append(heading);
     else {
       const label = document.createElement("strong");
@@ -83,7 +87,7 @@ export async function applyPageLayout(root, page) {
     actions.className = "layout-widget-primary-actions";
     for (const action of [...node.querySelectorAll("[data-layout-primary-action='true']")]) actions.append(action);
     if (actions.childElementCount) header.append(actions);
-    const originalStart = node.querySelector("[data-layout-start-action='true']") || [...node.querySelectorAll("button, a, [role='button']")].find(control => !control.closest("#progress-photo-form, #progress-camera-panel") && /^(start|begin)\b/i.test((control.textContent || "").trim()));
+    const originalStart = page === "progress" ? null : (node.querySelector("[data-layout-start-action='true']") || [...node.querySelectorAll("button, a, [role='button']")].find(control => /^(start|begin)\b/i.test((control.textContent || "").trim())));
     let compactStart = null;
     if (originalStart) {
       compactStart = document.createElement("button");
