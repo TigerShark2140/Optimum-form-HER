@@ -1138,7 +1138,7 @@ async function handleGuidedVisibilityChange(){
  if(document.hidden&&pauseGuidedStateForBackground(state)){
   if(guidedTicker){clearInterval(guidedTicker);guidedTicker=null;}
   void allowScreenToSleep();
-  try{await putRecord("workouts",active);}catch{notice="Your guided routine paused, but its latest state could not be saved. Check available device storage.";}
+  try{await putRecord("workouts",active);active.guidedState.persistenceFailed=false;}catch(error){active.guidedState.persistenceFailed=true;notice="Your guided routine paused, but its latest state could not be saved. Check available device storage and retry.";console.error("Guided visibility checkpoint:",error);}
  }else if(!document.hidden&&state.stage==="paused"&&rootForGuidedSession?.isConnected){
   renderGuidedSession(rootForGuidedSession);
  }
