@@ -1,27 +1,28 @@
 # Release readiness checklist
 
-This checklist applies to the Optimum Form HER static, installable PWA release. The app is not considered launched until the physical-device acceptance checks below pass.
+This checklist applies to the Optimum Form HER static, installable PWA. Passing automated tests is not equivalent to launch approval.
 
-## Release gate
+## Release gate and controlled deployment
 
 - [ ] Review the draft pull request and confirm its head is the intended release candidate.
-- [ ] Confirm GitHub Actions reports JavaScript syntax checks, all automated tests, and static release-artifact packaging as successful.
+- [ ] Confirm GitHub Actions reports JavaScript syntax checks, all automated tests and static release-artifact packaging as successful.
 - [ ] Confirm the pull request is mergeable and has no unresolved review issues.
-- [ ] In repository Settings → Pages → Build and deployment, set Source to **GitHub Actions**. This is a one-time repository setting.
-- [ ] Approve and merge the release pull request to `main`.
-- [ ] Confirm the main-branch Pages deployment completes successfully and provides an HTTPS URL.
-- [ ] Open the deployed URL in Safari and confirm the app identity, manifest, icons and service worker load from the correct repository path.
+- [ ] Obtain explicit release approval before merging the candidate to `main`.
+- [ ] In repository Settings → Pages → Build and deployment, set Source to **GitHub Actions**.
+- [ ] Merge the approved candidate to `main` to create the controlled HTTPS validation build. The site may be publicly reachable depending on repository visibility; do not announce it as launched.
+- [ ] Confirm the Pages deployment succeeds and the app, manifest, icons and service worker load from the correct repository subpath.
 
-## iPhone acceptance
+## Physical iPhone acceptance
 
-Use the iPhone 12 mini with the target iOS/Safari version recorded in the README.
+Use the iPhone 12 mini running iOS 27.2.1.
 
-- [ ] Open the HTTPS URL in Safari and choose Share → Add to Home Screen.
-- [ ] Confirm the correct app icon, app name, standalone launch, portrait layout, safe areas and bottom navigation.
+- [ ] Open the validation URL in Safari and choose Share → Add to Home Screen.
+- [ ] Confirm the electric-blue app icon, app name, standalone launch, portrait layout, safe areas and bottom navigation.
 - [ ] Complete onboarding and verify settings persist after closing and reopening the Home Screen app.
 - [ ] Save and reload representative records in Workout, Kegel, Aerobics, Yoga, Schedule, Nutrition and Progress.
 - [ ] Run a workout and test set logging, rest countdown, Tempo Coach, pause/resume, background/foreground and screen-awake behaviour.
-- [ ] Run a Kegel session and test phase cues, pause/resume, screen-awake behaviour and recovery after closing/reopening.\n- [ ] Complete an Aerobics session and a Yoga session; verify instructions, timers, completion records and recovery after interruption.
+- [ ] Run a Kegel session and test phase cues, pause/resume, screen-awake behaviour and recovery after closing/reopening.
+- [ ] Complete an Aerobics session and a Yoga session; verify instructions, timers, completion records and recovery after interruption.
 - [ ] Load the app once, enable Airplane Mode, then relaunch and navigate the cached app shell.
 - [ ] Export an encrypted backup to Files. Verify a safe test restore without risking the only copy of important data.
 - [ ] Confirm privacy PIN behaviour and understand that the PIN is an access barrier, not encryption of photos at rest.
@@ -29,12 +30,18 @@ Use the iPhone 12 mini with the target iOS/Safari version recorded in the README
 
 ## Data and privacy
 
-- Records are stored locally in the app's IndexedDB database. No mandatory account or cloud service is required.
+- Records are stored locally in HER's own IndexedDB database. No mandatory account or cloud service is required.
+- HER's service-worker cache is independently named and scoped from Optimum Form's cache.
 - iOS may reclaim browser storage under device storage pressure. Keep encrypted backups in Files or another location outside Safari.
 - Backup passphrases cannot be recovered. Keep them separate from the backup file.
-- The app's service-worker cache is separate from user records. Deleting app records does not remove the offline app shell.
-- Optional exercise images supplied by the owner can be added after the app is installed; missing owner-supplied exercise illustrations do not block this release gate.
+- Deleting app records does not remove the offline app shell.
+- Verify the ChatGPT Coach Plan import workflow using a local sample plan; it is a manual import workflow, not an AI chat or API connection.
 
 ## Launch decision
 
-Only mark this release ready after all release-gate items and physical iPhone acceptance items have been checked. A passing automated test suite alone is not proof of iPhone compatibility.
+- [ ] All automated and code-review checks are complete.
+- [ ] All physical iPhone acceptance checks pass.
+- [ ] Any defects found during device testing are fixed and re-tested.
+- [ ] The owner explicitly approves the final launch decision.
+
+Only after these items are checked should HER be described as launched.
