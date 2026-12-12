@@ -20,7 +20,7 @@ test("HER uses the approved electric-blue default and matching accent palette",a
 test("HER presents the one-way ChatGPT Coach Plan import rather than an AI chat feature",async()=>{
  const [app,index,coach]=await Promise.all([read("../src/app.js"),read("../index.html"),read("../src/modules/ai-coach.js")]);
  assert.match(index,/ChatGPT Coach Plan/);
- assert.match(app,/"ai-coach":"ChatGPT Coach Plan"/);
+ assert.match(app,/"ai-coach":"ChatGPT Coach Plan"/);\n assert.match(app,/"aerobics","yoga"/);
  assert.match(coach,/does not contain a chat window or connect to an AI service/);
  assert.match(coach,/Approve and import plan/);
  assert.doesNotMatch(index,/AI Personal Coach/);
