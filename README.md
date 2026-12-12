@@ -1,10 +1,10 @@
 # Optimum Form HER
 
-Optimum Form HER is an independent, privacy-first fitness and wellbeing app for women. It shares the engineering foundation of Optimum Form while developing its own training identity, features, data and release lifecycle.
+Optimum Form HER is an independent, privacy-first fitness and wellbeing app for women. It shares the engineering foundation of Optimum Form while maintaining its own product identity, local data, offline cache and release lifecycle.
 
 ## Product principles
 
-- Dark interface with an electric-pink accent identity.
+- Dark interface with electric blue as the default accent; violet, green and orange are also available.
 - Offline-first and local-device storage; no mandatory account or cloud service.
 - Independent HER database and service-worker cache, separate from Optimum Form.
 - Individualized recommendations rather than assumptions that all women have the same needs.
@@ -17,45 +17,42 @@ Optimum Form HER is an independent, privacy-first fitness and wellbeing app for 
 - Kegel Training: pelvic-floor strengthening and relaxation with adjustable sessions.
 - Aerobics Centre: low-impact cardio, dance-inspired movement, endurance and intervals.
 - Yoga Centre: gentle, mobility, balance, strength and restorative practices.
+- Nutrition Centre, My Schedule and My Progress support the training centres.
 
 Aerobics and Yoga include guided programmes, movement instructions, adaptations and locally saved session history. Completed sessions contribute to the overall workout and progress history.
 
-## Release checklist
+## ChatGPT Coach Plan
+
+The Coach Plan screen accepts a plan supplied by the user for local import and use. It is not a live ChatGPT conversation, does not connect to an AI service, and does not require an API key.
+
+## Release and hosting
 
 The full deployment and physical iPhone acceptance checklist is in [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
 
-## Release hosting
-
-The static release workflow is prepared for GitHub Pages and deploys only from `main`. Before the first release, enable **Settings → Pages → Build and deployment → Source → GitHub Actions**. A successful deployment provides the HTTPS address used for Safari installation. Development branches do not publish the app.
+The GitHub Pages workflow deploys only from `main`. Before the first deployment, the repository owner must enable **Settings → Pages → Build and deployment → Source → GitHub Actions**. Merging to `main` creates a hosted validation build; depending on repository visibility, that URL may be publicly reachable. Do not announce or treat the app as launched until the physical-device acceptance checks and final launch decision are complete. Development branches do not publish the app.
 
 ## Privacy and storage
 
-All app records remain on the device by default. Encrypted Backup & Restore is available for moving or safeguarding local records. The Photo Library access PIN is device-specific and is not included in backups.
+App records are stored on the device by default. Encrypted Backup & Restore is available for moving or safeguarding local records. The Photo Library access PIN is device-specific and is not included in backups; it is an access barrier, not encryption of photos at rest.
 
-HER uses its own IndexedDB database name and service-worker cache so it cannot overwrite Optimum Form's local data when both apps share a browser origin.
+HER uses its own IndexedDB database name and service-worker cache so it does not overwrite Optimum Form's local data when both apps share a browser origin. Browser storage can still be reclaimed by iOS; keep encrypted backups outside Safari.
 
 ## iPhone compatibility and final acceptance
 
-The intended first test device is the iPhone 12 mini running iOS 27.2.1 in Safari. The app uses relative paths so it can run under the repository's GitHub Pages subpath. This is a compatibility target, not a claim of completed physical-device certification.
+The intended first test device is the iPhone 12 mini running iOS 27.2.1 in Safari. Relative paths allow the app to run under the repository's GitHub Pages subpath. This is a compatibility target, not a claim of completed physical-device certification.
 
-Before launch, install the deployed HTTPS build from Safari and verify:
+After a controlled HTTPS deployment, install from Safari and verify the app icon, standalone launch, portrait layout, safe areas and bottom navigation. Then test onboarding and saved records in Workout, Kegel, Aerobics, Yoga, Schedule, Nutrition and Progress; workout and movement timers; screen-awake behaviour; background/resume; Airplane Mode/offline relaunch; photo-library PIN; encrypted backup and safe test restore; date/time controls; file selection; keyboard scrolling; sound cues; and small-screen layout.
 
-- The pink Home Screen icon, standalone launch, portrait layout, safe areas and bottom navigation.
-- Complete onboarding and save records in Workout, Kegel, Aerobics, Yoga, Schedule, Nutrition and Progress.
-- Close and reopen the Home Screen app and confirm saved records remain.
-- Launch once, enable Airplane Mode, then reopen and navigate the cached app shell.
-- Test timers and screen-awake behaviour during Workout, Kegel, Yoga and Aerobics sessions, including background/resume.
-- Test the photo-library PIN, encrypted backup export, and a safe test restore.
-- Check date/time controls, file selection, keyboard scrolling, sound cues and small-screen layout.
-
-Browser-based CI verifies code and static assets but cannot replace this physical-device acceptance pass. Browser storage can be reclaimed by iOS; keep encrypted backups outside Safari.
+Browser-based CI verifies code and static assets but cannot replace physical iPhone acceptance.
 
 ## Development
 
-Work on the `development` branch. Validate JavaScript module syntax and run the smoke tests with:
+The active working branch is `development`; `main` remains the production branch and is not changed without explicit release approval.
+
+Run the automated tests with Node.js 22 or later:
 
 ```sh
 node --test tests/*.test.mjs
 ```
 
-Do not install HER on a personal device until the pink SVG app icon and the 180×180 Apple touch icon are both verified in the deployed build.
+Do not describe the app as launch-ready until the release checklist and physical-device acceptance are complete.
