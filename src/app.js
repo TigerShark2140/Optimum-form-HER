@@ -16,15 +16,15 @@ import { renderAiCoach } from "./modules/ai-coach.js";
 
 const main = document.querySelector("#main-content");
 const nav = document.querySelector(".bottom-nav");
-const screens = ["home", "dashboard", "workout", "kegel", "nutrition", "schedule", "recommendations", "goals", "progress", "settings", "ai-coach"];
+const screens = ["home", "dashboard", "workout", "kegel", "aerobics", "yoga", "nutrition", "schedule", "recommendations", "goals", "progress", "settings", "ai-coach"];
 
 let dashboardActivityTab = "today";
-let savedPreferences = {appearance:"dark",units:"metric",accentColor:"pink",audioCues:true,spokenCoaching:false,vibration:false,largeText:false,highContrast:false,reduceMotion:false,scheduleReminders:false};
+let savedPreferences = {appearance:"dark",units:"metric",accentColor:"blue",audioCues:true,spokenCoaching:false,vibration:false,largeText:false,highContrast:false,reduceMotion:false,scheduleReminders:false};
 function applyAppearance(value=savedPreferences.appearance) {
   const systemLight=window.matchMedia?.("(prefers-color-scheme: light)").matches;
   const theme=value==="system"?(systemLight?"light":"dark"):value;
   document.documentElement.dataset.theme=theme;
-  document.documentElement.dataset.accent=savedPreferences.accentColor||"pink";
+  document.documentElement.dataset.accent=savedPreferences.accentColor||"blue";
   document.documentElement.dataset.textSize=savedPreferences.largeText?"large":"standard";
   document.documentElement.dataset.contrast=savedPreferences.highContrast?"high":"normal";
   document.documentElement.dataset.motion=savedPreferences.reduceMotion?"reduced":"full";
@@ -356,7 +356,7 @@ function showScreen(name, options={}) {
   nav.hidden = ["workout","kegel","aerobics","yoga"].includes(name);
   main.innerHTML = document.querySelector(`template[data-template="${name}"]`)?.innerHTML || "";
   const announcement=document.querySelector("#app-announcements");
-  const screenLabels={home:"Home",dashboard:"Dashboard",workout:"Workout Centre",kegel:"Kegel Training",aerobics:"Aerobics Centre",yoga:"Yoga Centre",goals:"Goals",nutrition:"Nutrition Centre",schedule:"My Schedule",progress:"My Progress",settings:"Settings", "ai-coach":"AI Personal Coach"};
+  const screenLabels={home:"Home",dashboard:"Dashboard",workout:"Workout Centre",kegel:"Kegel Training",aerobics:"Aerobics Centre",yoga:"Yoga Centre",goals:"Goals",nutrition:"Nutrition Centre",schedule:"My Schedule",progress:"My Progress",settings:"Settings", "ai-coach":"ChatGPT Coach Plan"};
   if(announcement)announcement.textContent=screenLabels[name]||"Screen opened";
   document.querySelectorAll(".nav-item").forEach(item => {
     const selected=item.dataset.go===name;
@@ -384,7 +384,7 @@ function showScreen(name, options={}) {
   if(name==="schedule") {main.__onOpenTraining=activity=>{const category=activity.category==="kegel"?"kegel":activity.category==="aerobics"?"aerobics":activity.category==="yoga"?"yoga":"workout";const startMode=category==="kegel"?"strength":null;showScreen(["aerobics","yoga"].includes(category)?category:category==="kegel"?"kegel":"workout",{trainingLaunch:{planId:activity.planId||null,routinePlan:activity.routinePlan||null,startMode}});};runSectionRenderer(root=>renderSchedule(root,{resetView:true}),main,"Schedule","schedule");}
   if(name==="nutrition") runSectionRenderer(renderNutrition,main.querySelector("#nutrition-root"),"Nutrition Centre","nutrition");
   if(name==="progress") runSectionRenderer(renderProgress,main,"My Progress","progress");
-  if(name==="ai-coach") runSectionRenderer(renderAiCoach,main,"AI Personal Coach","ai-coach");
+  if(name==="ai-coach") runSectionRenderer(renderAiCoach,main,"ChatGPT Coach Plan","ai-coach");
   if(name==="settings") runSectionRenderer(async()=>{
     wireSettings();
     await renderBackup(main.querySelector("#backup-root"));
