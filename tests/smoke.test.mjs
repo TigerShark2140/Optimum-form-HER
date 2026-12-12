@@ -366,7 +366,8 @@ test("Workout Centre compares exercise progression and keeps suggestions optiona
 test("A failed workout-set save rolls back the in-memory set and sequence before retry", async () => {
  const source=await read("../src/modules/workout.js");
  assert.ok(source.includes("const previousSetCount=active.entries[index].sets.length,previousSequenceIndex=active.sequenceIndex,previousRestEndsAt=active.restEndsAt,previousRestExerciseIndex=active.restExerciseIndex;"),"The prior session state must be captured before logging");
- assert.ok(source.includes("try{await putRecord(\"workouts\",active);}"),"The set must be persisted before refreshing the session view");\n assert.ok(source.includes("try{await renderSession(root);}"),"The session view refresh must not roll back a set that was already saved");
+ assert.ok(source.includes("try{await putRecord(\"workouts\",active);}"),"The set must be persisted before refreshing the session view");
+ assert.ok(source.includes("try{await renderSession(root);}"),"The session view refresh must not roll back a set that was already saved");
  assert.ok(source.includes("active.entries[index].sets.length=previousSetCount;active.sequenceIndex=previousSequenceIndex;active.restEndsAt=previousRestEndsAt;active.restExerciseIndex=previousRestExerciseIndex;"),"A failed save must restore the exact previous set and timer state so retry cannot double-count");
  assert.ok(source.includes("Your entry has not been counted; check available device storage and try again."),"The user must be told the set was not counted and can be retried");
 });
