@@ -2531,8 +2531,10 @@ test("weekly recommendations do not stack Aerobics and Yoga onto strength days w
  assert.equal(oneDay.aerobics,0);
  assert.equal(oneDay.yoga,0);
  assert.ok(oneDay.entries.filter(item=>item.category!=="recovery").every(item=>item.day==="Monday"));
- const threeDays=buildTrainingRecommendations({availableDays:["Monday","Wednesday","Friday"],goals:["Build muscle"]});
- assert.ok(threeDays.entries.filter(item=>item.category==="aerobics"||item.category==="yoga").every(item=>!threeDays.entries.some(other=>other.category==="workout"&&other.day===item.day)));
+ const fourDays=buildTrainingRecommendations({availableDays:["Monday","Tuesday","Wednesday","Thursday"],goals:["Build muscle"]});
+ assert.equal(fourDays.aerobics,1);
+ assert.equal(fourDays.yoga,0);
+ assert.ok(fourDays.entries.filter(item=>item.category==="aerobics"||item.category==="yoga").every(item=>!fourDays.entries.some(other=>other.category==="workout"&&other.day===item.day)));
 });
 
 test("weekly training recommendations include Aerobics and Yoga and require approval before adding a recurring calendar plan", async () => {
