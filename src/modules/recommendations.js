@@ -31,11 +31,17 @@ function timeFor(profile){
 export function buildTrainingRecommendations(profile={},history={}){
  const selected=Array.isArray(profile.availableDays)?profile.availableDays:[];
  const rest=Array.isArray(profile.restDays)?profile.restDays:[];
- let available=DAYS.filter(day=>(selected.length?selected.includes(day):!["Saturday","Sunday"].includes(day))&&!rest.includes(day));
- if(!available.length)available=DAYS.filter(day=>!rest.includes(day));
- if(!available.length)available=[...DAYS];
+ const requestedDays=DAYS.filter(day=>selected.includes(day));
+ const selectedDays=requestedDays.length?requestedDays:DAYS.filter(day=>!["Saturday","Sunday"].includes(day));
+ const requestedRestDays=DAYS.filter(day=>rest.includes(day));
+ let available=selectedDays.filter(day=>!requestedRestDays.includes(day));
+ if(!available.length){
+  const fullRestDays=requestedRestDays.length?requestedRestDays:selectedDays.length?selectedDays:[DAYS[6]];
+  const entries=fullRestDays.map(day=>({category:"recovery",day,title:"Complete rest day",minutes:0,time:"",reason:"No training day is available in your selected schedule. Recovery takes priority."}));
+  return {availableDays:[],restDays:fullRestDays,workouts:0,kegel:0,aerobics:0,yoga:0,entries,notes:["No training days are available after applying your selected availability and rest days. The recommendation leaves those days clear rather than scheduling training on days you did not select.","You can update Available days or Preferred rest days in your profile when your schedule changes."]};
+ }
  // Reserve a real rest day in the generated calendar, not merely a reminder in the notes.
- const recoveryDay=rest.find(day=>DAYS.includes(day))||DAYS.find(day=>!available.includes(day))||DAYS[6];
+ const recoveryDay=requestedRestDays[0]||DAYS.find(day=>!selectedDays.includes(day))||DAYS[6];
  available=available.filter(day=>day!==recoveryDay);
  const experience=profile.calisthenics||profile.experience||"Intermediate";
  const goals=Array.isArray(profile.goalTracking)?profile.goalTracking.filter(goal=>!goal.paused).sort((a,b)=>(a.priority||99)-(b.priority||99)).map(goal=>goal.name):Array.isArray(profile.goals)?profile.goals:[];
