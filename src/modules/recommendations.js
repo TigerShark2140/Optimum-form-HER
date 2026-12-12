@@ -63,9 +63,9 @@ export function buildTrainingRecommendations(profile={},history={}){
  const workoutDays=chooseDays(available,workouts);
  const nonWorkoutDays=available.filter(day=>!workoutDays.includes(day));
  const kegelDays=chooseDays(nonWorkoutDays.length?nonWorkoutDays:available,kegel);
- const aerobicsDays=chooseDays(nonWorkoutDays.length?nonWorkoutDays:available,aerobics);
+ const aerobicsDays=nonWorkoutDays.length?chooseDays(nonWorkoutDays,aerobics):[];
  const yogaPool=available.filter(day=>!workoutDays.includes(day)&&!aerobicsDays.includes(day));
- const yogaDays=chooseDays(yogaPool.length?yogaPool:(nonWorkoutDays.length?nonWorkoutDays:available),yoga);
+ const yogaDays=yogaPool.length?chooseDays(yogaPool,yoga):[];
  const time=timeFor(profile);
  const sessionLength=profile.sessionLength||"";
  const workoutMinutes=sessionLength.includes("15–20")?25:sessionLength.includes("30")?35:sessionLength.includes("45")?45:sessionLength.includes("60")?60:45;
