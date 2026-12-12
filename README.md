@@ -29,7 +29,7 @@ The Coach Plan screen accepts a plan supplied by the user for local import and u
 
 The full deployment and physical iPhone acceptance checklist is in [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
 
-The GitHub Pages workflow deploys only from `main`. Before the first deployment, the repository owner must enable **Settings → Pages → Build and deployment → Source → GitHub Actions**. Merging to `main` creates a hosted validation build; depending on repository visibility, that URL may be publicly reachable. Do not announce or treat the app as launched until the physical-device acceptance checks and final launch decision are complete. Development branches do not publish the app.
+The GitHub Pages workflow deploys only from `main` and asks GitHub Actions to enable Pages automatically during deployment. If GitHub denies that request for lack of repository-administrator permission, the owner must enable **Settings → Pages → Build and deployment → Source → GitHub Actions** and rerun the deployment. Merging an approved candidate to `main` creates a hosted validation build; because this repository is public, the URL may be publicly reachable. Do not announce or treat the app as launched until the physical-device acceptance checks and final launch decision are complete. Development branches do not publish the app.
 
 ## Privacy and storage
 
