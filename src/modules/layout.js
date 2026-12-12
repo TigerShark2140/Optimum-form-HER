@@ -73,13 +73,18 @@ export async function applyPageLayout(root, page) {
       label.textContent = title;
       header.append(label);
     }
-    const actions = document.createElement("div");
-    actions.className = "layout-widget-primary-actions";
-    for (const action of [...node.querySelectorAll("button, a, [role='button']")]) {
-      const label = (action.getAttribute("aria-label") || action.textContent || "").trim();
-      if (/\b(start|begin)\b/i.test(label)) actions.append(action);
+    // Keep per-card Start controls inside their cards on training libraries.
+    // Moving every control into one shared header creates a long horizontal row
+    // that overflows narrow phone screens and can cover the collapse/minimize button.
+    if (!["workout", "aerobics", "yoga"].includes(page)) {
+      const actions = document.createElement("div");
+      actions.className = "layout-widget-primary-actions";
+      for (const action of [...node.querySelectorAll("button, a, [role='button']")]) {
+        const label = (action.getAttribute("aria-label") || action.textContent || "").trim();
+        if (/\b(start|begin)\b/i.test(label)) actions.append(action);
+      }
+      if (actions.childElementCount) header.append(actions);
     }
-    if (actions.childElementCount) header.append(actions);
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.className = "layout-collapse-toggle";
