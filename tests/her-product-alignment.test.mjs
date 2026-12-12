@@ -21,7 +21,7 @@ test("HER uses the approved electric-blue default and matching accent palette",a
  assert.match(readme,/electric blue as the default accent/i);
  assert.doesNotMatch(readme,/electric-pink|pink Home Screen|pink SVG/i);
  assert.match(releaseChecklist,/electric-blue app icon/i);
- assert.doesNotMatch(releaseChecklist,/\\\\n/);
+ assert.equal(releaseChecklist.includes("\\n"),false);
 });
 
 test("HER presents the one-way ChatGPT Coach Plan import rather than an AI chat feature",async()=>{
