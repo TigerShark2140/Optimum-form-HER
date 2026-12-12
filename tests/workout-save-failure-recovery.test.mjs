@@ -39,3 +39,9 @@ test("HER warm-up and cool-down progress rolls back when a checkpoint save fails
  assert.match(source,/active\[stepsKey\]=previousSteps;active\[completedKey\]=previousCompleted/);
  assert.match(source,/active\[skippedKey\]=previousSkipped;active\[stepsKey\]=previousSteps;active\[completedKey\]=previousCompleted/);
 });
+
+test("workout set submission is single-flight and becomes retryable after a save failure",async()=>{
+ const source=await readFile(new URL("../src/modules/workout.js",import.meta.url),"utf8");
+ assert.match(source,/if\(form\.dataset\.saving==="true"\)return;form\.dataset\.saving="true"/);
+ assert.match(source,/form\.dataset\.saving="false";if\(submitButton\)submitButton\.disabled=false/);
+});
