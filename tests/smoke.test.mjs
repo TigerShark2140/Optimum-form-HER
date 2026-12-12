@@ -1011,8 +1011,8 @@ test("Kegel sessions pause and persist when navigating away from the training sc
  const kegel = await read("../src/modules/kegel.js");
  assert.ok(kegel.includes('window.addEventListener("optimum-form-screen-change",async event=>{'));
  assert.ok(kegel.includes('event.detail?.previous!=="kegel"||event.detail?.screen==="kegel"||!active||active.paused'));
- assert.ok(kegel.includes("active.paused=true;active.lastTick=Date.now();clearInterval(timer);timer=null;void allowScreenToSleep();await persistActive();"));
- assert.ok(kegel.includes("if(active.paused){clearInterval(timer);timer=null;void allowScreenToSleep();}else{void keepScreenAwake();startClock();}"));
+ assert.ok(kegel.includes("active.paused=true;active.lastTick=Date.now();clearInterval(timer);timer=null;void allowScreenToSleep();await persistActive().catch(pauseAfterPersistenceError);"));
+ assert.ok(kegel.includes("if(active.paused){clearInterval(timer);timer=null;void allowScreenToSleep();}"));
 });
 
 test("Kegel Centre provides separate 30-day progress summaries and compact four-week trends", async () => {
