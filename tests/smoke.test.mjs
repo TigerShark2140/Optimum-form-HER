@@ -1392,7 +1392,7 @@ test("Backup restore verifies and decrypts the selected file before offering des
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/nutrition-date.js","src/modules/kegel.js","src/modules/kegel-history.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/modules/screen-wake.js","src/modules/weekly-planner.js","src/modules/coach-plan-import.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-her-shell-v32"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-her-shell-v33"),"The cache version should change when the app shell expands");
  assert.ok(sw.includes("./styles/app.css?v=107"),"The stylesheet cache version should change with the storage meter styles");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
@@ -2688,7 +2688,7 @@ test("HER offline app shell references files that exist in the repository", asyn
 test("HER service worker only deletes HER-owned caches during activation", async () => {
  const worker = await read("../service-worker.js");
  assert.ok(worker.includes('keys.filter((key) => key.startsWith("optimum-form-her-") && key !== CACHE_NAME)'));
- assert.ok(worker.includes('const CACHE_NAME = "optimum-form-her-shell-v32"'));
+ assert.ok(worker.includes('const CACHE_NAME = "optimum-form-her-shell-v33"'));
  assert.ok(!worker.includes('keys.filter((key) => key !== CACHE_NAME)'));
 });
 
@@ -2717,7 +2717,7 @@ test("universal layout editor supports every main page and saves per-page arrang
   assert.match(app, /applyPageLayout/);
   assert.ok(app.includes("main.dataset.currentScreen=name"));
   assert.ok(worker.includes('"./src/modules/layout.js"'));
-  assert.match(worker, /optimum-form-her-shell-v32/);
+  assert.match(worker, /optimum-form-her-shell-v33/);
 });
 
 
@@ -2811,7 +2811,7 @@ test("AI Personal Coach provides a private one-way Coach Plan import", async () 
   assert.ok(importer.includes('format !== COACH_PLAN_FORMAT'));
   assert.ok(importer.includes("not in this version of the Optimum Form HER exercise library"));
   assert.ok(importer.includes("addRecords(entries)"));
-  assert.ok(worker.includes("optimum-form-her-shell-v32"));
+  assert.ok(worker.includes("optimum-form-her-shell-v33"));
   assert.ok(worker.includes('"./src/modules/coach-plan-import.js"'));
 });
 
@@ -2875,4 +2875,12 @@ test("Guided routines pause on app background and preserve remaining phase time"
 test("general backup export validates every collected store before encryption",async()=>{
  const source=await read("../src/modules/backup.js");
  assert.ok(source.includes("return validateRestoreRecords(records)"),"Export must not create a backup that its own restore validator rejects");
+});
+
+
+test("active workout set-entry controls fit narrow iPhone screens without horizontal overflow", async () => {
+ const css=await read("../styles/app.css");
+ assert.match(css, /@media\(max-width:380px\)\{\.set-entry\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
+ assert.match(css, /\.set-entry label\{min-width:0\}/);
+ assert.match(css, /\.set-entry button\{grid-column:1\/-1\}/);
 });
