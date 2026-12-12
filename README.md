@@ -20,6 +20,10 @@ Optimum Form HER is an independent, privacy-first fitness and wellbeing app for 
 
 Aerobics and Yoga include guided programmes, movement instructions, adaptations and locally saved session history. Completed sessions contribute to the overall workout and progress history.
 
+## Release hosting
+
+The static release workflow is prepared for GitHub Pages and deploys only from `main`. Before the first release, enable **Settings → Pages → Build and deployment → Source → GitHub Actions**. A successful deployment provides the HTTPS address used for Safari installation. Development branches do not publish the app.
+
 ## Privacy and storage
 
 All app records remain on the device by default. Encrypted Backup & Restore is available for moving or safeguarding local records. The Photo Library access PIN is device-specific and is not included in backups.
