@@ -4,7 +4,10 @@ import { readFile } from "node:fs/promises";
 const read=path=>readFile(new URL(path,import.meta.url),"utf8");
 
 test("HER uses the approved electric-blue default and matching accent palette",async()=>{
- const [app,index,css]=await Promise.all([read("../src/app.js"),read("../index.html"),read("../styles/app.css")]);
+ const [app,index,css,readme,releaseChecklist]=await Promise.all([
+  read("../src/app.js"),read("../index.html"),read("../styles/app.css"),
+  read("../README.md"),read("../docs/RELEASE_CHECKLIST.md")
+ ]);
  assert.match(app,/accentColor:"blue"/);
  assert.match(app,/accentColor\|\|"blue"/);
  assert.match(app,/!\["blue","violet","green","orange"\]\.includes\(savedPreferences\.accentColor\)/);
@@ -15,6 +18,10 @@ test("HER uses the approved electric-blue default and matching accent palette",a
  assert.match(css,/html\[data-accent="violet"\]/);
  assert.match(css,/html\[data-accent="green"\]/);
  assert.match(css,/html\[data-accent="orange"\]/);
+ assert.match(readme,/electric blue as the default accent/i);
+ assert.doesNotMatch(readme,/electric-pink|pink Home Screen|pink SVG/i);
+ assert.match(releaseChecklist,/electric-blue app icon/i);
+ assert.doesNotMatch(releaseChecklist,/\\\\n/);
 });
 
 test("HER presents the one-way ChatGPT Coach Plan import rather than an AI chat feature",async()=>{
@@ -25,4 +32,5 @@ test("HER presents the one-way ChatGPT Coach Plan import rather than an AI chat 
  assert.match(coach,/does not contain a chat window or connect to an AI service/);
  assert.match(coach,/Approve and import plan/);
  assert.doesNotMatch(index,/AI Personal Coach/);
+ assert.doesNotMatch(index,/Edging Centre/i);
 });
