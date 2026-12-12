@@ -2508,6 +2508,21 @@ test("weekly recommendations reserve and schedule an explicit complete rest day"
  assert.ok(!preferred.entries.some(item=>item.category!=="recovery"&&item.day==="Wednesday"));
 });
 
+test("weekly recommendations never move training onto unselected days when all selected days are rest days",()=>{
+ const weekdays=["Monday","Tuesday","Wednesday","Thursday","Friday"];
+ const result=buildTrainingRecommendations({availableDays:weekdays,restDays:weekdays,goals:["Build muscle"]});
+ assert.deepEqual(result.availableDays,[]);
+ assert.deepEqual(result.restDays,weekdays);
+ assert.equal(result.workouts+result.kegel+result.aerobics+result.yoga,0);
+ assert.equal(result.entries.length,weekdays.length);
+ assert.ok(result.entries.every(item=>item.category==="recovery"&&weekdays.includes(item.day)));
+ const single=buildTrainingRecommendations({availableDays:["Monday"],restDays:["Monday"],goals:["General fitness"]});
+ assert.deepEqual(single.entries.map(item=>[item.day,item.category]),[["Monday","recovery"]]);
+ const allRest=buildTrainingRecommendations({availableDays:["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],restDays:["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]});
+ assert.equal(allRest.entries.length,7);
+ assert.ok(allRest.entries.every(item=>item.category==="recovery"));
+});
+
 test("weekly training recommendations include Aerobics and Yoga and require approval before adding a recurring calendar plan", async () => {
  const source=await read("../src/modules/recommendations.js");
  const app=await read("../src/app.js");
