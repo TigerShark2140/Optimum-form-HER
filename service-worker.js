@@ -7,6 +7,7 @@ const APP_SHELL = [
   "./styles/app.css?v=107",
   "./src/app.js",
   "./src/modules/workout.js",
+  "./src/modules/official-exercise-media.js",
   "./src/modules/layout.js",
   "./src/modules/ai-coach.js",
   "./src/modules/coach-plan-import.js",
