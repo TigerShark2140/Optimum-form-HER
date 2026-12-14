@@ -22,6 +22,10 @@ const layoutPending = new WeakMap();
 
 const slug = value => String(value || "section").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const titleFor = (element, page) => {
+  if (element.classList.contains("filter-row")) {
+    if (element.querySelector("[data-filter]")) return "Exercise Type";
+    if (element.querySelector("[data-library-difficulty]")) return "Difficulty Level";
+  }
   const heading = page === "progress"
     ? element.querySelector(".progress-area-heading > h3")
     : element.querySelector(":scope > h2, :scope > h3, :scope > h4, :scope .section-heading h3, :scope .portal-heading h3, :scope legend");
