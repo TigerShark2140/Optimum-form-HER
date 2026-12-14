@@ -97,7 +97,7 @@ test("the female anatomical model is packaged locally for offline use and includ
  const module=await read("../src/modules/muscle-recovery.js");
  assert.ok(worker.includes("if (requestUrl.origin !== self.location.origin) return;"));
  assert.ok(!worker.includes("cdn.jsdelivr.net"));
- assert.ok(worker.includes("optimum-form-shell-v187"));
+ assert.ok(worker.includes("optimum-form-her-shell-v72"));
  assert.ok(module.includes("../../assets/anatomy/anatomy-female.glb"));
  assert.ok(!module.includes("anatomy-male.glb"));
  assert.ok(module.includes("../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js"));
