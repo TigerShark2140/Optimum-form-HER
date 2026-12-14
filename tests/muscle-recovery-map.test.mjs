@@ -77,7 +77,7 @@ test("the Muscle Recovery Map is available from the home grid and its own screen
  assert.ok(app.includes('runSectionRenderer(renderMuscleRecovery'));
  assert.ok(app.includes("renderHomeMuscleRecoveryWidget"));
  const layout=await read("../src/modules/layout.js");
- assert.ok(layout.includes(".home-grid, .home-section, .home-panel"));
+ assert.ok(layout.includes(".home-grid, .home-panel"));
 });
 
 test("the 3D anatomy viewer supports orbit, zoom, named muscle selection and a highlight switch",async()=>{
@@ -99,6 +99,7 @@ test("the female anatomical model is packaged locally for offline use and includ
  assert.ok(!worker.includes("cdn.jsdelivr.net"));
  assert.ok(worker.includes("optimum-form-shell-v187"));
  assert.ok(module.includes("../../assets/anatomy/anatomy-female.glb"));
+ assert.ok(!module.includes("anatomy-male.glb"));
  assert.ok(module.includes("../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js"));
  const deploy=await read("../.github/workflows/deploy-pages.yml");
  const validate=await read("../.github/workflows/validate.yml");
