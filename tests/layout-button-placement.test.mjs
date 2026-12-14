@@ -37,5 +37,5 @@ test("the installed app receives the updated layout and stylesheet cache", async
   const html = await read("../index.html");
   assert.ok(worker.includes('const CACHE_NAME = "optimum-form-her-shell-v66"'));
   assert.ok(worker.includes("styles/app.css?v=118"));
-  assert.ok(html.includes("styles/app.css?v=117"));
+  assert.ok(html.includes("styles/app.css?v=118"));
 });
