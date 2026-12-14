@@ -984,7 +984,7 @@ test("Dashboard reads local schedule, workout and nutrition records for a useful
  assert.ok(app.includes('getAllRecords("schedule")')&&app.includes('getAllRecords("workouts")')&&app.includes('getAllRecords("nutrition")'));
  assert.ok(app.includes('item.kind==="session"&&item.completedAt'));
  assert.ok(app.includes('item.kind==="meal"&&item.date===today'));
- assert.ok(app.includes('data-go="schedule"')&&app.includes('data-go="nutrition"',"data-go="recovery-readiness"")&&app.includes('data-go="workout"'));
+ assert.ok(app.includes('data-go="schedule"')&&app.includes('data-go="nutrition"')&&app.includes('data-go="workout"'));
  assert.ok(html.includes('id="dashboard-root"'));
  assert.ok(css.includes(".dashboard-metrics")&&css.includes(".dashboard-agenda"));
 });
@@ -2612,7 +2612,7 @@ test("HER home has independent Kegel, Aerobics and Yoga training centres", async
  const homeStart=html.indexOf('<template data-template="home">');
  const homeEnd=html.indexOf("</template>",homeStart)+11;
  const home=html.slice(homeStart,homeEnd);
- for(const tile of ['data-go="workout"','data-go="kegel"','data-go="aerobics"','data-go="yoga"','data-go="schedule"','data-go="dashboard"','data-go="goals"','data-go="progress"','data-go="settings"','data-go="nutrition"']) assert.ok(home.includes(tile),tile);
+ for(const tile of ['data-go="workout"','data-go="kegel"','data-go="aerobics"','data-go="yoga"','data-go="schedule"','data-go="dashboard"','data-go="goals"','data-go="progress"','data-go="settings"','data-go="nutrition"','data-go="recovery-readiness"']) assert.ok(home.includes(tile),tile);
  for(const screen of ["kegel","aerobics","yoga"]) assert.ok(html.includes('data-template="'+screen+'"'),screen+" screen is missing");
  assert.ok(app.includes('import { renderAerobics } from "./modules/aerobics.js"'));
  assert.ok(app.includes('import { renderYoga } from "./modules/yoga.js"'));
