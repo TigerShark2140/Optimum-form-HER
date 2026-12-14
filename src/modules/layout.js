@@ -1,7 +1,7 @@
 import { getRecord, putRecord } from "../core/database.js";
 
 const PAGE_WIDGETS = {
-  home: ".welcome, #home-reminders-root, .home-grid",
+  home: ".welcome, #home-reminders-root, .home-grid, .home-panel",
   dashboard: ".dashboard-panel, .dashboard-section, .dashboard-card, .feature-panel",
   recommendations: ".recommendation-screen > .recommendation-summary, .recommendation-screen > .feature-panel, .recommendation-screen > .recommendation-actions",
   workout: "#workout-panel > *, .workout-screen > .feature-panel, .workout-screen > section",
