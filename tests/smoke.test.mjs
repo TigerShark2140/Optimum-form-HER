@@ -2735,7 +2735,8 @@ test("universal layout editor supports every main page and saves per-page arrang
   const app = await read("../src/app.js");
   const worker = await read("../service-worker.js");
   for (const page of ["home", "dashboard", "workout", "kegel", "nutrition", "schedule", "goals", "progress", "settings", "recommendations", "recovery-readiness"]) {
-    assert.match(layout, new RegExp("\\b" + page + ":"));
+    const key = page.includes("-") ? '"' + page + '":' : page + ":";
+    assert.ok(layout.includes(key), "Missing page layout selector: " + page);
   }
   assert.match(layout, /id: recordId, value/);
   assert.ok(layout.includes('const recordId = "layout:" + page'));
