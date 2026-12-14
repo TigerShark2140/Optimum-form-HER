@@ -8,7 +8,7 @@ const PAGE_WIDGETS = {
   kegel: ".kegel-centre > section, .kegel-centre > .kegel-panel",
   aerobics: ".movement-centre > section, .movement-centre > .movement-panel",
   yoga: ".movement-centre > section, .movement-centre > .movement-panel",
-  nutrition: ".nutrition-centre > section, .nutrition-centre > .nutrition-form, .nutrition-centre > .nutrition-summary, .nutrition-centre > .nutrition-date, .nutrition-centre > .nutrition-period, .nutrition-centre > .nutrition-recommendations, .nutrition-centre > .section-heading",
+  nutrition: ".nutrition-centre > section, .nutrition-centre > .nutrition-form, .nutrition-centre > .nutrition-summary, .nutrition-centre > .nutrition-date, .nutrition-centre > .nutrition-period, .nutrition-centre > .nutrition-recommendations, .nutrition-centre > .section-heading, #recipe-centre-root > .recipe-centre",
   schedule: ".schedule-screen > section, .schedule-screen > div, .schedule-screen > form",
   goals: ".goals-screen > form > .feature-panel",
   progress: ".progress-centre > .progress-area",

@@ -4,6 +4,7 @@ import { renderSchedule, occurrence } from "./modules/schedule.js";
 import { renderRecommendations } from "./modules/recommendations.js";
 import { renderGoals } from "./modules/goals.js";
 import { renderNutrition } from "./modules/nutrition.js";
+import { renderRecipeCentre } from "./modules/recipe-centre.js";
 import { renderKegel } from "./modules/kegel.js";
 import { renderAerobics } from "./modules/aerobics.js";
 import { renderYoga } from "./modules/yoga.js";
@@ -392,7 +393,7 @@ function showScreen(name, options={}) {
   if(name==="recommendations") runSectionRenderer(renderRecommendations,main.querySelector("#recommendations-root"),"Recommendations","recommendations");
   if(name==="goals") runSectionRenderer(renderGoals,main.querySelector("#goals-root"),"Goals","goals");
   if(name==="schedule") {main.__onOpenTraining=activity=>{const category=activity.category==="kegel"?"kegel":activity.category==="aerobics"?"aerobics":activity.category==="yoga"?"yoga":"workout";const startMode=category==="kegel"?"strength":null;showScreen(["aerobics","yoga"].includes(category)?category:category==="kegel"?"kegel":"workout",{trainingLaunch:{planId:activity.planId||null,routinePlan:activity.routinePlan||null,startMode}});};runSectionRenderer(root=>renderSchedule(root,{resetView:true}),main,"Schedule","schedule");}
-  if(name==="nutrition") runSectionRenderer(renderNutrition,main.querySelector("#nutrition-root"),"Nutrition Centre","nutrition");
+  if(name==="nutrition") runSectionRenderer(async root=>{await renderNutrition(root.querySelector("#nutrition-root"));await renderRecipeCentre(root.querySelector("#recipe-centre-root"));},main.querySelector("#nutrition-screen-root"),"Nutrition Centre","nutrition");
   if(name==="progress") runSectionRenderer(renderProgress,main,"My Progress","progress");
   if(name==="ai-coach") runSectionRenderer(renderAiCoach,main,"ChatGPT Coach Plan","ai-coach");
   if(name==="settings") runSectionRenderer(async()=>{
