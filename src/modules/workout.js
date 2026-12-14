@@ -865,7 +865,7 @@ export async function renderWorkout(root, {planId=null,routinePlan=null} = {}) {
   currentTab=tab;
   tabs.forEach(b=>b.classList.toggle("selected",b.dataset.tab===tab));
   if(tab==="plans") {
-   const sessions=saved.filter(x=>x.kind==="session");
+   const sessions=saved.filter(x=>x.kind==="session"&&!["aerobics","yoga"].includes(x.trainingStyle));
    const planReviews=plans.map(plan=>({plan,suggestions:buildWorkoutPlanImprovementSuggestions(plan,sessions)}));
    panel.innerHTML='<div class="section-heading"><h3>Recommended and saved plans</h3><p class="muted small-copy">Activate the plans you are currently following. Filter routines by their most challenging exercise.</p></div><div class="filter-row">'+routineDifficultyFilterLevels.map(level=>'<button class="filter-chip '+(routineDifficulty===level?"selected":"")+'" data-routine-difficulty="'+esc(level)+'">'+esc(level)+'</button>').join("")+'</div><div class="plan-list">'+plans.filter(plan=>routineDifficulty==="All"||planDifficulty(plan)===routineDifficulty).map(plan=>planMarkup(plan,activePlanIds.includes(plan.id))).join("")+'</div><h4>Optional plan-improvement reviews</h4><div class="history-list">'+planReviews.map(({plan,suggestions})=>'<article class="history-card"><strong>'+esc(plan.name)+'</strong>'+suggestions.map(item=>'<p class="muted small-copy">'+esc(item.message)+'</p>').join("")+'<button class="text-button" data-plan-review="'+esc(plan.id)+'">Review plan</button></article>').join("")+'</div>';
   }
