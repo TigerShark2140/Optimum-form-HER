@@ -309,21 +309,21 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
         pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
         pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
         raycaster.setFromCamera(pointer, camera);
-        const targets = selectionLayer === "skeleton" ? skeletalMeshes : muscleMeshes;
-        const hit = raycaster.intersectObjects(targets, true)[0];
+        const targetGroup = selectionLayer === "skeleton" ? skeleton : muscles;
+        const hit = raycaster.intersectObject(targetGroup, true)[0];
         if (hit?.object) select(hit.object);
       });
       if (new URLSearchParams(window.location.search).get("anatomy-test") === "1") {
         window.__herAnatomyDebug = {
-          getState: () => ({ loaded, visibility: { ...visibility }, muscleMeshCount: muscleMeshes.length, mappedMuscleMeshCount: muscleMeshes.filter(mesh => mesh.userData.regionId).length, boneMeshCount: skeletalMeshes.length, muscleNames: muscleMeshes.slice(0, 8).map(mesh => mesh.userData.structureName || mesh.name), lastSelection }),
+          getState: () => ({ loaded, visibility: { ...visibility }, skinVisible: skin?.visible, musclesVisible: muscles?.visible, skeletonVisible: skeleton?.visible, muscleMeshCount: muscleMeshes.length, mappedMuscleMeshCount: muscleMeshes.filter(mesh => mesh.userData.regionId).length, boneMeshCount: skeletalMeshes.length, muscleNames: muscleMeshes.slice(0, 8).map(mesh => mesh.userData.structureName || mesh.name), lastSelection }),
           pickPoint(layer) {
-            const targets = layer === "skeleton" ? skeletalMeshes : muscleMeshes;
+            const targetGroup = layer === "skeleton" ? skeleton : muscles;
             const rect = renderer.domElement.getBoundingClientRect();
             for (let y = 0.65; y >= -0.65; y -= 0.1) {
               for (let x = -0.55; x <= 0.55; x += 0.1) {
                 pointer.set(x, y);
                 raycaster.setFromCamera(pointer, camera);
-                const hits = raycaster.intersectObjects(targets, true);
+                const hits = raycaster.intersectObject(targetGroup, true);
                 const hit = hits.find(item => layer === "skeleton" || item.object.userData.regionId);
                 if (hit) return { x: rect.left + (x + 1) * rect.width / 2, y: rect.top + (1 - y) * rect.height / 2, name: hit.object.name };
               }
