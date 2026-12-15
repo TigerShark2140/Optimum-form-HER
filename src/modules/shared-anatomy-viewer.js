@@ -32,38 +32,7 @@ function smoothFemaleSkinSurface(skin, THREE) {
     const t = THREE.MathUtils.clamp((value - a) / Math.max(0.00001, b - a), 0, 1);
     return t * t * (3 - 2 * t);
   };
-  // Derive the chest width from the torso itself rather than the full-body
-  // bounds (which include the arms and can place breast landmarks too far apart).
-  let chestMinX = Infinity, chestMaxX = -Infinity;
-  skin.traverse(object => {
-    if (!object.isMesh || !object.geometry?.attributes?.position) return;
-    object.updateWorldMatrix(true, false);
-    const position = object.geometry.attributes.position;
-    const world = new THREE.Vector3();
-    for (let i = 0; i < position.count; i++) {
-      world.fromBufferAttribute(position, i).applyMatrix4(object.matrixWorld);
-      const yFraction = (world.y - bounds.min.y) / Math.max(0.00001, size.y);
-      if (yFraction >= 0.64 && yFraction <= 0.77 &&
-          world.z > center.z + size.z * 0.04 &&
-          Math.abs(world.x - center.x) <= size.x * 0.24) {
-        chestMinX = Math.min(chestMinX, world.x);
-        chestMaxX = Math.max(chestMaxX, world.x);
-      }
-    }
-  });
-  const measuredChestWidth = Number.isFinite(chestMinX) && Number.isFinite(chestMaxX)
-    ? chestMaxX - chestMinX
-    : size.x * 0.34;
-  // Keep the augmentation tightly localized to the two breast mounds.
-  // The previous broad Gaussian reached most of the torso and its diagnostics
-  // misleadingly counted nearly every skin vertex as a breast vertex.
-  const breastOffsetX = measuredChestWidth * 0.245;
-  const breastRadiusX = measuredChestWidth * 0.255;
-  const breastRadiusY = size.y * 0.064;
-  const breastY = bounds.min.y + size.y * 0.728;
   const diagnostics = [];
-  let breastVertexCount = 0;
-  let maxBreastDisplacement = 0;
   skin.traverse(object => {
     if (!object.isMesh || !object.geometry?.attributes?.position) return;
     object.updateWorldMatrix(true, false);
@@ -101,25 +70,23 @@ function smoothFemaleSkinSurface(skin, THREE) {
         world.z -= (world.z - flattenZ) * mask * 0.95;
         changed = true;
       }
-      // Only deform the front-facing chest surface. A tight, paired Gaussian
-      // creates two distinct rounded mounds while preserving the sternum,
-      // shoulders, abdomen and side/back silhouette.
-      const chestFront = smooth(center.z + size.z * 0.10, center.z + size.z * 0.30, world.z);
-      const leftBreast = Math.exp(-0.5 * (
+      const breastY = bounds.min.y + size.y * 0.70;
+      const breastOffsetX = size.x * 0.27;
+      const breastRadiusX = size.x * 0.20;
+      const breastRadiusY = size.y * 0.078;
+      const chestFront = smooth(center.z, center.z + size.z * 0.10, world.z);
+      const leftBreast = Math.exp(-(
         Math.pow((world.x - (center.x - breastOffsetX)) / breastRadiusX, 2) +
         Math.pow((world.y - breastY) / breastRadiusY, 2)
-      ));
-      const rightBreast = Math.exp(-0.5 * (
+      ) * 1.35);
+      const rightBreast = Math.exp(-(
         Math.pow((world.x - (center.x + breastOffsetX)) / breastRadiusX, 2) +
         Math.pow((world.y - breastY) / breastRadiusY, 2)
-      ));
-      const breastFullness = Math.max(leftBreast, rightBreast) * chestFront;
-      if (breastFullness > 0.025) {
-        const forwardDisplacement = size.y * 0.105 * breastFullness;
-        world.z += forwardDisplacement;
-        world.x += (world.x < center.x ? -1 : 1) * measuredChestWidth * 0.040 * breastFullness;
-        breastVertexCount++;
-        maxBreastDisplacement = Math.max(maxBreastDisplacement, forwardDisplacement);
+      ) * 1.35);
+      const breastFullness = (leftBreast + rightBreast) * chestFront;
+      if (breastFullness > 0.001) {
+        world.z += size.y * 0.036 * breastFullness;
+        world.x += (world.x < center.x ? -1 : 1) * size.x * 0.012 * breastFullness;
         changed = true;
       }
       world.applyMatrix4(inverse);
@@ -130,15 +97,11 @@ function smoothFemaleSkinSurface(skin, THREE) {
     }
     diagnostics.push({ name: object.name, type: object.type, isSkinnedMesh: Boolean(object.isSkinnedMesh), positionCount: position.count, minY, maxY, minZ, maxZ, centralFrontCount, bands, bandZMin, bandZMax });
     position.needsUpdate = true;
-    // Rebuild normals after the chest surface is reshaped so the larger,
-    // rounded contours receive correct lighting instead of retaining the
-    // original flat-chest shading.
-    geometry.computeVertexNormals();
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
     object.geometry = geometry;
   });
-  return { modifiedVertices, diagnostics, chestWidth: measuredChestWidth, breastVertexCount, maxBreastDisplacement };
+  return { modifiedVertices, diagnostics };
 }
 
 export async function mountSharedAnatomyViewer(root, onSelect, onReady, options = {}) {
@@ -148,7 +111,6 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
   if (!host || !status || !loadButton) throw new Error("The Anatomy Centre viewer host is incomplete.");
 
   let disposed = false, loaded = false, loading = false, renderer = null, scene = null, camera = null;
-  let breastShapeDiagnostics = null;
   let controls = null, observer = null, frame = 0, modelRoot = null, center = null, bodySize = null;
   let skin = null, fat = null, muscles = null, skeleton = null, tendons = null, skinPatch = null;
   let muscleMeshes = [], skeletalMeshes = [], selectedMesh = null, selectionLayer = "muscles", lastSelection = null;
@@ -404,7 +366,6 @@ const createSkinMicrotexture = THREE => {
       modelRoot.updateMatrixWorld(true);
       const smoothingResult = smoothFemaleSkinSurface(skin, THREE);
       smoothedSkinVertices = smoothingResult.modifiedVertices;
-      breastShapeDiagnostics = { chestWidth: smoothingResult.chestWidth, breastVertexCount: smoothingResult.breastVertexCount, maxBreastDisplacement: smoothingResult.maxBreastDisplacement };
       skinSmoothingDiagnostics = smoothingResult.diagnostics;
       muscles = modelRoot.getObjectByName("muscles");
       skeleton = modelRoot.getObjectByName("skeleton");
@@ -416,13 +377,12 @@ const createSkinMicrotexture = THREE => {
       const skinMicrotexture = createSkinMicrotexture(THREE);
       const skinDetailBounds = new THREE.Box3().setFromObject(skin);
       const skinDetailSize = skinDetailBounds.getSize(new THREE.Vector3());
-      const measuredChestWidth = smoothingResult.chestWidth || skinDetailSize.x * 0.34;
       const breastLandmarks = {
         centerX: (skinDetailBounds.min.x + skinDetailBounds.max.x) / 2,
         centerY: skinDetailBounds.min.y + skinDetailSize.y * 0.70,
-        offsetX: measuredChestWidth * 0.23,
-        radiusX: measuredChestWidth * 0.34,
-        radiusY: skinDetailSize.y * 0.13,
+        offsetX: skinDetailSize.x * 0.27,
+        radiusX: skinDetailSize.x * 0.20,
+        radiusY: skinDetailSize.y * 0.078,
         frontZ: (skinDetailBounds.min.z + skinDetailBounds.max.z) / 2,
         frontFade: skinDetailSize.z * 0.10
       };
@@ -442,12 +402,6 @@ const createSkinMicrotexture = THREE => {
           // its existing maps/vertex colours by a warm, natural skin base tint.
           // Keep this on the skin material only; the blue briefs use their own shader.
           copy.color.set("#d8a88d");
-          // The source GLB's vertex colors/base texture are near-black in the
-          // female reference asset. They multiply the material tint to black,
-          // hiding every anatomical detail in the browser preview. Use the
-          // explicit HER skin base tint and generated microtexture instead.
-          copy.vertexColors = false;
-          copy.map = null;
           // Localized, low-contrast external anatomy details belong to the skin
           // presentation only. The separate boxer-brief material replaces this shader.
           copy.onBeforeCompile = shader => {
@@ -498,7 +452,7 @@ const createSkinMicrotexture = THREE => {
                     (1.0 - smoothstep(0.010, 0.020, herSlitY)) * herFront;
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22, 0.055, 0.08), herSlit * 0.58);`);
           };
-          copy.customProgramCacheKey = () => "optimum-her-natural-skin-details-chest-landmarks-v3";
+          copy.customProgramCacheKey = () => "optimum-her-natural-skin-details-chest-landmarks-v2";
           copy.roughness = 0.78;
           copy.metalness = 0;
           copy.bumpMap = skinMicrotexture;
@@ -653,7 +607,7 @@ const createSkinMicrotexture = THREE => {
       });
       if (new URLSearchParams(window.location.search).get("anatomy-test") === "1") {
         window.__herAnatomyDebug = {
-          getState: () => ({ loaded, visibility: { ...visibility }, skinVisible: skin?.visible, musclesVisible: muscles?.visible, skeletonVisible: skeleton?.visible, bodySize: bodySize ? { x: bodySize.x, y: bodySize.y, z: bodySize.z } : null, modelScale, center: center ? { x: center.x, y: center.y, z: center.z } : null, cameraPosition: camera ? { x: camera.position.x, y: camera.position.y, z: camera.position.z } : null, smoothedSkinVertices, skinSmoothingDiagnostics, breastShapeDiagnostics, muscleMeshCount: muscleMeshes.length, mappedMuscleMeshCount: muscleMeshes.filter(mesh => mesh.userData.regionId).length, boneMeshCount: skeletalMeshes.length, visibleMuscleMeshCount: muscleMeshes.filter(mesh => mesh.visible).length, renderCalls: renderer?.info?.render?.calls || 0, renderedTriangles: renderer?.info?.render?.triangles || 0, firstMesh: muscleMeshes[0] ? { name: muscleMeshes[0].name, structureName: muscleMeshes[0].userData.structureName, positionCount: muscleMeshes[0].geometry?.attributes?.position?.count || 0, drawRange: muscleMeshes[0].geometry?.drawRange, material: materialList(muscleMeshes[0].material).map(m => ({ visible: m.visible, opacity: m.opacity, transparent: m.transparent, side: m.side })) } : null, muscleNames: muscleMeshes.slice(0, 8).map(mesh => mesh.userData.structureName || mesh.name), lastSelection, lastPointerState: { ...lastPointerState } }),
+          getState: () => ({ loaded, visibility: { ...visibility }, skinVisible: skin?.visible, musclesVisible: muscles?.visible, skeletonVisible: skeleton?.visible, bodySize: bodySize ? { x: bodySize.x, y: bodySize.y, z: bodySize.z } : null, modelScale, center: center ? { x: center.x, y: center.y, z: center.z } : null, cameraPosition: camera ? { x: camera.position.x, y: camera.position.y, z: camera.position.z } : null, smoothedSkinVertices, skinSmoothingDiagnostics, muscleMeshCount: muscleMeshes.length, mappedMuscleMeshCount: muscleMeshes.filter(mesh => mesh.userData.regionId).length, boneMeshCount: skeletalMeshes.length, visibleMuscleMeshCount: muscleMeshes.filter(mesh => mesh.visible).length, renderCalls: renderer?.info?.render?.calls || 0, renderedTriangles: renderer?.info?.render?.triangles || 0, firstMesh: muscleMeshes[0] ? { name: muscleMeshes[0].name, structureName: muscleMeshes[0].userData.structureName, positionCount: muscleMeshes[0].geometry?.attributes?.position?.count || 0, drawRange: muscleMeshes[0].geometry?.drawRange, material: materialList(muscleMeshes[0].material).map(m => ({ visible: m.visible, opacity: m.opacity, transparent: m.transparent, side: m.side })) } : null, muscleNames: muscleMeshes.slice(0, 8).map(mesh => mesh.userData.structureName || mesh.name), lastSelection, lastPointerState: { ...lastPointerState } }),
           pickPoint(layer) {
             const targetGroup = layer === "skeleton" ? skeleton : muscles;
             const rect = renderer.domElement.getBoundingClientRect();
