@@ -374,8 +374,8 @@ const createSkinMicrotexture = THREE => {
     float herFront = smoothstep(0.018, 0.065, vHerSkinLocal.z);
 
     // Small, softly blended areolae with a slightly deeper central nipple tone.
-    float herAreolaL = length(vec2((herNX - 0.435) / 0.014, (herNY - 0.735) / 0.009));
-    float herAreolaR = length(vec2((herNX - 0.565) / 0.014, (herNY - 0.735) / 0.009));
+    float herAreolaL = length(vec2((herNX - 0.435) / 0.010, (herNY - 0.735) / 0.009));
+    float herAreolaR = length(vec2((herNX - 0.565) / 0.010, (herNY - 0.735) / 0.009));
     float herAreola = (1.0 - smoothstep(0.72, 1.0, min(herAreolaL, herAreolaR))) * herFront;
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.52, 0.20, 0.23), herAreola * 0.34);
 
@@ -387,7 +387,7 @@ const createSkinMicrotexture = THREE => {
     // A restrained midline vulvar landmark for clinical anatomy reference.
     float herSlitX = abs(herNX - 0.5);
     float herSlitY = abs(herNY - 0.405);
-    float herSlit = (1.0 - smoothstep(0.0022, 0.0048, herSlitX)) *
+    float herSlit = (1.0 - smoothstep(0.0009, 0.0018, herSlitX)) *
                     (1.0 - smoothstep(0.010, 0.020, herSlitY)) * herFront;
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.29, 0.095, 0.12), herSlit * 0.46);`);
           };
