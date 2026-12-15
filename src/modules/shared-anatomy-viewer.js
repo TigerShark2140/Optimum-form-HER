@@ -88,7 +88,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
 
   let disposed = false, loaded = false, loading = false, renderer = null, scene = null, camera = null;
   let controls = null, observer = null, frame = 0, modelRoot = null, center = null, bodySize = null;
-  let skin = null, fat = null, muscles = null, skeleton = null, tendons = null;
+  let skin = null, fat = null, muscles = null, skeleton = null, tendons = null, skinPatch = null;
   let muscleMeshes = [], skeletalMeshes = [], selectedMesh = null, selectionLayer = "muscles", lastSelection = null;
   let autoRotate = false, explode = 0, modelScale = 1, smoothedSkinVertices = 0, skinSmoothingDiagnostics = [], lastPointerState = { down: false, up: false, selected: null };
   const visibility = { underwear: true, skin: false, fat: false, muscles: false, tendons: false, skeleton: false };
@@ -140,6 +140,7 @@ const createSkinMicrotexture = THREE => {
         material.needsUpdate = true;
       }
     });
+    if (skinPatch) skinPatch.visible = !wearing;
   };
   const applyLayers = () => {
     if (!skin) return;
@@ -430,6 +431,57 @@ const createSkinMicrotexture = THREE => {
         });
         object.material = Array.isArray(originalMaterial) ? fatMaterials : fatMaterials[0];
       });
+
+      // The female reference skin mesh leaves the central external-pelvis area open.
+      // Add a small curved skin surface there so the clinical midline landmark has
+      // actual skin beneath it. It is deliberately excluded from the fat shell and
+      // hidden whenever the blue boxer-brief presentation is active.
+      let skinMeshForPatch = null;
+      skin.traverse(object => { if (object.isMesh && !skinMeshForPatch) skinMeshForPatch = object; });
+      if (skinMeshForPatch) {
+        const patchGeometry = new THREE.BufferGeometry();
+        const patchPositions = [], patchUvs = [], patchIndices = [];
+        const rings = 12, segments = 48, radiusX = 0.03, radiusY = 0.05, centerY = -0.19;
+        for (let ring = 0; ring <= rings; ring++) {
+          const radius = ring / rings;
+          for (let segment = 0; segment <= segments; segment++) {
+            const angle = (segment / segments) * Math.PI * 2;
+            const x = Math.cos(angle) * radiusX * radius;
+            const y = centerY + Math.sin(angle) * radiusY * radius;
+            const z = 0.02 + 0.025 * (1 - radius * radius);
+            patchPositions.push(x, y, z);
+            patchUvs.push(0.5 + x / (radiusX * 2), 0.5 + (y - centerY) / (radiusY * 2));
+          }
+        }
+        for (let ring = 0; ring < rings; ring++) {
+          for (let segment = 0; segment < segments; segment++) {
+            const a = ring * (segments + 1) + segment;
+            const b = a + segments + 1;
+            patchIndices.push(a, b, a + 1, b, b + 1, a + 1);
+          }
+        }
+        patchGeometry.setAttribute("position", new THREE.Float32BufferAttribute(patchPositions, 3));
+        patchGeometry.setAttribute("uv", new THREE.Float32BufferAttribute(patchUvs, 2));
+        patchGeometry.setIndex(patchIndices);
+        patchGeometry.computeVertexNormals();
+        const sourceSkinMaterial = Array.isArray(skinMeshForPatch.userData.herSkinMaterials)
+          ? skinMeshForPatch.userData.herSkinMaterials[0]
+          : skinMeshForPatch.userData.herSkinMaterials;
+        if (sourceSkinMaterial) {
+          const patchMaterial = sourceSkinMaterial.clone();
+          patchMaterial.side = THREE.DoubleSide;
+          patchMaterial.transparent = false;
+          patchMaterial.opacity = 1;
+          patchMaterial.depthWrite = true;
+          patchMaterial.needsUpdate = true;
+          skinPatch = new THREE.Mesh(patchGeometry, patchMaterial);
+          skinPatch.name = "her-external-anatomy-skin-detail";
+          skinPatch.frustumCulled = false;
+          skinPatch.renderOrder = 1;
+          skinMeshForPatch.add(skinPatch);
+        }
+      }
+
       tendons = modelRoot.getObjectByName("tendons") || new THREE.Group();
       tendons.name = "her-female-tendons";
       tendons.visible = false;
