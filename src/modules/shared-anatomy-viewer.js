@@ -89,9 +89,10 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
     selectedMesh = mesh;
     const layer = mesh.userData.layer || selectionLayer;
     const kind = layer === "skeleton" ? "bone" : layer === "muscles" ? "muscle" : layer;
-    const regionId = kind === "muscle" ? mesh.userData.regionId || getMuscleRegionForStructure(mesh.name) : null;
+    const sourceName = mesh.userData.structureName || mesh.name;
+    const regionId = kind === "muscle" ? mesh.userData.regionId || getMuscleRegionForStructure(sourceName) : null;
     const structure = {
-      name: labelFor(mesh.name),
+      name: labelFor(sourceName),
       kind,
       layer: layer === "skeleton" ? "Skeletal" : labelFor(layer),
       region: regionId || null
@@ -269,8 +270,11 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
           if (!object.isMesh) return;
           object.userData.layer = layer;
           object.userData.kind = kind;
+          let structureNode = object;
+          while (structureNode.parent && structureNode.parent !== group) structureNode = structureNode.parent;
+          object.userData.structureName = structureNode.name || object.name;
           if (kind === "muscle") {
-            object.userData.regionId = getMuscleRegionForStructure(object.name);
+            object.userData.regionId = getMuscleRegionForStructure(object.userData.structureName);
             object.material = materialList(object.material).map(material => {
               const copy = material.clone();
               if (copy.emissive) copy.emissive.set("#000000");
@@ -311,7 +315,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
       });
       if (new URLSearchParams(window.location.search).get("anatomy-test") === "1") {
         window.__herAnatomyDebug = {
-          getState: () => ({ loaded, visibility: { ...visibility }, muscleMeshCount: muscleMeshes.length, boneMeshCount: skeletalMeshes.length, lastSelection }),
+          getState: () => ({ loaded, visibility: { ...visibility }, muscleMeshCount: muscleMeshes.length, mappedMuscleMeshCount: muscleMeshes.filter(mesh => mesh.userData.regionId).length, boneMeshCount: skeletalMeshes.length, muscleNames: muscleMeshes.slice(0, 8).map(mesh => mesh.userData.structureName || mesh.name), lastSelection }),
           pickPoint(layer) {
             const targets = layer === "skeleton" ? skeletalMeshes : muscleMeshes;
             const rect = renderer.domElement.getBoundingClientRect();
