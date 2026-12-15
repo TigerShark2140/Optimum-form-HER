@@ -50,6 +50,7 @@ try {
   assert.ok(initial.mappedMuscleMeshCount > 0, "female muscle groups should map to recovery regions: " + JSON.stringify(initial.muscleNames));
   assert.ok(initial.boneMeshCount > 0, "female bone meshes should be selectable");
   console.log("Initial female model state:", JSON.stringify(initial));
+  assert.ok(initial.bodySize && initial.bodySize.y > 0, "female anatomy body bounds should be measurable");
   assert.equal(await page.locator("[data-layer]").count(), 6, "all six layer controls should be present");
   assert.ok(requests.some(url => url.includes("anatomy-female.glb")), "the female GLB should be requested");
   assert.ok(!requests.some(url => url.includes("anatomy-male.glb")), "HER must never request the male GLB");
