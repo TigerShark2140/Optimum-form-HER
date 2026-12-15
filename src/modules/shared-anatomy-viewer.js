@@ -25,7 +25,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
   let controls = null, observer = null, frame = 0, modelRoot = null, center = null, bodySize = null;
   let skin = null, fat = null, muscles = null, skeleton = null, tendons = null;
   let muscleMeshes = [], skeletalMeshes = [], selectedMesh = null, selectionLayer = "muscles", lastSelection = null;
-  let autoRotate = false, explode = 0;
+  let autoRotate = false, explode = 0, lastPointerState = { down: false, up: false, selected: null };
   const visibility = { underwear: true, skin: false, fat: false, muscles: false, tendons: false, skeleton: false };
   let recoveryRegions = [], recoveryEnabled = true;
 
@@ -329,7 +329,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
         return candidates[0]?.mesh || null;
       };
       let down = null;
-      renderer.domElement.addEventListener("pointerdown", event => { down = { x: event.clientX, y: event.clientY }; });
+      renderer.domElement.addEventListener("pointerdown", event => { down = { x: event.clientX, y: event.clientY }; lastPointerState.down = true; lastPointerState.up = false; });
       renderer.domElement.addEventListener("pointerup", event => {
         if (!down || Math.hypot(event.clientX - down.x, event.clientY - down.y) > 7) { down = null; return; }
         down = null;
@@ -340,11 +340,13 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
         scene.updateMatrixWorld(true);
         raycaster.setFromCamera(pointer, camera);
         const hit = pickMeshAtPointer(selectionLayer);
+        lastPointerState.up = true;
+        lastPointerState.selected = hit ? (hit.userData.structureName || hit.name) : null;
         if (hit) select(hit);
       });
       if (new URLSearchParams(window.location.search).get("anatomy-test") === "1") {
         window.__herAnatomyDebug = {
-          getState: () => ({ loaded, visibility: { ...visibility }, skinVisible: skin?.visible, musclesVisible: muscles?.visible, skeletonVisible: skeleton?.visible, muscleMeshCount: muscleMeshes.length, mappedMuscleMeshCount: muscleMeshes.filter(mesh => mesh.userData.regionId).length, boneMeshCount: skeletalMeshes.length, visibleMuscleMeshCount: muscleMeshes.filter(mesh => mesh.visible).length, renderedTriangles: renderer?.info?.render?.triangles || 0, muscleNames: muscleMeshes.slice(0, 8).map(mesh => mesh.userData.structureName || mesh.name), lastSelection }),
+          getState: () => ({ loaded, visibility: { ...visibility }, skinVisible: skin?.visible, musclesVisible: muscles?.visible, skeletonVisible: skeleton?.visible, muscleMeshCount: muscleMeshes.length, mappedMuscleMeshCount: muscleMeshes.filter(mesh => mesh.userData.regionId).length, boneMeshCount: skeletalMeshes.length, visibleMuscleMeshCount: muscleMeshes.filter(mesh => mesh.visible).length, renderedTriangles: renderer?.info?.render?.triangles || 0, muscleNames: muscleMeshes.slice(0, 8).map(mesh => mesh.userData.structureName || mesh.name), lastSelection, lastPointerState: { ...lastPointerState } }),
           pickPoint(layer) {
             const targetGroup = layer === "skeleton" ? skeleton : muscles;
             const rect = renderer.domElement.getBoundingClientRect();
@@ -355,7 +357,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
                 scene.updateMatrixWorld(true);
                 raycaster.setFromCamera(pointer, camera);
                 const hit = pickMeshAtPointer(layer);
-                if (hit && (layer === "skeleton" || hit.userData.regionId)) return { x: rect.left + (x + 1) * rect.width / 2, y: rect.top + (1 - y) * rect.height / 2, name: hit.userData.structureName || hit.name };
+                if (hit && (layer === "skeleton" || hit.userData.regionId)) return { x: (x + 1) * rect.width / 2, y: (1 - y) * rect.height / 2, name: hit.userData.structureName || hit.name };
               }
             }
             return null;
