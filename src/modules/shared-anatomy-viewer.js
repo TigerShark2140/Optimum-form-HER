@@ -32,6 +32,32 @@ function smoothFemaleSkinSurface(skin, THREE) {
     const t = THREE.MathUtils.clamp((value - a) / Math.max(0.00001, b - a), 0, 1);
     return t * t * (3 - 2 * t);
   };
+  // Derive the chest width from the torso itself rather than the full-body
+  // bounds (which include the arms and can place breast landmarks too far apart).
+  let chestMinX = Infinity, chestMaxX = -Infinity;
+  skin.traverse(object => {
+    if (!object.isMesh || !object.geometry?.attributes?.position) return;
+    object.updateWorldMatrix(true, false);
+    const position = object.geometry.attributes.position;
+    const world = new THREE.Vector3();
+    for (let i = 0; i < position.count; i++) {
+      world.fromBufferAttribute(position, i).applyMatrix4(object.matrixWorld);
+      const yFraction = (world.y - bounds.min.y) / Math.max(0.00001, size.y);
+      if (yFraction >= 0.64 && yFraction <= 0.77 &&
+          world.z > center.z + size.z * 0.04 &&
+          Math.abs(world.x - center.x) <= size.x * 0.24) {
+        chestMinX = Math.min(chestMinX, world.x);
+        chestMaxX = Math.max(chestMaxX, world.x);
+      }
+    }
+  });
+  const measuredChestWidth = Number.isFinite(chestMinX) && Number.isFinite(chestMaxX)
+    ? chestMaxX - chestMinX
+    : size.x * 0.34;
+  const breastOffsetX = measuredChestWidth * 0.22;
+  const breastRadiusX = measuredChestWidth * 0.27;
+  const breastRadiusY = size.y * 0.105;
+  const breastY = bounds.min.y + size.y * 0.705;
   const diagnostics = [];
   skin.traverse(object => {
     if (!object.isMesh || !object.geometry?.attributes?.position) return;
@@ -70,10 +96,6 @@ function smoothFemaleSkinSurface(skin, THREE) {
         world.z -= (world.z - flattenZ) * mask * 0.95;
         changed = true;
       }
-      const breastY = bounds.min.y + size.y * 0.70;
-      const breastOffsetX = size.x * 0.14;
-      const breastRadiusX = size.x * 0.22;
-      const breastRadiusY = size.y * 0.12;
       const chestFront = smooth(center.z, center.z + size.z * 0.10, world.z);
       const leftBreast = Math.exp(-(
         Math.pow((world.x - (center.x - breastOffsetX)) / breastRadiusX, 2) +
@@ -85,8 +107,8 @@ function smoothFemaleSkinSurface(skin, THREE) {
       ) * 0.9);
       const breastFullness = (leftBreast + rightBreast) * chestFront;
       if (breastFullness > 0.001) {
-        world.z += size.y * 0.38 * breastFullness;
-        world.x += (world.x < center.x ? -1 : 1) * size.x * 0.025 * breastFullness;
+        world.z += size.y * 0.24 * breastFullness;
+        world.x += (world.x < center.x ? -1 : 1) * measuredChestWidth * 0.035 * breastFullness;
         changed = true;
       }
       world.applyMatrix4(inverse);
@@ -380,9 +402,9 @@ const createSkinMicrotexture = THREE => {
       const breastLandmarks = {
         centerX: (skinDetailBounds.min.x + skinDetailBounds.max.x) / 2,
         centerY: skinDetailBounds.min.y + skinDetailSize.y * 0.70,
-        offsetX: skinDetailSize.x * 0.14,
-        radiusX: skinDetailSize.x * 0.22,
-        radiusY: skinDetailSize.y * 0.12,
+        offsetX: measuredChestWidth * 0.22,
+        radiusX: measuredChestWidth * 0.27,
+        radiusY: skinDetailSize.y * 0.105,
         frontZ: (skinDetailBounds.min.z + skinDetailBounds.max.z) / 2,
         frontFade: skinDetailSize.z * 0.10
       };
