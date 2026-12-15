@@ -316,6 +316,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
             const targets = layer === "skeleton" ? skeletalMeshes : muscleMeshes;
             for (const mesh of targets) {
               if (!mesh.geometry) continue;
+              if (layer !== "skeleton" && !mesh.userData.regionId) continue;
               mesh.updateWorldMatrix(true, false);
               if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
               const point = mesh.geometry.boundingSphere.center.clone().applyMatrix4(mesh.matrixWorld).project(camera);
