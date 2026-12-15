@@ -24,7 +24,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
   let disposed = false, loaded = false, loading = false, renderer = null, scene = null, camera = null;
   let controls = null, observer = null, frame = 0, modelRoot = null, center = null, bodySize = null;
   let skin = null, fat = null, muscles = null, skeleton = null, tendons = null;
-  let muscleMeshes = [], skeletalMeshes = [], selectedMesh = null, selectionLayer = "muscles";
+  let muscleMeshes = [], skeletalMeshes = [], selectedMesh = null, selectionLayer = "muscles", lastSelection = null;
   let autoRotate = false, explode = 0;
   const visibility = { underwear: true, skin: false, fat: false, muscles: false, tendons: false, skeleton: false };
   let recoveryRegions = [], recoveryEnabled = true;
@@ -96,6 +96,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
       layer: layer === "skeleton" ? "Skeletal" : labelFor(layer),
       region: regionId || null
     };
+    lastSelection = { name: structure.name, kind, layer, regionId };
     onSelect?.(structure.name, regionId, structure);
     applyHighlights();
     return true;
@@ -308,6 +309,28 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
         const hit = raycaster.intersectObjects(targets, true)[0];
         if (hit?.object) select(hit.object);
       });
+      if (new URLSearchParams(window.location.search).get("anatomy-test") === "1") {
+        window.__herAnatomyDebug = {
+          getState: () => ({ loaded, visibility: { ...visibility }, muscleMeshCount: muscleMeshes.length, boneMeshCount: skeletalMeshes.length, lastSelection }),
+          pickPoint(layer) {
+            const targets = layer === "skeleton" ? skeletalMeshes : muscleMeshes;
+            for (const mesh of targets) {
+              if (!mesh.geometry) continue;
+              mesh.updateWorldMatrix(true, false);
+              if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+              const point = mesh.geometry.boundingSphere.center.clone().applyMatrix4(mesh.matrixWorld).project(camera);
+              if (point.z < -1 || point.z > 1 || Math.abs(point.x) > 0.92 || Math.abs(point.y) > 0.92) continue;
+              pointer.set(point.x, point.y);
+              raycaster.setFromCamera(pointer, camera);
+              const hit = raycaster.intersectObjects(targets, true)[0];
+              if (!hit) continue;
+              const rect = renderer.domElement.getBoundingClientRect();
+              return { x: rect.left + (point.x + 1) * rect.width / 2, y: rect.top + (1 - point.y) * rect.height / 2, name: hit.object.name };
+            }
+            return null;
+          }
+        };
+      }
       controls.addEventListener("change", () => renderer?.render(scene, camera));
       visibility.underwear = true;
       applyLayers();
