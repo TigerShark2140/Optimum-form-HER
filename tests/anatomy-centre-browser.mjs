@@ -97,6 +97,8 @@ try {
   console.error("HER Anatomy Centre browser check failed:", error.message);
   console.error("Viewer status:", status);
   await page.screenshot({ path: "/tmp/her-anatomy-failure.png", fullPage: true }).catch(() => {});
+  const debugState = await page.evaluate(() => window.__herAnatomyDebug?.getState()).catch(() => null);
+  console.error("Anatomy debug state:", JSON.stringify(debugState));
   console.error("Browser errors:", pageErrors);
   throw error;
 } finally {
