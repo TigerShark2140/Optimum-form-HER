@@ -88,7 +88,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
 
   let disposed = false, loaded = false, loading = false, renderer = null, scene = null, camera = null;
   let controls = null, observer = null, frame = 0, modelRoot = null, center = null, bodySize = null;
-  let skin = null, fat = null, muscles = null, skeleton = null, tendons = null;
+  let skin = null, fat = null, muscles = null, skeleton = null, tendons = null, skinPatch = null;
   let muscleMeshes = [], skeletalMeshes = [], selectedMesh = null, selectionLayer = "muscles", lastSelection = null;
   let autoRotate = false, explode = 0, modelScale = 1, smoothedSkinVertices = 0, skinSmoothingDiagnostics = [], lastPointerState = { down: false, up: false, selected: null };
   const visibility = { underwear: true, skin: false, fat: false, muscles: false, tendons: false, skeleton: false };
@@ -140,6 +140,13 @@ const createSkinMicrotexture = THREE => {
         material.needsUpdate = true;
       }
     });
+    if (skinPatch) {
+      skinPatch.visible = !wearing;
+      skinPatch.material.transparent = true;
+      skinPatch.material.opacity = translucent && !wearing ? 0.22 : 0.65;
+      skinPatch.material.depthWrite = false;
+      skinPatch.material.needsUpdate = true;
+    }
   };
   const applyLayers = () => {
     if (!skin) return;
@@ -356,6 +363,42 @@ const createSkinMicrotexture = THREE => {
           copy.transparent = false;
           copy.opacity = 1;
           copy.depthWrite = true;
+          // The source female reference mesh uses a neutral grey material. Multiply
+          // its existing maps/vertex colours by a warm, natural skin base tint.
+          // Keep this on the skin material only; the blue briefs use their own shader.
+          copy.color.set("#d8a88d");
+          // Localized, low-contrast external anatomy details belong to the skin
+          // presentation only. The separate boxer-brief material replaces this shader.
+          copy.onBeforeCompile = shader => {
+            shader.vertexShader = shader.vertexShader
+              .replace("#include <common>", "#include <common>\nvarying vec3 vHerSkinLocal;")
+              .replace("#include <begin_vertex>", "#include <begin_vertex>\nvHerSkinLocal = transformed;");
+            shader.fragmentShader = shader.fragmentShader
+              .replace("#include <common>", "#include <common>\nvarying vec3 vHerSkinLocal;")
+              .replace("#include <color_fragment>", `#include <color_fragment>
+    float herNX = vHerSkinLocal.x * 0.5 + 0.5;
+    float herNY = vHerSkinLocal.y * 0.5 + 0.5;
+    float herFront = smoothstep(0.005, 0.025, vHerSkinLocal.z);
+
+    // Small, softly blended areolae with a slightly deeper central nipple tone.
+    float herAreolaL = length(vec2((herNX - 0.435) / 0.010, (herNY - 0.735) / 0.009));
+    float herAreolaR = length(vec2((herNX - 0.565) / 0.010, (herNY - 0.735) / 0.009));
+    float herAreola = (1.0 - smoothstep(0.72, 1.0, min(herAreolaL, herAreolaR))) * herFront;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.52, 0.20, 0.23), herAreola * 0.34);
+
+    float herNippleL = length(vec2((herNX - 0.435) / 0.0035, (herNY - 0.735) / 0.003));
+    float herNippleR = length(vec2((herNX - 0.565) / 0.0035, (herNY - 0.735) / 0.003));
+    float herNipple = (1.0 - smoothstep(0.55, 1.0, min(herNippleL, herNippleR))) * herFront;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.38, 0.105, 0.14), herNipple * 0.42);
+
+    // A restrained midline vulvar landmark for clinical anatomy reference.
+    float herSlitX = abs(herNX - 0.5);
+    float herSlitY = abs(herNY - 0.405);
+    float herSlit = (1.0 - smoothstep(0.0009, 0.0018, herSlitX)) *
+                    (1.0 - smoothstep(0.010, 0.020, herSlitY)) * herFront;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22, 0.055, 0.08), herSlit * 0.58);`);
+          };
+          copy.customProgramCacheKey = () => "optimum-her-natural-skin-details-v1";
           copy.roughness = 0.78;
           copy.metalness = 0;
           copy.bumpMap = skinMicrotexture;
@@ -394,6 +437,33 @@ const createSkinMicrotexture = THREE => {
         });
         object.material = Array.isArray(originalMaterial) ? fatMaterials : fatMaterials[0];
       });
+
+      // Add a restrained, skin-only external anatomy landmark on the smoothed
+      // central pelvic surface. It is hidden with the blue boxer-brief layer.
+      let skinMeshForPatch = null;
+      skin.traverse(object => { if (object.isMesh && !skinMeshForPatch) skinMeshForPatch = object; });
+      if (skinMeshForPatch) {
+        const slitShape = new THREE.Shape();
+        slitShape.moveTo(0, -0.03);
+        slitShape.bezierCurveTo(0.0045, -0.015, 0.0045, 0.015, 0, 0.03);
+        slitShape.bezierCurveTo(-0.0045, 0.015, -0.0045, -0.015, 0, -0.03);
+        const slitGeometry = new THREE.ShapeGeometry(slitShape, 24);
+        const slitMaterial = new THREE.MeshBasicMaterial({
+          color: "#8f4851",
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.65,
+          depthWrite: false,
+          toneMapped: true
+        });
+        skinPatch = new THREE.Mesh(slitGeometry, slitMaterial);
+        skinPatch.name = "her-external-anatomy-skin-detail";
+        skinPatch.position.set(0, -0.19, 0.09);
+        skinPatch.frustumCulled = false;
+        skinPatch.renderOrder = 2;
+        skinMeshForPatch.add(skinPatch);
+      }
+
       tendons = modelRoot.getObjectByName("tendons") || new THREE.Group();
       tendons.name = "her-female-tendons";
       tendons.visible = false;
