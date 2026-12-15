@@ -48,7 +48,7 @@ try {
   assert.ok(initial?.loaded, "female model should load");
   assert.ok(initial.muscleMeshCount > 0, "female muscle meshes should be selectable");
   assert.ok(initial.boneMeshCount > 0, "female bone meshes should be selectable");
-  assert.equal(document.querySelectorAll("[data-layer]").length, 6, "all six layer controls should be present");
+  assert.equal(await page.locator("[data-layer]").count(), 6, "all six layer controls should be present");
   assert.ok(requests.some(url => url.includes("anatomy-female.glb")), "the female GLB should be requested");
   assert.ok(!requests.some(url => url.includes("anatomy-male.glb")), "HER must never request the male GLB");
 
