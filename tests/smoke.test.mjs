@@ -2417,12 +2417,15 @@ test("local database clears a stale connection after the browser closes it", asy
 });
 
 
-test("service worker keeps cache refresh alive and falls back to network on cache errors", async () => {
+test("service worker prefers current HTML and JavaScript with cached offline fallback", async () => {
   const source = await read("../service-worker.js");
+  assert.ok(source.includes("const isUpdateCritical ="));
+  assert.ok(source.includes('event.request.mode === "navigate"'));
+  assert.ok(source.includes("/\\.(?:html|js|mjs)$/"));
+  assert.ok(source.includes("networkFetch.catch(() => caches.match(event.request))"));
   assert.ok(source.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))"));
+  assert.ok(source.includes("caches.match(event.request).then((cached) => cached || networkFetch)"));
   assert.ok(source.includes(".catch(() => networkFetch)"));
-  assert.ok(source.includes("if (cached) return cached;"));
-  assert.ok(source.includes("return networkFetch;"));
 });
 
 
