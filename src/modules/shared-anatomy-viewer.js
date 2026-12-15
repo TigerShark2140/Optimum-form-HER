@@ -306,7 +306,7 @@ const createSkinMicrotexture = THREE => {
               .replace("#include <color_fragment>", `#include <color_fragment>
     // A restrained warm undertone makes the reference skin read as human rather than grey.
     diffuseColor.rgb *= vec3(1.16, 0.91, 0.80);
-    float herNX = (vHerSkinWorld.x - herSkinBounds.x) / max(herSkinBounds.z, 0.001);
+    float herNX = (vHerSkinWorld.x - herSkinBounds.x) / max(herSkinBounds.z, 0.001) + 0.5;
     float herNY = (vHerSkinWorld.y - herSkinBounds.y) / max(herSkinBounds.w, 0.001);
     float herFront = step(herSkinFront - herSkinBounds.w * 0.075, vHerSkinWorld.z);
     // Subtle areolar tone variation, mirrored across the chest.
