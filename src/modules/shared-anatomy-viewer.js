@@ -15,6 +15,53 @@ async function loadRuntime() {
 const labelFor = value => String(value || "Anatomical structure")
   .replace(/[_-]+/g, " ").replace(/\b\w/g, character => character.toUpperCase());
 
+function smoothFemaleSkinSurface(skin, THREE) {
+  if (!skin) return 0;
+  let modifiedVertices = 0;
+  skin.updateWorldMatrix(true, true);
+  const bounds = new THREE.Box3().setFromObject(skin);
+  const size = bounds.getSize(new THREE.Vector3());
+  const center = bounds.getCenter(new THREE.Vector3());
+  const halfWidth = size.x * 0.12;
+  const lowerY = bounds.min.y + size.y * 0.42;
+  const upperY = bounds.min.y + size.y * 0.52;
+  const flattenZ = bounds.max.z - size.z * 0.10;
+  const edgeY = size.y * 0.018;
+  const edgeZ = size.z * 0.035;
+  const smooth = (a, b, value) => {
+    const t = THREE.MathUtils.clamp((value - a) / Math.max(0.00001, b - a), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  skin.traverse(object => {
+    if (!object.isMesh || !object.geometry?.attributes?.position) return;
+    object.updateWorldMatrix(true, false);
+    const geometry = object.geometry.clone();
+    const position = geometry.attributes.position;
+    const inverse = object.matrixWorld.clone().invert();
+    const local = new THREE.Vector3();
+    const world = new THREE.Vector3();
+    for (let i = 0; i < position.count; i++) {
+      local.fromBufferAttribute(position, i);
+      world.copy(local).applyMatrix4(object.matrixWorld);
+      const xMask = 1 - smooth(halfWidth * 0.55, halfWidth, Math.abs(world.x - center.x));
+      const yMask = smooth(lowerY, lowerY + edgeY, world.y) * (1 - smooth(upperY - edgeY, upperY, world.y));
+      const frontMask = smooth(flattenZ - edgeZ, flattenZ + edgeZ, world.z);
+      const mask = xMask * yMask * frontMask;
+      if (mask <= 0 || world.z <= flattenZ) continue;
+      world.z -= (world.z - flattenZ) * mask * 0.88;
+      modifiedVertices++;
+      world.applyMatrix4(inverse);
+      position.setXYZ(i, world.x, world.y, world.z);
+    }
+    position.needsUpdate = true;
+    geometry.computeVertexNormals();
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    object.geometry = geometry;
+  });
+  return modifiedVertices;
+}
+
 export async function mountSharedAnatomyViewer(root, onSelect, onReady, options = {}) {
   const host = root?.querySelector("#muscle-model-viewer");
   const status = root?.querySelector("#muscle-model-status");
