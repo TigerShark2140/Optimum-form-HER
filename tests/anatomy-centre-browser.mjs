@@ -63,6 +63,9 @@ try {
 
   await page.locator('[data-layer="underwear"]').uncheck();
   await page.locator('[data-layer="muscles"]').check();
+  const muscleState = await page.evaluate(() => window.__herAnatomyDebug.getState());
+  console.log("Female muscle layer state:", JSON.stringify(muscleState));
+  assert.equal(muscleState.visibility.muscles, true, "the muscle layer checkbox should activate the muscle layer");
   const musclePoint = await page.evaluate(() => window.__herAnatomyDebug.pickPoint("muscles"));
   assert.ok(musclePoint, "a visible female muscle should be available for picking");
   await page.mouse.click(musclePoint.x, musclePoint.y);
