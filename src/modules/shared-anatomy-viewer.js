@@ -82,6 +82,13 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
         material.emissiveIntensity = recoveryEnabled && region ? (selected ? 0.9 : 0.48) : (selected ? 0.55 : 0);
       }
     }
+    for (const mesh of skeletalMeshes) {
+      for (const material of materialList(mesh.material)) {
+        if (!material.emissive) continue;
+        material.emissive.set(mesh === selectedMesh ? "#ff4da6" : "#000000");
+        material.emissiveIntensity = mesh === selectedMesh ? 0.75 : 0;
+      }
+    }
     if (renderer) renderer.render(scene, camera);
   };
   const select = mesh => {
@@ -267,23 +274,23 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
       scene.add(modelRoot);
       for (const [group, layer, kind] of [[muscles, "muscles", "muscle"], [skeleton, "skeleton", "bone"]]) {
         group.traverse(object => {
-          if (!object.isMesh) return;
           object.visible = true;
+          if (!object.isMesh) return;
           object.frustumCulled = false;
           object.userData.layer = layer;
           object.userData.kind = kind;
           let structureNode = object;
           while (structureNode.parent && structureNode.parent !== group) structureNode = structureNode.parent;
           object.userData.structureName = structureNode.name || object.name;
-          if (kind === "muscle") {
-            object.userData.regionId = getMuscleRegionForStructure(object.userData.structureName);
-            object.material = materialList(object.material).map(material => {
-              const copy = material.clone();
-              if (copy.emissive) copy.emissive.set("#000000");
-              return copy;
-            });
-            muscleMeshes.push(object);
-          } else skeletalMeshes.push(object);
+          if (kind === "muscle") object.userData.regionId = getMuscleRegionForStructure(object.userData.structureName);
+          object.material = materialList(object.material).map(material => {
+            const copy = material.clone();
+            copy.side = THREE.DoubleSide;
+            if (copy.emissive) copy.emissive.set("#000000");
+            return copy;
+          });
+          if (kind === "muscle") muscleMeshes.push(object);
+          else skeletalMeshes.push(object);
         });
       }
       const allBounds = new THREE.Box3().setFromObject(modelRoot);
@@ -302,6 +309,8 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
       controls.maxPolarAngle = Math.PI - 0.08;
       controls.update();
       const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
+      raycaster.layers.enableAll();
+      camera.layers.enableAll();
       let down = null;
       renderer.domElement.addEventListener("pointerdown", event => { down = { x: event.clientX, y: event.clientY }; });
       renderer.domElement.addEventListener("pointerup", event => {
