@@ -260,6 +260,10 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
           const copy = material.clone();
           copy.side = THREE.DoubleSide;
           copy.visible = true;
+          copy.transparent = false;
+          copy.opacity = 1;
+          copy.depthWrite = true;
+          copy.needsUpdate = true;
           return copy;
         });
         object.userData.herBriefMaterials = object.userData.herSkinMaterials.map(material => makeBriefMaterial(material, new THREE.Box3().setFromObject(skin), THREE));
@@ -363,7 +367,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
       });
       if (new URLSearchParams(window.location.search).get("anatomy-test") === "1") {
         window.__herAnatomyDebug = {
-          getState: () => ({ loaded, visibility: { ...visibility }, skinVisible: skin?.visible, musclesVisible: muscles?.visible, skeletonVisible: skeleton?.visible, bodySize: bodySize ? { x: bodySize.x, y: bodySize.y, z: bodySize.z } : null, modelScale, center: center ? { x: center.x, y: center.y, z: center.z } : null, cameraPosition: camera ? { x: camera.position.x, y: camera.position.y, z: camera.position.z } : null, muscleMeshCount: muscleMeshes.length, mappedMuscleMeshCount: muscleMeshes.filter(mesh => mesh.userData.regionId).length, boneMeshCount: skeletalMeshes.length, visibleMuscleMeshCount: muscleMeshes.filter(mesh => mesh.visible).length, renderedTriangles: renderer?.info?.render?.triangles || 0, muscleNames: muscleMeshes.slice(0, 8).map(mesh => mesh.userData.structureName || mesh.name), lastSelection, lastPointerState: { ...lastPointerState } }),
+          getState: () => ({ loaded, visibility: { ...visibility }, skinVisible: skin?.visible, musclesVisible: muscles?.visible, skeletonVisible: skeleton?.visible, bodySize: bodySize ? { x: bodySize.x, y: bodySize.y, z: bodySize.z } : null, modelScale, center: center ? { x: center.x, y: center.y, z: center.z } : null, cameraPosition: camera ? { x: camera.position.x, y: camera.position.y, z: camera.position.z } : null, muscleMeshCount: muscleMeshes.length, mappedMuscleMeshCount: muscleMeshes.filter(mesh => mesh.userData.regionId).length, boneMeshCount: skeletalMeshes.length, visibleMuscleMeshCount: muscleMeshes.filter(mesh => mesh.visible).length, renderCalls: renderer?.info?.render?.calls || 0, renderedTriangles: renderer?.info?.render?.triangles || 0, firstMesh: muscleMeshes[0] ? { name: muscleMeshes[0].name, structureName: muscleMeshes[0].userData.structureName, positionCount: muscleMeshes[0].geometry?.attributes?.position?.count || 0, drawRange: muscleMeshes[0].geometry?.drawRange, material: materialList(muscleMeshes[0].material).map(m => ({ visible: m.visible, opacity: m.opacity, transparent: m.transparent, side: m.side })) } : null, muscleNames: muscleMeshes.slice(0, 8).map(mesh => mesh.userData.structureName || mesh.name), lastSelection, lastPointerState: { ...lastPointerState } }),
           pickPoint(layer) {
             const targetGroup = layer === "skeleton" ? skeleton : muscles;
             const rect = renderer.domElement.getBoundingClientRect();
