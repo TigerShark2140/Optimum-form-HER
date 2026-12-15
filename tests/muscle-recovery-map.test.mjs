@@ -142,7 +142,7 @@ test("HER has one top-level female Anatomy Centre with the approved six layer co
  assert.ok(viewer.includes('getObjectByName("skeleton")'));
 });
 
-test("female tendon layer is never falsely substituted with male geometry",async()=>{
+test("female tendon layer reports missing source without loading the male body model",async()=>{
  const viewer=await read("../src/modules/shared-anatomy-viewer.js");
  assert.ok(viewer.includes("does not yet include a separate tendon/ligament mesh layer"));
  assert.ok(!viewer.includes("anatomy-male.glb"));
