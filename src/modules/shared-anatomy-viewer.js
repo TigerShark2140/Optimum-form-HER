@@ -66,7 +66,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
     if (visibility.muscles && !visibility.skeleton) selectionLayer = "muscles";
     if (visibility.skeleton && !visibility.muscles) selectionLayer = "skeleton";
     if (!visibility.muscles && !visibility.skeleton) selectionLayer = visibility.skin ? "skin" : "muscles";
-    if (visibility.tendons && !tendons.children.length) setStatus("The female reference model does not yet include a separate tendon/ligament mesh layer. No male geometry is substituted.");
+    if (visibility.tendons && !tendons.children.length) setStatus("The female reference model does not yet include a separate tendon/ligament mesh layer. HER does not load the male reference-body model as a substitute.");
     else if (loaded) setStatus("Female Anatomy Atlas ready. Tap an individual muscle or bone to inspect it.");
     if (renderer) renderer.render(scene, camera);
   };
