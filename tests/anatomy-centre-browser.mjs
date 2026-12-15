@@ -42,6 +42,7 @@ try {
   await page.locator('[data-go="anatomy-atlas"]').first().waitFor({ state: "visible", timeout: 30000 });
   await page.locator('[data-go="anatomy-atlas"]').first().click();
   await page.locator(".anatomy-centre-tabs").waitFor({ state: "visible", timeout: 30000 });
+  assert.equal(await page.locator(".bottom-nav").evaluate(element => element.hidden), true, "bottom navigation should not cover the Anatomy Centre viewer");
   await page.waitForFunction(() => document.querySelector("#muscle-model-status")?.textContent.includes("Female Anatomy Atlas ready"), { timeout: 120000 });
 
   const initial = await page.evaluate(() => window.__herAnatomyDebug?.getState());
@@ -52,6 +53,8 @@ try {
   console.log("Initial female model state:", JSON.stringify(initial));
   await page.screenshot({ path: "/tmp/her-anatomy-success.png", fullPage: true });
   assert.ok(initial.renderedTriangles > 0, "the female anatomy model must render visible geometry");
+  assert.ok(initial.smoothedSkinVertices > 0, "the female skin surface should be smoothed over the external pubic area");
+  assert.equal(await page.locator('[data-preset="skin"]').textContent(), "Skin");
   assert.ok(initial.bodySize && initial.bodySize.y > 0, "female anatomy body bounds should be measurable");
   assert.equal(await page.locator("[data-layer]").count(), 6, "all six layer controls should be present");
   assert.ok(requests.some(url => url.includes("anatomy-female.glb")), "the female GLB should be requested");

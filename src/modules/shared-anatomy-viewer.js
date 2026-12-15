@@ -15,6 +15,71 @@ async function loadRuntime() {
 const labelFor = value => String(value || "Anatomical structure")
   .replace(/[_-]+/g, " ").replace(/\b\w/g, character => character.toUpperCase());
 
+function smoothFemaleSkinSurface(skin, THREE) {
+  if (!skin) return { modifiedVertices: 0, diagnostics: [] };
+  let modifiedVertices = 0;
+  skin.updateWorldMatrix(true, true);
+  const bounds = new THREE.Box3().setFromObject(skin);
+  const size = bounds.getSize(new THREE.Vector3());
+  const center = bounds.getCenter(new THREE.Vector3());
+  const halfWidth = size.x * 0.12;
+  const lowerY = bounds.min.y + size.y * 0.28;
+  const upperY = bounds.min.y + size.y * 0.49;
+  const flattenZ = bounds.max.z - size.z * 0.28;
+  const edgeY = size.y * 0.018;
+  const edgeZ = size.z * 0.035;
+  const smooth = (a, b, value) => {
+    const t = THREE.MathUtils.clamp((value - a) / Math.max(0.00001, b - a), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  const diagnostics = [];
+  skin.traverse(object => {
+    if (!object.isMesh || !object.geometry?.attributes?.position) return;
+    object.updateWorldMatrix(true, false);
+    const geometry = object.geometry.clone();
+    const position = geometry.attributes.position;
+    const inverse = object.matrixWorld.clone().invert();
+    const local = new THREE.Vector3();
+    const world = new THREE.Vector3();
+    let minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    const bands = [0, 0, 0, 0, 0, 0];
+    const bandZMax = Array(6).fill(-Infinity);
+    const bandZMin = Array(6).fill(Infinity);
+    let centralFrontCount = 0;
+    for (let i = 0; i < position.count; i++) {
+      local.fromBufferAttribute(position, i);
+      world.copy(local).applyMatrix4(object.matrixWorld);
+      const yFraction = (world.y - bounds.min.y) / Math.max(0.00001, size.y);
+      minY = Math.min(minY, world.y); maxY = Math.max(maxY, world.y);
+      minZ = Math.min(minZ, world.z); maxZ = Math.max(maxZ, world.z);
+      if (Math.abs(world.x - center.x) < size.x * 0.15 && world.z > center.z) {
+        const bandIndex = Math.max(0, Math.min(5, Math.floor(yFraction * 10) - 2));
+        if (bandIndex >= 0 && bandIndex < bands.length) {
+          bands[bandIndex]++;
+          bandZMax[bandIndex] = Math.max(bandZMax[bandIndex], world.z);
+          bandZMin[bandIndex] = Math.min(bandZMin[bandIndex], world.z);
+        }
+        if (yFraction >= 0.25 && yFraction <= 0.55) centralFrontCount++;
+      }
+      const xMask = 1 - smooth(halfWidth * 0.55, halfWidth, Math.abs(world.x - center.x));
+      const yMask = smooth(lowerY, lowerY + edgeY, world.y) * (1 - smooth(upperY - edgeY, upperY, world.y));
+      const frontMask = smooth(flattenZ - edgeZ, flattenZ + edgeZ, world.z);
+      const mask = xMask * yMask * frontMask;
+      if (mask <= 0 || world.z <= flattenZ) continue;
+      world.z -= (world.z - flattenZ) * mask * 0.95;
+      modifiedVertices++;
+      world.applyMatrix4(inverse);
+      position.setXYZ(i, world.x, world.y, world.z);
+    }
+    diagnostics.push({ name: object.name, type: object.type, isSkinnedMesh: Boolean(object.isSkinnedMesh), positionCount: position.count, minY, maxY, minZ, maxZ, centralFrontCount, bands, bandZMin, bandZMax });
+    position.needsUpdate = true;
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    object.geometry = geometry;
+  });
+  return { modifiedVertices, diagnostics };
+}
+
 export async function mountSharedAnatomyViewer(root, onSelect, onReady, options = {}) {
   const host = root?.querySelector("#muscle-model-viewer");
   const status = root?.querySelector("#muscle-model-status");
@@ -25,7 +90,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
   let controls = null, observer = null, frame = 0, modelRoot = null, center = null, bodySize = null;
   let skin = null, fat = null, muscles = null, skeleton = null, tendons = null;
   let muscleMeshes = [], skeletalMeshes = [], selectedMesh = null, selectionLayer = "muscles", lastSelection = null;
-  let autoRotate = false, explode = 0, modelScale = 1, lastPointerState = { down: false, up: false, selected: null };
+  let autoRotate = false, explode = 0, modelScale = 1, smoothedSkinVertices = 0, skinSmoothingDiagnostics = [], lastPointerState = { down: false, up: false, selected: null };
   const visibility = { underwear: true, skin: false, fat: false, muscles: false, tendons: false, skeleton: false };
   let recoveryRegions = [], recoveryEnabled = true;
 
@@ -151,7 +216,7 @@ const createSkinMicrotexture = THREE => {
   };
   const setView = view => {
     if (!camera || !controls || !center || !bodySize) return false;
-    const distance = modelScale * 2.6;
+    const distance = modelScale * 2.2;
     if (view === "front") camera.position.set(center.x, center.y, center.z + distance);
     else if (view === "back") camera.position.set(center.x, center.y, center.z - distance);
     else if (view === "side") camera.position.set(center.x + distance, center.y, center.z);
@@ -267,6 +332,10 @@ const createSkinMicrotexture = THREE => {
       for (const child of [...gltfRoot.children]) modelRoot.add(child);
       modelRoot.visible = true;
       skin = modelRoot.getObjectByName("skin");
+      modelRoot.updateMatrixWorld(true);
+      const smoothingResult = smoothFemaleSkinSurface(skin, THREE);
+      smoothedSkinVertices = smoothingResult.modifiedVertices;
+      skinSmoothingDiagnostics = smoothingResult.diagnostics;
       muscles = modelRoot.getObjectByName("muscles");
       skeleton = modelRoot.getObjectByName("skeleton");
       if (!skin || !muscles || !skeleton) throw new Error("The female model is missing its skin, muscle or skeletal system.");
@@ -364,7 +433,7 @@ const createSkinMicrotexture = THREE => {
       center = allBounds.getCenter(new THREE.Vector3());
       bodySize = allBounds.getSize(new THREE.Vector3());
       modelScale = Math.max(bodySize.x, bodySize.y, bodySize.z, 0.1);
-      camera.position.set(center.x + modelScale * 0.12, center.y + modelScale * 0.08, center.z + modelScale * 2.6);
+      camera.position.set(center.x + modelScale * 0.12, center.y + modelScale * 0.08, center.z + modelScale * 2.2);
       camera.near = Math.max(0.001, modelScale / 1000);
       camera.far = modelScale * 20;
       camera.updateProjectionMatrix();
@@ -414,7 +483,7 @@ const createSkinMicrotexture = THREE => {
       });
       if (new URLSearchParams(window.location.search).get("anatomy-test") === "1") {
         window.__herAnatomyDebug = {
-          getState: () => ({ loaded, visibility: { ...visibility }, skinVisible: skin?.visible, musclesVisible: muscles?.visible, skeletonVisible: skeleton?.visible, bodySize: bodySize ? { x: bodySize.x, y: bodySize.y, z: bodySize.z } : null, modelScale, center: center ? { x: center.x, y: center.y, z: center.z } : null, cameraPosition: camera ? { x: camera.position.x, y: camera.position.y, z: camera.position.z } : null, muscleMeshCount: muscleMeshes.length, mappedMuscleMeshCount: muscleMeshes.filter(mesh => mesh.userData.regionId).length, boneMeshCount: skeletalMeshes.length, visibleMuscleMeshCount: muscleMeshes.filter(mesh => mesh.visible).length, renderCalls: renderer?.info?.render?.calls || 0, renderedTriangles: renderer?.info?.render?.triangles || 0, firstMesh: muscleMeshes[0] ? { name: muscleMeshes[0].name, structureName: muscleMeshes[0].userData.structureName, positionCount: muscleMeshes[0].geometry?.attributes?.position?.count || 0, drawRange: muscleMeshes[0].geometry?.drawRange, material: materialList(muscleMeshes[0].material).map(m => ({ visible: m.visible, opacity: m.opacity, transparent: m.transparent, side: m.side })) } : null, muscleNames: muscleMeshes.slice(0, 8).map(mesh => mesh.userData.structureName || mesh.name), lastSelection, lastPointerState: { ...lastPointerState } }),
+          getState: () => ({ loaded, visibility: { ...visibility }, skinVisible: skin?.visible, musclesVisible: muscles?.visible, skeletonVisible: skeleton?.visible, bodySize: bodySize ? { x: bodySize.x, y: bodySize.y, z: bodySize.z } : null, modelScale, center: center ? { x: center.x, y: center.y, z: center.z } : null, cameraPosition: camera ? { x: camera.position.x, y: camera.position.y, z: camera.position.z } : null, smoothedSkinVertices, skinSmoothingDiagnostics, muscleMeshCount: muscleMeshes.length, mappedMuscleMeshCount: muscleMeshes.filter(mesh => mesh.userData.regionId).length, boneMeshCount: skeletalMeshes.length, visibleMuscleMeshCount: muscleMeshes.filter(mesh => mesh.visible).length, renderCalls: renderer?.info?.render?.calls || 0, renderedTriangles: renderer?.info?.render?.triangles || 0, firstMesh: muscleMeshes[0] ? { name: muscleMeshes[0].name, structureName: muscleMeshes[0].userData.structureName, positionCount: muscleMeshes[0].geometry?.attributes?.position?.count || 0, drawRange: muscleMeshes[0].geometry?.drawRange, material: materialList(muscleMeshes[0].material).map(m => ({ visible: m.visible, opacity: m.opacity, transparent: m.transparent, side: m.side })) } : null, muscleNames: muscleMeshes.slice(0, 8).map(mesh => mesh.userData.structureName || mesh.name), lastSelection, lastPointerState: { ...lastPointerState } }),
           pickPoint(layer) {
             const targetGroup = layer === "skeleton" ? skeleton : muscles;
             const rect = renderer.domElement.getBoundingClientRect();
