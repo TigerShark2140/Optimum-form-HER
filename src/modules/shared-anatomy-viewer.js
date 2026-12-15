@@ -109,7 +109,7 @@ function smoothFemaleSkinSurface(skin, THREE) {
       ) * 0.9);
       const breastFullness = (leftBreast + rightBreast) * chestFront;
       if (breastFullness > 0.001) {
-        const forwardDisplacement = size.y * 0.42 * breastFullness;
+        const forwardDisplacement = size.y * 0.16 * Math.min(1, breastFullness);
         world.z += forwardDisplacement;
         world.x += (world.x < center.x ? -1 : 1) * measuredChestWidth * 0.06 * breastFullness;
         breastVertexCount++;
@@ -124,6 +124,10 @@ function smoothFemaleSkinSurface(skin, THREE) {
     }
     diagnostics.push({ name: object.name, type: object.type, isSkinnedMesh: Boolean(object.isSkinnedMesh), positionCount: position.count, minY, maxY, minZ, maxZ, centralFrontCount, bands, bandZMin, bandZMax });
     position.needsUpdate = true;
+    // Rebuild normals after the chest surface is reshaped so the larger,
+    // rounded contours receive correct lighting instead of retaining the
+    // original flat-chest shading.
+    geometry.computeVertexNormals();
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
     object.geometry = geometry;
