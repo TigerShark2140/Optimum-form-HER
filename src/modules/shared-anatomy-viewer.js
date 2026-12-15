@@ -72,21 +72,21 @@ function smoothFemaleSkinSurface(skin, THREE) {
       }
       const breastY = bounds.min.y + size.y * 0.70;
       const breastOffsetX = size.x * 0.27;
-      const breastRadiusX = size.x * 0.20;
-      const breastRadiusY = size.y * 0.078;
+      const breastRadiusX = size.x * 0.28;
+      const breastRadiusY = size.y * 0.15;
       const chestFront = smooth(center.z, center.z + size.z * 0.10, world.z);
       const leftBreast = Math.exp(-(
         Math.pow((world.x - (center.x - breastOffsetX)) / breastRadiusX, 2) +
         Math.pow((world.y - breastY) / breastRadiusY, 2)
-      ) * 1.35);
+      ) * 1.15);
       const rightBreast = Math.exp(-(
         Math.pow((world.x - (center.x + breastOffsetX)) / breastRadiusX, 2) +
         Math.pow((world.y - breastY) / breastRadiusY, 2)
-      ) * 1.35);
+      ) * 1.15);
       const breastFullness = (leftBreast + rightBreast) * chestFront;
       if (breastFullness > 0.001) {
-        world.z += size.y * 0.036 * breastFullness;
-        world.x += (world.x < center.x ? -1 : 1) * size.x * 0.012 * breastFullness;
+        world.z += size.y * 0.30 * breastFullness;
+        world.x += (world.x < center.x ? -1 : 1) * size.x * 0.06 * breastFullness;
         changed = true;
       }
       world.applyMatrix4(inverse);
@@ -381,8 +381,8 @@ const createSkinMicrotexture = THREE => {
         centerX: (skinDetailBounds.min.x + skinDetailBounds.max.x) / 2,
         centerY: skinDetailBounds.min.y + skinDetailSize.y * 0.70,
         offsetX: skinDetailSize.x * 0.27,
-        radiusX: skinDetailSize.x * 0.20,
-        radiusY: skinDetailSize.y * 0.078,
+        radiusX: skinDetailSize.x * 0.28,
+        radiusY: skinDetailSize.y * 0.15,
         frontZ: (skinDetailBounds.min.z + skinDetailBounds.max.z) / 2,
         frontFade: skinDetailSize.z * 0.10
       };
