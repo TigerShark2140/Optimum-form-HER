@@ -311,6 +311,23 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
       const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
       raycaster.layers.enableAll();
       camera.layers.enableAll();
+      const pickMeshAtPointer = layer => {
+        const group = layer === "skeleton" ? skeleton : muscles;
+        const targets = layer === "skeleton" ? skeletalMeshes : muscleMeshes;
+        const exactHit = raycaster.intersectObject(group, true)[0];
+        if (exactHit?.object) return exactHit.object;
+        const candidates = [];
+        for (const mesh of targets) {
+          if (!mesh.geometry) continue;
+          const bounds = new THREE.Box3().setFromObject(mesh);
+          const point = raycaster.ray.intersectBox(bounds, new THREE.Vector3());
+          if (!point) continue;
+          const size = bounds.getSize(new THREE.Vector3());
+          candidates.push({ mesh, distance: raycaster.ray.origin.distanceTo(point), volume: size.x * size.y * size.z });
+        }
+        candidates.sort((a, b) => a.distance - b.distance || a.volume - b.volume);
+        return candidates[0]?.mesh || null;
+      };
       let down = null;
       renderer.domElement.addEventListener("pointerdown", event => { down = { x: event.clientX, y: event.clientY }; });
       renderer.domElement.addEventListener("pointerup", event => {
@@ -322,13 +339,12 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
         camera.updateMatrixWorld(true);
         scene.updateMatrixWorld(true);
         raycaster.setFromCamera(pointer, camera);
-        const targetGroup = selectionLayer === "skeleton" ? skeleton : muscles;
-        const hit = raycaster.intersectObject(targetGroup, true)[0];
-        if (hit?.object) select(hit.object);
+        const hit = pickMeshAtPointer(selectionLayer);
+        if (hit) select(hit);
       });
       if (new URLSearchParams(window.location.search).get("anatomy-test") === "1") {
         window.__herAnatomyDebug = {
-          getState: () => ({ loaded, visibility: { ...visibility }, skinVisible: skin?.visible, musclesVisible: muscles?.visible, skeletonVisible: skeleton?.visible, muscleMeshCount: muscleMeshes.length, mappedMuscleMeshCount: muscleMeshes.filter(mesh => mesh.userData.regionId).length, boneMeshCount: skeletalMeshes.length, visibleMuscleMeshCount: muscleMeshes.filter(mesh => mesh.visible).length, muscleNames: muscleMeshes.slice(0, 8).map(mesh => mesh.userData.structureName || mesh.name), lastSelection }),
+          getState: () => ({ loaded, visibility: { ...visibility }, skinVisible: skin?.visible, musclesVisible: muscles?.visible, skeletonVisible: skeleton?.visible, muscleMeshCount: muscleMeshes.length, mappedMuscleMeshCount: muscleMeshes.filter(mesh => mesh.userData.regionId).length, boneMeshCount: skeletalMeshes.length, visibleMuscleMeshCount: muscleMeshes.filter(mesh => mesh.visible).length, renderedTriangles: renderer?.info?.render?.triangles || 0, muscleNames: muscleMeshes.slice(0, 8).map(mesh => mesh.userData.structureName || mesh.name), lastSelection }),
           pickPoint(layer) {
             const targetGroup = layer === "skeleton" ? skeleton : muscles;
             const rect = renderer.domElement.getBoundingClientRect();
@@ -338,9 +354,8 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
                 camera.updateMatrixWorld(true);
                 scene.updateMatrixWorld(true);
                 raycaster.setFromCamera(pointer, camera);
-                const hits = raycaster.intersectObject(targetGroup, true);
-                const hit = hits.find(item => layer === "skeleton" || item.object.userData.regionId);
-                if (hit) return { x: rect.left + (x + 1) * rect.width / 2, y: rect.top + (1 - y) * rect.height / 2, name: hit.object.name };
+                const hit = pickMeshAtPointer(layer);
+                if (hit && (layer === "skeleton" || hit.userData.regionId)) return { x: rect.left + (x + 1) * rect.width / 2, y: rect.top + (1 - y) * rect.height / 2, name: hit.userData.structureName || hit.name };
               }
             }
             return null;
