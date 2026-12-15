@@ -170,6 +170,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
     dispose() {
       if (disposed) return;
       disposed = true;
+      if (window.__herAnatomyDebug) delete window.__herAnatomyDebug;
       if (frame) cancelAnimationFrame(frame);
       observer?.disconnect();
       window.removeEventListener("resize", resize);
