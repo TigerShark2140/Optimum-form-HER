@@ -59,6 +59,8 @@ function smoothFemaleSkinSurface(skin, THREE) {
   const breastRadiusY = size.y * 0.13;
   const breastY = bounds.min.y + size.y * 0.705;
   const diagnostics = [];
+  let breastVertexCount = 0;
+  let maxBreastDisplacement = 0;
   skin.traverse(object => {
     if (!object.isMesh || !object.geometry?.attributes?.position) return;
     object.updateWorldMatrix(true, false);
@@ -107,8 +109,11 @@ function smoothFemaleSkinSurface(skin, THREE) {
       ) * 0.9);
       const breastFullness = (leftBreast + rightBreast) * chestFront;
       if (breastFullness > 0.001) {
-        world.z += size.y * 0.42 * breastFullness;
+        const forwardDisplacement = size.y * 0.42 * breastFullness;
+        world.z += forwardDisplacement;
         world.x += (world.x < center.x ? -1 : 1) * measuredChestWidth * 0.06 * breastFullness;
+        breastVertexCount++;
+        maxBreastDisplacement = Math.max(maxBreastDisplacement, forwardDisplacement);
         changed = true;
       }
       world.applyMatrix4(inverse);
@@ -123,7 +128,7 @@ function smoothFemaleSkinSurface(skin, THREE) {
     geometry.computeBoundingSphere();
     object.geometry = geometry;
   });
-  return { modifiedVertices, diagnostics, chestWidth: measuredChestWidth };
+  return { modifiedVertices, diagnostics, chestWidth: measuredChestWidth, breastVertexCount, maxBreastDisplacement };
 }
 
 export async function mountSharedAnatomyViewer(root, onSelect, onReady, options = {}) {
@@ -133,6 +138,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
   if (!host || !status || !loadButton) throw new Error("The Anatomy Centre viewer host is incomplete.");
 
   let disposed = false, loaded = false, loading = false, renderer = null, scene = null, camera = null;
+  let breastShapeDiagnostics = null;
   let controls = null, observer = null, frame = 0, modelRoot = null, center = null, bodySize = null;
   let skin = null, fat = null, muscles = null, skeleton = null, tendons = null, skinPatch = null;
   let muscleMeshes = [], skeletalMeshes = [], selectedMesh = null, selectionLayer = "muscles", lastSelection = null;
@@ -388,6 +394,7 @@ const createSkinMicrotexture = THREE => {
       modelRoot.updateMatrixWorld(true);
       const smoothingResult = smoothFemaleSkinSurface(skin, THREE);
       smoothedSkinVertices = smoothingResult.modifiedVertices;
+      breastShapeDiagnostics = { chestWidth: smoothingResult.chestWidth, breastVertexCount: smoothingResult.breastVertexCount, maxBreastDisplacement: smoothingResult.maxBreastDisplacement };
       skinSmoothingDiagnostics = smoothingResult.diagnostics;
       muscles = modelRoot.getObjectByName("muscles");
       skeleton = modelRoot.getObjectByName("skeleton");
@@ -630,7 +637,7 @@ const createSkinMicrotexture = THREE => {
       });
       if (new URLSearchParams(window.location.search).get("anatomy-test") === "1") {
         window.__herAnatomyDebug = {
-          getState: () => ({ loaded, visibility: { ...visibility }, skinVisible: skin?.visible, musclesVisible: muscles?.visible, skeletonVisible: skeleton?.visible, bodySize: bodySize ? { x: bodySize.x, y: bodySize.y, z: bodySize.z } : null, modelScale, center: center ? { x: center.x, y: center.y, z: center.z } : null, cameraPosition: camera ? { x: camera.position.x, y: camera.position.y, z: camera.position.z } : null, smoothedSkinVertices, skinSmoothingDiagnostics, muscleMeshCount: muscleMeshes.length, mappedMuscleMeshCount: muscleMeshes.filter(mesh => mesh.userData.regionId).length, boneMeshCount: skeletalMeshes.length, visibleMuscleMeshCount: muscleMeshes.filter(mesh => mesh.visible).length, renderCalls: renderer?.info?.render?.calls || 0, renderedTriangles: renderer?.info?.render?.triangles || 0, firstMesh: muscleMeshes[0] ? { name: muscleMeshes[0].name, structureName: muscleMeshes[0].userData.structureName, positionCount: muscleMeshes[0].geometry?.attributes?.position?.count || 0, drawRange: muscleMeshes[0].geometry?.drawRange, material: materialList(muscleMeshes[0].material).map(m => ({ visible: m.visible, opacity: m.opacity, transparent: m.transparent, side: m.side })) } : null, muscleNames: muscleMeshes.slice(0, 8).map(mesh => mesh.userData.structureName || mesh.name), lastSelection, lastPointerState: { ...lastPointerState } }),
+          getState: () => ({ loaded, visibility: { ...visibility }, skinVisible: skin?.visible, musclesVisible: muscles?.visible, skeletonVisible: skeleton?.visible, bodySize: bodySize ? { x: bodySize.x, y: bodySize.y, z: bodySize.z } : null, modelScale, center: center ? { x: center.x, y: center.y, z: center.z } : null, cameraPosition: camera ? { x: camera.position.x, y: camera.position.y, z: camera.position.z } : null, smoothedSkinVertices, skinSmoothingDiagnostics, breastShapeDiagnostics, muscleMeshCount: muscleMeshes.length, mappedMuscleMeshCount: muscleMeshes.filter(mesh => mesh.userData.regionId).length, boneMeshCount: skeletalMeshes.length, visibleMuscleMeshCount: muscleMeshes.filter(mesh => mesh.visible).length, renderCalls: renderer?.info?.render?.calls || 0, renderedTriangles: renderer?.info?.render?.triangles || 0, firstMesh: muscleMeshes[0] ? { name: muscleMeshes[0].name, structureName: muscleMeshes[0].userData.structureName, positionCount: muscleMeshes[0].geometry?.attributes?.position?.count || 0, drawRange: muscleMeshes[0].geometry?.drawRange, material: materialList(muscleMeshes[0].material).map(m => ({ visible: m.visible, opacity: m.opacity, transparent: m.transparent, side: m.side })) } : null, muscleNames: muscleMeshes.slice(0, 8).map(mesh => mesh.userData.structureName || mesh.name), lastSelection, lastPointerState: { ...lastPointerState } }),
           pickPoint(layer) {
             const targetGroup = layer === "skeleton" ? skeleton : muscles;
             const rect = renderer.domElement.getBoundingClientRect();
