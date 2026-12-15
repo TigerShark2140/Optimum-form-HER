@@ -66,6 +66,10 @@ try {
   assert.ok(layout.controlsTop >= layout.stageBottom - 1, "layer controls should sit below the model without overlap");
 
   await page.locator('[data-layer="underwear"]').uncheck();
+  await page.locator('[data-layer="skin"]').check();
+  await page.waitForFunction(() => window.__herAnatomyDebug?.getState().visibility.skin);
+  await page.screenshot({ path: "/tmp/her-anatomy-skin.png", fullPage: true });
+  await page.locator('[data-layer="skin"]').uncheck();
   await page.locator('[data-layer="muscles"]').check();
   const muscleState = await page.evaluate(() => window.__herAnatomyDebug.getState());
   console.log("Female muscle layer state:", JSON.stringify(muscleState));
