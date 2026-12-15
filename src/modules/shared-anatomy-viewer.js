@@ -54,10 +54,13 @@ function smoothFemaleSkinSurface(skin, THREE) {
   const measuredChestWidth = Number.isFinite(chestMinX) && Number.isFinite(chestMaxX)
     ? chestMaxX - chestMinX
     : size.x * 0.34;
-  const breastOffsetX = measuredChestWidth * 0.23;
-  const breastRadiusX = measuredChestWidth * 0.34;
-  const breastRadiusY = size.y * 0.13;
-  const breastY = bounds.min.y + size.y * 0.705;
+  // Keep the augmentation tightly localized to the two breast mounds.
+  // The previous broad Gaussian reached most of the torso and its diagnostics
+  // misleadingly counted nearly every skin vertex as a breast vertex.
+  const breastOffsetX = measuredChestWidth * 0.245;
+  const breastRadiusX = measuredChestWidth * 0.235;
+  const breastRadiusY = size.y * 0.058;
+  const breastY = bounds.min.y + size.y * 0.728;
   const diagnostics = [];
   let breastVertexCount = 0;
   let maxBreastDisplacement = 0;
@@ -98,20 +101,23 @@ function smoothFemaleSkinSurface(skin, THREE) {
         world.z -= (world.z - flattenZ) * mask * 0.95;
         changed = true;
       }
-      const chestFront = smooth(center.z, center.z + size.z * 0.10, world.z);
-      const leftBreast = Math.exp(-(
+      // Only deform the front-facing chest surface. A tight, paired Gaussian
+      // creates two distinct rounded mounds while preserving the sternum,
+      // shoulders, abdomen and side/back silhouette.
+      const chestFront = smooth(center.z + size.z * 0.10, center.z + size.z * 0.30, world.z);
+      const leftBreast = Math.exp(-0.5 * (
         Math.pow((world.x - (center.x - breastOffsetX)) / breastRadiusX, 2) +
         Math.pow((world.y - breastY) / breastRadiusY, 2)
-      ) * 0.9);
-      const rightBreast = Math.exp(-(
+      ));
+      const rightBreast = Math.exp(-0.5 * (
         Math.pow((world.x - (center.x + breastOffsetX)) / breastRadiusX, 2) +
         Math.pow((world.y - breastY) / breastRadiusY, 2)
-      ) * 0.9);
-      const breastFullness = (leftBreast + rightBreast) * chestFront;
-      if (breastFullness > 0.001) {
-        const forwardDisplacement = size.y * 0.16 * Math.min(1, breastFullness);
+      ));
+      const breastFullness = Math.max(leftBreast, rightBreast) * chestFront;
+      if (breastFullness > 0.025) {
+        const forwardDisplacement = size.y * 0.055 * breastFullness;
         world.z += forwardDisplacement;
-        world.x += (world.x < center.x ? -1 : 1) * measuredChestWidth * 0.06 * breastFullness;
+        world.x += (world.x < center.x ? -1 : 1) * measuredChestWidth * 0.025 * breastFullness;
         breastVertexCount++;
         maxBreastDisplacement = Math.max(maxBreastDisplacement, forwardDisplacement);
         changed = true;
