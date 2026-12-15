@@ -10,11 +10,13 @@ export async function renderMuscleTrainingFinder(root, options = {}) {
   if(!root)return;
   const exercises=[...EXERCISES,...EXPANDED_PROGRAM_EXERCISES];
   let selectedRegion=null,selectedStructure=null,category="All",viewerApi=null;
-  root.innerHTML =
-    '<div class="muscle-training-finder">' +
+  const viewerMarkup = options.sharedViewer ? "" :
     '<div class="muscle-model-controls"><button type="button" class="button primary" id="muscle-model-load">Load 3D anatomy</button><button type="button" class="button secondary" id="training-model-reset">Reset view</button></div>' +
     '<p id="muscle-model-status" class="muted small-copy" role="status" aria-live="polite">Load the same anatomical model used throughout this app. Its first download needs internet; it is cached locally for offline use.</p>' +
-    '<div class="muscle-model-stage" id="muscle-model-viewer"><div class="muscle-model-placeholder"><strong>Select a muscle group</strong><span>Load the model, rotate it and tap a muscle to find matching exercises.</span></div></div>' +
+    '<div class="muscle-model-stage" id="muscle-model-viewer"><div class="muscle-model-placeholder"><strong>Select a muscle group</strong><span>Load the model, rotate it and tap a muscle to find matching exercises.</span></div></div>';
+  root.innerHTML =
+    '<div class="muscle-training-finder">' +
+    viewerMarkup +
     '<section class="muscle-training-results" aria-live="polite"><div class="muscle-training-heading"><div><p class="eyebrow">RECOMMENDED FOR SELECTED MUSCLE</p><h4 id="training-selected-label">No muscle selected</h4></div><span id="training-exercise-count" class="muted small-copy"></span></div>' +
     '<div class="muscle-training-filters" role="group" aria-label="Exercise category"><button type="button" class="selected" data-training-category="All" aria-pressed="true">All</button>' +
     CATEGORIES.map(value=>'<button type="button" data-training-category="'+escapeHtml(value)+'" aria-pressed="false">'+escapeHtml(value)+'</button>').join("") +
@@ -55,7 +57,7 @@ export async function renderMuscleTrainingFinder(root, options = {}) {
     root.querySelectorAll("[data-training-category]").forEach(item=>{const active=item===button;item.classList.toggle("selected",active);item.setAttribute("aria-pressed",String(active));});
     renderResults();
   }));
-  root.querySelector("#training-model-reset").addEventListener("click",()=>root.dispatchEvent(new Event("optimum-muscle-view-reset")));
+  root.querySelector("#training-model-reset")?.addEventListener("click",()=>root.dispatchEvent(new Event("optimum-muscle-view-reset")));
   if (!options.sharedViewer) await mountSharedAnatomyViewer(root,selectRegion,api=>{viewerApi=api;});
   else root.classList.add("shared-anatomy-consumer");
   renderResults();
