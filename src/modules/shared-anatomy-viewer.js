@@ -82,7 +82,7 @@ function smoothFemaleSkinSurface(skin, THREE) {
       const rightBreast = Math.exp(-(
         Math.pow((world.x - (center.x + breastOffsetX)) / breastRadiusX, 2) +
         Math.pow((world.y - breastY) / breastRadiusY, 2)
-      ) * 1.35);
+      ) * 1.15);
       const breastFullness = (leftBreast + rightBreast) * chestFront;
       if (breastFullness > 0.001) {
         world.z += size.y * 0.105 * breastFullness;
