@@ -396,7 +396,7 @@ const createSkinMicrotexture = THREE => {
     float herSlitY = abs(herNY - 0.405);
     float herSlit = (1.0 - smoothstep(0.0009, 0.0018, herSlitX)) *
                     (1.0 - smoothstep(0.010, 0.020, herSlitY)) * herFront;
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.29, 0.095, 0.12), herSlit * 0.46);`);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22, 0.055, 0.08), herSlit * 0.58);`);
           };
           copy.customProgramCacheKey = () => "optimum-her-natural-skin-details-v1";
           copy.roughness = 0.78;
@@ -454,7 +454,7 @@ const createSkinMicrotexture = THREE => {
             const angle = (segment / segments) * Math.PI * 2;
             const x = Math.cos(angle) * radiusX * radius;
             const y = centerY + Math.sin(angle) * radiusY * radius;
-            const z = 0.005 + 0.015 * (1 - radius * radius);
+            const z = 0.078 + 0.008 * (1 - radius * radius);
             patchPositions.push(x, y, z);
             patchUvs.push(0.5 + x / (radiusX * 2), 0.5 + (y - centerY) / (radiusY * 2));
           }
