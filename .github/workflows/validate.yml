@@ -55,3 +55,10 @@ jobs:
           PLAYWRIGHT_MODULE=/tmp/her-playwright/node_modules/playwright/index.mjs \
             HER_TEST_URL=http://127.0.0.1:4173 \
             node tests/anatomy-centre-browser.mjs
+      - name: Upload female anatomy screenshot when browser checks fail
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: her-anatomy-browser-failure
+          path: /tmp/her-anatomy-failure.png
+          if-no-files-found: ignore
