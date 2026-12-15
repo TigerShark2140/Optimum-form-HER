@@ -39,8 +39,8 @@ try {
     };
   }));
   await page.goto(baseUrl + "/?anatomy-test=1", { waitUntil: "domcontentloaded" });
-  await page.locator('[data-go="anatomy-atlas"]').waitFor({ state: "visible", timeout: 30000 });
-  await page.locator('[data-go="anatomy-atlas"]').click();
+  await page.locator('[data-go="anatomy-atlas"]').first().waitFor({ state: "visible", timeout: 30000 });
+  await page.locator('[data-go="anatomy-atlas"]').first().click();
   await page.locator(".anatomy-centre-tabs").waitFor({ state: "visible", timeout: 30000 });
   await page.waitForFunction(() => document.querySelector("#muscle-model-status")?.textContent.includes("Female Anatomy Atlas ready"), { timeout: 120000 });
 
