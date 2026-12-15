@@ -275,6 +275,9 @@ const createSkinMicrotexture = THREE => {
         if (group) group.visible = false;
       }
       const skinMicrotexture = createSkinMicrotexture(THREE);
+      const skinBounds = new THREE.Box3().setFromObject(skin);
+      const skinSize = skinBounds.getSize(new THREE.Vector3());
+      const skinCenter = skinBounds.getCenter(new THREE.Vector3());
       skin.traverse(object => {
         object.visible = true;
         if (!object.isMesh) return;
@@ -291,6 +294,40 @@ const createSkinMicrotexture = THREE => {
           copy.metalness = 0;
           copy.bumpMap = skinMicrotexture;
           copy.bumpScale = 0.0045;
+          // Warm the source model's grayscale diffuse appearance without replacing its texture detail.
+          copy.onBeforeCompile = shader => {
+            shader.uniforms.herSkinBounds = { value: new THREE.Vector4(skinCenter.x, skinBounds.min.y, skinSize.x, skinSize.y) };
+            shader.uniforms.herSkinFront = { value: skinBounds.max.z };
+            shader.vertexShader = shader.vertexShader
+              .replace("#include <common>", "#include <common>\\nvarying vec3 vHerSkinWorld;")
+              .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\\nvHerSkinWorld = worldPosition.xyz;");
+            shader.fragmentShader = shader.fragmentShader
+              .replace("#include <common>", "#include <common>\\nvarying vec3 vHerSkinWorld;\\nuniform vec4 herSkinBounds;\\nuniform float herSkinFront;")
+              .replace("#include <color_fragment>", `#include <color_fragment>
+    // A restrained warm undertone makes the reference skin read as human rather than grey.
+    diffuseColor.rgb *= vec3(1.16, 0.91, 0.80);
+    float herNX = (vHerSkinWorld.x - herSkinBounds.x) / max(herSkinBounds.z, 0.001);
+    float herNY = (vHerSkinWorld.y - herSkinBounds.y) / max(herSkinBounds.w, 0.001);
+    float herFront = step(herSkinFront - herSkinBounds.w * 0.075, vHerSkinWorld.z);
+    // Subtle areolar tone variation, mirrored across the chest.
+    float herChestY = 0.735;
+    float herNippleL = length(vec2((herNX - 0.455) * 2.1, (herNY - herChestY) * 2.0));
+    float herNippleR = length(vec2((herNX - 0.545) * 2.1, (herNY - herChestY) * 2.0));
+    float herAreola = (1.0 - smoothstep(0.010, 0.021, min(herNippleL, herNippleR))) * herFront;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.34, 0.34), herAreola * 0.42);
+    // A fine, understated external-anatomy landmark for educational reference.
+    float herPelvisY = 0.405;
+    float herSlitX = abs(herNX - 0.5);
+    float herSlitY = abs(herNY - herPelvisY);
+    float herSlit = (1.0 - smoothstep(0.0018, 0.0045, herSlitX)) *
+                    (1.0 - smoothstep(0.018, 0.030, herSlitY)) * herFront;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.43, 0.20, 0.23), herSlit * 0.58);`);
+            shader.vertexShader = shader.vertexShader.replace(
+              "#include <worldpos_vertex>",
+              "#include <worldpos_vertex>\\nvHerSkinWorld = worldPosition.xyz;"
+            );
+          };
+          copy.customProgramCacheKey = () => "optimum-her-natural-skin-details-v1";
           if ("sheen" in copy) {
             copy.sheen = 0.16;
             copy.sheenRoughness = 0.88;
