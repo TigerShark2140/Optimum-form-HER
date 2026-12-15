@@ -56,6 +56,8 @@ try {
   assert.ok(initial.smoothedSkinVertices > 0, "the female skin surface should be smoothed over the external pubic area");
   assert.equal(await page.locator('[data-preset="skin"]').textContent(), "Skin");
   assert.ok(initial.bodySize && initial.bodySize.y > 0, "female anatomy body bounds should be measurable");
+  assert.ok(initial.breastShapeDiagnostics?.breastVertexCount > 0, "the female chest should have localized breast shaping");
+  assert.ok(initial.breastShapeDiagnostics?.maxBreastDisplacement > 0.15, "the fuller breast contour should be visible in the shaped geometry");
   assert.equal(await page.locator("[data-layer]").count(), 6, "all six layer controls should be present");
   assert.ok(requests.some(url => url.includes("anatomy-female.glb")), "the female GLB should be requested");
   assert.ok(!requests.some(url => url.includes("anatomy-male.glb")), "HER must never request the male GLB");
