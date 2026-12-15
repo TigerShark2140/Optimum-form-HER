@@ -365,7 +365,7 @@ function showScreen(name, options={}) {
   currentScreen=name;
   main.dataset.currentScreen=name;
   const backButton=document.querySelector("#screen-back");if(backButton)backButton.hidden=name==="home";
-  nav.hidden = ["workout","kegel","aerobics","yoga"].includes(name);
+  nav.hidden = ["workout","kegel","aerobics","yoga","anatomy-atlas"].includes(name);
   const templateName = name === "muscle-recovery" ? "anatomy-atlas" : name;
   main.innerHTML = document.querySelector(`template[data-template="${templateName}"]`)?.innerHTML || "";
   main.focus({preventScroll:true});
