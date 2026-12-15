@@ -39,6 +39,28 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
     renderer.render(scene, camera);
   };
   const materialList = material => Array.isArray(material) ? material : [material];
+const createSkinMicrotexture = THREE => {
+  const size = 256;
+  const pixels = new Uint8Array(size * size);
+  let seed = 73421;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const fine = ((seed >>> 24) / 255 - 0.5) * 13;
+      const wave = Math.sin(x * 0.19 + Math.sin(y * 0.07)) * 1.8 + Math.sin(y * 0.13 + Math.cos(x * 0.05)) * 1.5;
+      pixels[y * size + x] = Math.max(0, Math.min(255, 128 + fine + wave));
+    }
+  }
+  const texture = new THREE.DataTexture(pixels, size, size, THREE.RedFormat);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(3, 3);
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.needsUpdate = true;
+  return texture;
+};
   const setSkinPresentation = () => {
     if (!skin) return;
     const wearing = visibility.underwear && !visibility.skin;
@@ -264,6 +286,14 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
           copy.transparent = false;
           copy.opacity = 1;
           copy.depthWrite = true;
+          copy.roughness = 0.78;
+          copy.metalness = 0;
+          copy.bumpMap = createSkinMicrotexture(THREE);
+          copy.bumpScale = 0.0045;
+          if ("sheen" in copy) {
+            copy.sheen = 0.16;
+            copy.sheenRoughness = 0.88;
+          }
           copy.needsUpdate = true;
           return copy;
         });
