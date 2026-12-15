@@ -256,7 +256,8 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
         object.visible = true;
         if (!object.isMesh) return;
         object.frustumCulled = false;
-        object.userData.herSkinMaterials = materialList(object.material).map(material => {
+        const originalMaterial = object.material;
+        const skinMaterials = materialList(originalMaterial).map(material => {
           const copy = material.clone();
           copy.side = THREE.DoubleSide;
           copy.visible = true;
@@ -266,7 +267,9 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
           copy.needsUpdate = true;
           return copy;
         });
-        object.userData.herBriefMaterials = object.userData.herSkinMaterials.map(material => makeBriefMaterial(material, new THREE.Box3().setFromObject(skin), THREE));
+        const briefMaterials = skinMaterials.map(material => makeBriefMaterial(material, new THREE.Box3().setFromObject(skin), THREE));
+        object.userData.herSkinMaterials = Array.isArray(originalMaterial) ? skinMaterials : skinMaterials[0];
+        object.userData.herBriefMaterials = Array.isArray(originalMaterial) ? briefMaterials : briefMaterials[0];
       });
       const bounds = new THREE.Box3().setFromObject(skin);
       center = bounds.getCenter(new THREE.Vector3());
@@ -276,14 +279,20 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
       fat.scale.setScalar(0.972);
       fat.traverse(object => {
         if (!object.isMesh) return;
-        object.material = materialList(object.material).map(material => {
+        const originalMaterial = object.material;
+        const fatMaterials = materialList(originalMaterial).map(material => {
           const copy = material.clone();
           copy.color = new THREE.Color("#dfbd83");
           copy.side = THREE.DoubleSide;
+          copy.visible = true;
+          copy.transparent = false;
+          copy.opacity = 1;
+          copy.depthWrite = true;
           copy.emissive = new THREE.Color("#4a3218");
           copy.emissiveIntensity = 0.06;
           return copy;
         });
+        object.material = Array.isArray(originalMaterial) ? fatMaterials : fatMaterials[0];
       });
       tendons = modelRoot.getObjectByName("tendons") || new THREE.Group();
       tendons.name = "her-female-tendons";
