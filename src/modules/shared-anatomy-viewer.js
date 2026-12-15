@@ -123,7 +123,7 @@ function smoothFemaleSkinSurface(skin, THREE) {
     geometry.computeBoundingSphere();
     object.geometry = geometry;
   });
-  return { modifiedVertices, diagnostics };
+  return { modifiedVertices, diagnostics, chestWidth: measuredChestWidth };
 }
 
 export async function mountSharedAnatomyViewer(root, onSelect, onReady, options = {}) {
@@ -399,6 +399,7 @@ const createSkinMicrotexture = THREE => {
       const skinMicrotexture = createSkinMicrotexture(THREE);
       const skinDetailBounds = new THREE.Box3().setFromObject(skin);
       const skinDetailSize = skinDetailBounds.getSize(new THREE.Vector3());
+      const measuredChestWidth = smoothingResult.chestWidth || skinDetailSize.x * 0.34;
       const breastLandmarks = {
         centerX: (skinDetailBounds.min.x + skinDetailBounds.max.x) / 2,
         centerY: skinDetailBounds.min.y + skinDetailSize.y * 0.70,
