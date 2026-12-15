@@ -142,9 +142,9 @@ const createSkinMicrotexture = THREE => {
     });
     if (skinPatch) {
       skinPatch.visible = !wearing;
-      skinPatch.material.transparent = translucent && !wearing;
-      skinPatch.material.opacity = translucent && !wearing ? 0.22 : 1;
-      skinPatch.material.depthWrite = !(translucent && !wearing);
+      skinPatch.material.transparent = true;
+      skinPatch.material.opacity = translucent && !wearing ? 0.22 : 0.58;
+      skinPatch.material.depthWrite = false;
       skinPatch.material.needsUpdate = true;
     }
   };
@@ -438,66 +438,30 @@ const createSkinMicrotexture = THREE => {
         object.material = Array.isArray(originalMaterial) ? fatMaterials : fatMaterials[0];
       });
 
-      // The female reference skin mesh leaves the central external-pelvis area open.
-      // Add a small curved skin surface there so the clinical midline landmark has
-      // actual skin beneath it. It is deliberately excluded from the fat shell and
-      // hidden whenever the blue boxer-brief presentation is active.
+      // Add a restrained, skin-only external anatomy landmark on the smoothed
+      // central pelvic surface. It is hidden with the blue boxer-brief layer.
       let skinMeshForPatch = null;
       skin.traverse(object => { if (object.isMesh && !skinMeshForPatch) skinMeshForPatch = object; });
       if (skinMeshForPatch) {
-        const patchGeometry = new THREE.BufferGeometry();
-        const patchPositions = [], patchUvs = [], patchIndices = [];
-        const rings = 12, segments = 48, radiusX = 0.07, radiusY = 0.08, centerY = -0.19;
-        for (let ring = 0; ring <= rings; ring++) {
-          const radius = ring / rings;
-          for (let segment = 0; segment <= segments; segment++) {
-            const angle = (segment / segments) * Math.PI * 2;
-            const x = Math.cos(angle) * radiusX * radius;
-            const y = centerY + Math.sin(angle) * radiusY * radius;
-            const z = 0.078 + 0.008 * (1 - radius * radius);
-            patchPositions.push(x, y, z);
-            patchUvs.push(0.5 + x / (radiusX * 2), 0.5 + (y - centerY) / (radiusY * 2));
-          }
-        }
-        for (let ring = 0; ring < rings; ring++) {
-          for (let segment = 0; segment < segments; segment++) {
-            const a = ring * (segments + 1) + segment;
-            const b = a + segments + 1;
-            patchIndices.push(a, b, a + 1, b, b + 1, a + 1);
-          }
-        }
-        patchGeometry.setAttribute("position", new THREE.Float32BufferAttribute(patchPositions, 3));
-        patchGeometry.setAttribute("uv", new THREE.Float32BufferAttribute(patchUvs, 2));
-        patchGeometry.setIndex(patchIndices);
-        patchGeometry.computeVertexNormals();
-        const sourceSkinMaterial = Array.isArray(skinMeshForPatch.userData.herSkinMaterials)
-          ? skinMeshForPatch.userData.herSkinMaterials[0]
-          : skinMeshForPatch.userData.herSkinMaterials;
-        if (sourceSkinMaterial) {
-          const patchMaterial = sourceSkinMaterial.clone();
-          patchMaterial.side = THREE.DoubleSide;
-          patchMaterial.transparent = true;
-          patchMaterial.opacity = 1;
-          patchMaterial.depthWrite = false;
-          patchMaterial.alphaTest = 0.01;
-          const skinPatchShader = patchMaterial.onBeforeCompile;
-          patchMaterial.onBeforeCompile = shader => {
-            skinPatchShader(shader);
-            shader.vertexShader = shader.vertexShader
-              .replace("void main() {", "varying vec2 vHerPatchUv;\\nvoid main() {")
-              .replace("#include <uv_vertex>", "#include <uv_vertex>\\nvHerPatchUv = uv;");
-            shader.fragmentShader = shader.fragmentShader
-              .replace("void main() {", "varying vec2 vHerPatchUv;\\nvoid main() {")
-              .replace("#include <alphatest_fragment>", "float herPatchRadius = length((vHerPatchUv - vec2(0.5)) * 2.0);\\ndiffuseColor.a *= 1.0 - smoothstep(0.72, 1.0, herPatchRadius);\\n#include <alphatest_fragment>");
-          };
-          patchMaterial.customProgramCacheKey = () => "optimum-her-pelvic-skin-patch-v2";
-          patchMaterial.needsUpdate = true;
-          skinPatch = new THREE.Mesh(patchGeometry, patchMaterial);
-          skinPatch.name = "her-external-anatomy-skin-detail";
-          skinPatch.frustumCulled = false;
-          skinPatch.renderOrder = 1;
-          skinMeshForPatch.add(skinPatch);
-        }
+        const slitShape = new THREE.Shape();
+        slitShape.moveTo(0, -0.025);
+        slitShape.bezierCurveTo(0.003, -0.012, 0.003, 0.012, 0, 0.025);
+        slitShape.bezierCurveTo(-0.003, 0.012, -0.003, -0.012, 0, -0.025);
+        const slitGeometry = new THREE.ShapeGeometry(slitShape, 24);
+        const slitMaterial = new THREE.MeshBasicMaterial({
+          color: "#96535a",
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.58,
+          depthWrite: false,
+          toneMapped: true
+        });
+        skinPatch = new THREE.Mesh(slitGeometry, slitMaterial);
+        skinPatch.name = "her-external-anatomy-skin-detail";
+        skinPatch.position.set(0, -0.19, 0.09);
+        skinPatch.frustumCulled = false;
+        skinPatch.renderOrder = 2;
+        skinMeshForPatch.add(skinPatch);
       }
 
       tendons = modelRoot.getObjectByName("tendons") || new THREE.Group();
