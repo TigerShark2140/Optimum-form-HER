@@ -236,7 +236,14 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
       const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
       const gltf = await loader.loadAsync(MODEL_URL);
       if (disposed || !host.isConnected) return;
-      modelRoot = gltf.scene;
+      const gltfRoot = gltf.scene;
+      if (gltfRoot.matrixAutoUpdate) gltfRoot.updateMatrix();
+      modelRoot = new THREE.Group();
+      modelRoot.name = "her-female-anatomy-root";
+      modelRoot.matrix.copy(gltfRoot.matrix);
+      modelRoot.matrixAutoUpdate = false;
+      for (const child of [...gltfRoot.children]) modelRoot.add(child);
+      modelRoot.visible = true;
       skin = modelRoot.getObjectByName("skin");
       muscles = modelRoot.getObjectByName("muscles");
       skeleton = modelRoot.getObjectByName("skeleton");
@@ -246,8 +253,14 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
         if (group) group.visible = false;
       }
       skin.traverse(object => {
+        object.visible = true;
         if (!object.isMesh) return;
-        object.userData.herSkinMaterials = materialList(object.material).map(material => material.clone());
+        object.frustumCulled = false;
+        object.userData.herSkinMaterials = materialList(object.material).map(material => {
+          const copy = material.clone();
+          copy.side = THREE.DoubleSide;
+          return copy;
+        });
         object.userData.herBriefMaterials = object.userData.herSkinMaterials.map(material => makeBriefMaterial(material, new THREE.Box3().setFromObject(skin), THREE));
       });
       const bounds = new THREE.Box3().setFromObject(skin);
@@ -261,6 +274,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
         object.material = materialList(object.material).map(material => {
           const copy = material.clone();
           copy.color = new THREE.Color("#dfbd83");
+          copy.side = THREE.DoubleSide;
           copy.emissive = new THREE.Color("#4a3218");
           copy.emissiveIntensity = 0.06;
           return copy;
@@ -272,6 +286,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
       modelRoot.add(fat);
       if (!modelRoot.getObjectByName("tendons")) modelRoot.add(tendons);
       scene.add(modelRoot);
+      scene.updateMatrixWorld(true);
       for (const [group, layer, kind] of [[muscles, "muscles", "muscle"], [skeleton, "skeleton", "bone"]]) {
         group.traverse(object => {
           object.visible = true;
