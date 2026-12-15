@@ -1,4 +1,4 @@
-const CACHE_NAME = "optimum-form-her-shell-v83";
+const CACHE_NAME = "optimum-form-her-shell-v84";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -59,11 +59,14 @@ self.addEventListener("activate", (event) => {
   ]));
 });
 
-
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const requestUrl = new URL(event.request.url);
   if (requestUrl.origin !== self.location.origin) return;
+
+  const isUpdateCritical =
+    event.request.mode === "navigate" ||
+    /\\.(?:html|js|mjs)$/.test(requestUrl.pathname);
 
   const networkFetch = fetch(event.request).then((response) => {
     if (response && response.ok) {
@@ -76,13 +79,19 @@ self.addEventListener("fetch", (event) => {
     return response;
   });
 
-  // Keep the refresh alive after a cache-first response has been returned.
-  event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined));
+  if (isUpdateCritical) {
+    // App entry points and JavaScript must prefer the current deployment.
+    // Retain the cached copy only as an offline fallback.
+    event.respondWith(
+      networkFetch.catch(() => caches.match(event.request))
+    );
+    return;
+  }
 
+  // Images, styles and other static assets can remain cache-first.
+  event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined));
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return networkFetch;
-    }).catch(() => networkFetch)
+    caches.match(event.request).then((cached) => cached || networkFetch)
+      .catch(() => networkFetch)
   );
 });
