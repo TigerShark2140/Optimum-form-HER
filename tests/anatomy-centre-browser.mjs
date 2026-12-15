@@ -77,7 +77,7 @@ try {
   await page.locator('[data-anatomy-tab="recovery"]').click();
   await page.waitForFunction(() => document.querySelector("#muscle-selected-detail")?.textContent.includes("Last trained") || document.querySelector("#muscle-selected-detail")?.textContent.includes("No completed session"));
   await page.locator('[data-anatomy-tab="training"]').click();
-  assert.ok(await page.locator("#training-selected-label").textContent().then(value => value.includes(muscleSelection.name) || value.length > 0));
+  assert.ok(await page.locator("#anatomy-panel-training #training-selected-label").first().textContent().then(value => value.includes(muscleSelection.name) || value.length > 0));
 
   await page.locator('[data-layer="muscles"]').uncheck();
   await page.locator('[data-layer="skeleton"]').check();
