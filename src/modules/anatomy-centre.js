@@ -163,7 +163,7 @@ export async function renderAnatomyCentre(root, options = {}) {
     event.currentTarget.setAttribute("aria-expanded", String(!collapsed));
   });
   const screenChange = event => {
-    if (event.detail?.previous === "anatomy-centre" && event.detail?.screen !== "anatomy-centre") {
+    if (["anatomy-centre", "anatomy-atlas", "muscle-recovery"].includes(event.detail?.previous) && !["anatomy-centre", "anatomy-atlas", "muscle-recovery"].includes(event.detail?.screen)) {
       viewer?.dispose();
       window.removeEventListener("optimum-form-screen-change", screenChange);
     }
