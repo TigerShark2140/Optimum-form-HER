@@ -43,6 +43,8 @@ function smoothFemaleSkinSurface(skin, THREE) {
     const world = new THREE.Vector3();
     let minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
     const bands = [0, 0, 0, 0, 0, 0];
+    const bandZMax = Array(6).fill(-Infinity);
+    const bandZMin = Array(6).fill(Infinity);
     let centralFrontCount = 0;
     for (let i = 0; i < position.count; i++) {
       local.fromBufferAttribute(position, i);
@@ -52,7 +54,11 @@ function smoothFemaleSkinSurface(skin, THREE) {
       minZ = Math.min(minZ, world.z); maxZ = Math.max(maxZ, world.z);
       if (Math.abs(world.x - center.x) < size.x * 0.15 && world.z > center.z) {
         const bandIndex = Math.max(0, Math.min(5, Math.floor(yFraction * 10) - 2));
-        if (bandIndex >= 0 && bandIndex < bands.length) bands[bandIndex]++;
+        if (bandIndex >= 0 && bandIndex < bands.length) {
+          bands[bandIndex]++;
+          bandZMax[bandIndex] = Math.max(bandZMax[bandIndex], world.z);
+          bandZMin[bandIndex] = Math.min(bandZMin[bandIndex], world.z);
+        }
         if (yFraction >= 0.25 && yFraction <= 0.55) centralFrontCount++;
       }
       const xMask = 1 - smooth(halfWidth * 0.55, halfWidth, Math.abs(world.x - center.x));
@@ -65,7 +71,7 @@ function smoothFemaleSkinSurface(skin, THREE) {
       world.applyMatrix4(inverse);
       position.setXYZ(i, world.x, world.y, world.z);
     }
-    diagnostics.push({ name: object.name, type: object.type, isSkinnedMesh: Boolean(object.isSkinnedMesh), positionCount: position.count, minY, maxY, minZ, maxZ, centralFrontCount, bands });
+    diagnostics.push({ name: object.name, type: object.type, isSkinnedMesh: Boolean(object.isSkinnedMesh), positionCount: position.count, minY, maxY, minZ, maxZ, centralFrontCount, bands, bandZMin, bandZMax });
     position.needsUpdate = true;
     geometry.computeVertexNormals();
     geometry.computeBoundingBox();
