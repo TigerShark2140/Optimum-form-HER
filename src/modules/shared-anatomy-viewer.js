@@ -180,27 +180,21 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
     }
   };
 
-  const makeBriefMaterial = (source, bounds) => {
+  const makeBriefMaterial = (source, bounds, THREE) => {
     const material = source.clone();
     material.onBeforeCompile = shader => {
-      shader.uniforms.herBriefs = { value: new (window.THREE?.Vector4 || Object)(0, 0, 0, 0) };
+      const centerX = (bounds.min.x + bounds.max.x) / 2;
+      const width = (bounds.max.x - bounds.min.x) * 0.39;
+      const bottom = bounds.min.y + (bounds.max.y - bounds.min.y) * 0.365;
+      const top = bounds.min.y + (bounds.max.y - bounds.min.y) * 0.565;
+      shader.uniforms.herBriefs = { value: new THREE.Vector4(centerX, width, bottom, top) };
       shader.vertexShader = shader.vertexShader
         .replace("#include <common>", "#include <common>\nvarying vec3 vHerBriefWorld;")
         .replace("#include <begin_vertex>", "#include <begin_vertex>\nvHerBriefWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;");
       shader.fragmentShader = shader.fragmentShader
         .replace("#include <common>", "#include <common>\nvarying vec3 vHerBriefWorld;\nuniform vec4 herBriefs;")
         .replace("#include <color_fragment>", "#include <color_fragment>\nfloat herX = abs(vHerBriefWorld.x - herBriefs.x);\nfloat herWidth = herBriefs.y;\nfloat herBottom = herBriefs.z;\nfloat herTop = herBriefs.w;\nfloat herLegEdge = herBottom + 0.035 * smoothstep(herWidth * 0.48, herWidth, herX);\nfloat herMask = step(herX, herWidth) * step(herLegEdge, vHerBriefWorld.y) * step(vHerBriefWorld.y, herTop);\nvec3 herBlue = vec3(0.035, 0.19, 0.78);\ndiffuseColor.rgb = mix(diffuseColor.rgb, herBlue, herMask);");
-      const centerX = (bounds.min.x + bounds.max.x) / 2;
-      const width = (bounds.max.x - bounds.min.x) * 0.39;
-      const bottom = bounds.min.y + (bounds.max.y - bounds.min.y) * 0.365;
-      const top = bounds.min.y + (bounds.max.y - bounds.min.y) * 0.565;
-      material.userData.herBriefUniforms = [centerX, width, bottom, top];
       material.customProgramCacheKey = () => "optimum-her-painted-blue-boxer-briefs-v1";
-      const previousCompile = material.onBeforeCompile;
-      material.onBeforeCompile = (compiled, renderer) => {
-        previousCompile(compiled, renderer);
-        compiled.uniforms.herBriefs.value.set(...material.userData.herBriefUniforms);
-      };
     };
     material.needsUpdate = true;
     return material;
@@ -244,7 +238,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
       skin.traverse(object => {
         if (!object.isMesh) return;
         object.userData.herSkinMaterials = materialList(object.material).map(material => material.clone());
-        object.userData.herBriefMaterials = object.userData.herSkinMaterials.map(material => makeBriefMaterial(material, new THREE.Box3().setFromObject(skin)));
+        object.userData.herBriefMaterials = object.userData.herSkinMaterials.map(material => makeBriefMaterial(material, new THREE.Box3().setFromObject(skin), THREE));
       });
       const bounds = new THREE.Box3().setFromObject(skin);
       center = bounds.getCenter(new THREE.Vector3());
