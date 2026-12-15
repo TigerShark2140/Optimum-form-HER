@@ -54,9 +54,9 @@ function smoothFemaleSkinSurface(skin, THREE) {
   const measuredChestWidth = Number.isFinite(chestMinX) && Number.isFinite(chestMaxX)
     ? chestMaxX - chestMinX
     : size.x * 0.34;
-  const breastOffsetX = measuredChestWidth * 0.22;
-  const breastRadiusX = measuredChestWidth * 0.27;
-  const breastRadiusY = size.y * 0.105;
+  const breastOffsetX = measuredChestWidth * 0.23;
+  const breastRadiusX = measuredChestWidth * 0.34;
+  const breastRadiusY = size.y * 0.13;
   const breastY = bounds.min.y + size.y * 0.705;
   const diagnostics = [];
   skin.traverse(object => {
@@ -107,8 +107,8 @@ function smoothFemaleSkinSurface(skin, THREE) {
       ) * 0.9);
       const breastFullness = (leftBreast + rightBreast) * chestFront;
       if (breastFullness > 0.001) {
-        world.z += size.y * 0.24 * breastFullness;
-        world.x += (world.x < center.x ? -1 : 1) * measuredChestWidth * 0.035 * breastFullness;
+        world.z += size.y * 0.42 * breastFullness;
+        world.x += (world.x < center.x ? -1 : 1) * measuredChestWidth * 0.06 * breastFullness;
         changed = true;
       }
       world.applyMatrix4(inverse);
@@ -403,9 +403,9 @@ const createSkinMicrotexture = THREE => {
       const breastLandmarks = {
         centerX: (skinDetailBounds.min.x + skinDetailBounds.max.x) / 2,
         centerY: skinDetailBounds.min.y + skinDetailSize.y * 0.70,
-        offsetX: measuredChestWidth * 0.22,
-        radiusX: measuredChestWidth * 0.27,
-        radiusY: skinDetailSize.y * 0.105,
+        offsetX: measuredChestWidth * 0.23,
+        radiusX: measuredChestWidth * 0.34,
+        radiusY: skinDetailSize.y * 0.13,
         frontZ: (skinDetailBounds.min.z + skinDetailBounds.max.z) / 2,
         frontFade: skinDetailSize.z * 0.10
       };
@@ -475,7 +475,7 @@ const createSkinMicrotexture = THREE => {
                     (1.0 - smoothstep(0.010, 0.020, herSlitY)) * herFront;
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22, 0.055, 0.08), herSlit * 0.58);`);
           };
-          copy.customProgramCacheKey = () => "optimum-her-natural-skin-details-chest-landmarks-v2";
+          copy.customProgramCacheKey = () => "optimum-her-natural-skin-details-chest-landmarks-v3";
           copy.roughness = 0.78;
           copy.metalness = 0;
           copy.bumpMap = skinMicrotexture;
