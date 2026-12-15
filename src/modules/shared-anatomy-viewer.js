@@ -378,7 +378,7 @@ const createSkinMicrotexture = THREE => {
               .replace("#include <color_fragment>", `#include <color_fragment>
     float herNX = vHerSkinLocal.x * 0.5 + 0.5;
     float herNY = vHerSkinLocal.y * 0.5 + 0.5;
-    float herFront = smoothstep(0.018, 0.065, vHerSkinLocal.z);
+    float herFront = smoothstep(0.005, 0.025, vHerSkinLocal.z);
 
     // Small, softly blended areolae with a slightly deeper central nipple tone.
     float herAreolaL = length(vec2((herNX - 0.435) / 0.010, (herNY - 0.735) / 0.009));
@@ -447,14 +447,14 @@ const createSkinMicrotexture = THREE => {
       if (skinMeshForPatch) {
         const patchGeometry = new THREE.BufferGeometry();
         const patchPositions = [], patchUvs = [], patchIndices = [];
-        const rings = 12, segments = 48, radiusX = 0.03, radiusY = 0.05, centerY = -0.19;
+        const rings = 12, segments = 48, radiusX = 0.045, radiusY = 0.065, centerY = -0.19;
         for (let ring = 0; ring <= rings; ring++) {
           const radius = ring / rings;
           for (let segment = 0; segment <= segments; segment++) {
             const angle = (segment / segments) * Math.PI * 2;
             const x = Math.cos(angle) * radiusX * radius;
             const y = centerY + Math.sin(angle) * radiusY * radius;
-            const z = 0.02 + 0.025 * (1 - radius * radius);
+            const z = 0.005 + 0.020 * (1 - radius * radius);
             patchPositions.push(x, y, z);
             patchUvs.push(0.5 + x / (radiusX * 2), 0.5 + (y - centerY) / (radiusY * 2));
           }
