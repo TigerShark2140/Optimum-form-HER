@@ -447,14 +447,14 @@ const createSkinMicrotexture = THREE => {
       if (skinMeshForPatch) {
         const patchGeometry = new THREE.BufferGeometry();
         const patchPositions = [], patchUvs = [], patchIndices = [];
-        const rings = 12, segments = 48, radiusX = 0.045, radiusY = 0.065, centerY = -0.19;
+        const rings = 12, segments = 48, radiusX = 0.07, radiusY = 0.08, centerY = -0.19;
         for (let ring = 0; ring <= rings; ring++) {
           const radius = ring / rings;
           for (let segment = 0; segment <= segments; segment++) {
             const angle = (segment / segments) * Math.PI * 2;
             const x = Math.cos(angle) * radiusX * radius;
             const y = centerY + Math.sin(angle) * radiusY * radius;
-            const z = 0.005 + 0.020 * (1 - radius * radius);
+            const z = 0.005 + 0.015 * (1 - radius * radius);
             patchPositions.push(x, y, z);
             patchUvs.push(0.5 + x / (radiusX * 2), 0.5 + (y - centerY) / (radiusY * 2));
           }
@@ -476,9 +476,21 @@ const createSkinMicrotexture = THREE => {
         if (sourceSkinMaterial) {
           const patchMaterial = sourceSkinMaterial.clone();
           patchMaterial.side = THREE.DoubleSide;
-          patchMaterial.transparent = false;
+          patchMaterial.transparent = true;
           patchMaterial.opacity = 1;
-          patchMaterial.depthWrite = true;
+          patchMaterial.depthWrite = false;
+          patchMaterial.alphaTest = 0.01;
+          const skinPatchShader = patchMaterial.onBeforeCompile;
+          patchMaterial.onBeforeCompile = shader => {
+            skinPatchShader(shader);
+            shader.vertexShader = shader.vertexShader
+              .replace("void main() {", "varying vec2 vHerPatchUv;\\nvoid main() {")
+              .replace("#include <uv_vertex>", "#include <uv_vertex>\\nvHerPatchUv = uv;");
+            shader.fragmentShader = shader.fragmentShader
+              .replace("void main() {", "varying vec2 vHerPatchUv;\\nvoid main() {")
+              .replace("#include <alphatest_fragment>", "float herPatchRadius = length((vHerPatchUv - vec2(0.5)) * 2.0);\\ndiffuseColor.a *= 1.0 - smoothstep(0.72, 1.0, herPatchRadius);\\n#include <alphatest_fragment>");
+          };
+          patchMaterial.customProgramCacheKey = () => "optimum-her-pelvic-skin-patch-v2";
           patchMaterial.needsUpdate = true;
           skinPatch = new THREE.Mesh(patchGeometry, patchMaterial);
           skinPatch.name = "her-external-anatomy-skin-detail";
