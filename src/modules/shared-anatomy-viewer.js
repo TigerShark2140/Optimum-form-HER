@@ -129,7 +129,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
   };
   const setView = view => {
     if (!camera || !controls || !center || !bodySize) return false;
-    const distance = modelScale * 2.6;
+    const distance = modelScale * 2.2;
     if (view === "front") camera.position.set(center.x, center.y, center.z + distance);
     else if (view === "back") camera.position.set(center.x, center.y, center.z - distance);
     else if (view === "side") camera.position.set(center.x + distance, center.y, center.z);
@@ -333,7 +333,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
       center = allBounds.getCenter(new THREE.Vector3());
       bodySize = allBounds.getSize(new THREE.Vector3());
       modelScale = Math.max(bodySize.x, bodySize.y, bodySize.z, 0.1);
-      camera.position.set(center.x + modelScale * 0.12, center.y + modelScale * 0.08, center.z + modelScale * 2.6);
+      camera.position.set(center.x + modelScale * 0.12, center.y + modelScale * 0.08, center.z + modelScale * 2.2);
       camera.near = Math.max(0.001, modelScale / 1000);
       camera.far = modelScale * 20;
       camera.updateProjectionMatrix();
