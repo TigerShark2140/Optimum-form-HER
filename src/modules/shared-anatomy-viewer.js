@@ -115,9 +115,9 @@ function smoothFemaleSkinSurface(skin, THREE) {
       ));
       const breastFullness = Math.max(leftBreast, rightBreast) * chestFront;
       if (breastFullness > 0.025) {
-        const forwardDisplacement = size.y * 0.055 * breastFullness;
+        const forwardDisplacement = size.y * 0.085 * breastFullness;
         world.z += forwardDisplacement;
-        world.x += (world.x < center.x ? -1 : 1) * measuredChestWidth * 0.025 * breastFullness;
+        world.x += (world.x < center.x ? -1 : 1) * measuredChestWidth * 0.032 * breastFullness;
         breastVertexCount++;
         maxBreastDisplacement = Math.max(maxBreastDisplacement, forwardDisplacement);
         changed = true;
