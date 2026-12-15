@@ -374,13 +374,13 @@ const createSkinMicrotexture = THREE => {
     float herFront = smoothstep(0.018, 0.065, vHerSkinLocal.z);
 
     // Small, softly blended areolae with a slightly deeper central nipple tone.
-    float herAreolaL = length(vec2((herNX - 0.455) / 0.025, (herNY - 0.735) / 0.009));
-    float herAreolaR = length(vec2((herNX - 0.545) / 0.025, (herNY - 0.735) / 0.009));
+    float herAreolaL = length(vec2((herNX - 0.435) / 0.014, (herNY - 0.735) / 0.009));
+    float herAreolaR = length(vec2((herNX - 0.565) / 0.014, (herNY - 0.735) / 0.009));
     float herAreola = (1.0 - smoothstep(0.72, 1.0, min(herAreolaL, herAreolaR))) * herFront;
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.52, 0.20, 0.23), herAreola * 0.34);
 
-    float herNippleL = length(vec2((herNX - 0.455) / 0.0055, (herNY - 0.735) / 0.003));
-    float herNippleR = length(vec2((herNX - 0.545) / 0.0055, (herNY - 0.735) / 0.003));
+    float herNippleL = length(vec2((herNX - 0.435) / 0.0035, (herNY - 0.735) / 0.003));
+    float herNippleR = length(vec2((herNX - 0.565) / 0.0035, (herNY - 0.735) / 0.003));
     float herNipple = (1.0 - smoothstep(0.55, 1.0, min(herNippleL, herNippleR))) * herFront;
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.38, 0.105, 0.14), herNipple * 0.42);
 
