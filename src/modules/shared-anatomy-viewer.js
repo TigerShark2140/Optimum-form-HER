@@ -412,6 +412,7 @@ const createSkinMicrotexture = THREE => {
             shader.uniforms.herBreastOffsetX = { value: breastLandmarks.offsetX };
             shader.uniforms.herFrontZ = { value: breastLandmarks.frontZ };
             shader.uniforms.herFrontFade = { value: breastLandmarks.frontFade };
+            shader.uniforms.herSlitCenterY = { value: skinDetailBounds.min.y + skinDetailSize.y * 0.405 };
             shader.vertexShader = shader.vertexShader
               .replace("#include <common>", "#include <common>\\nvarying vec3 vHerSkinWorld;")
               .replace("#include <begin_vertex>", "#include <begin_vertex>\\nvHerSkinWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;");
@@ -446,7 +447,7 @@ const createSkinMicrotexture = THREE => {
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.48, 0.14, 0.19), herNipple * 0.62);
 
     float herSlitX = abs(vHerSkinWorld.x - herCenterX);
-    float herSlitY = abs(vHerSkinWorld.y - (skinDetailBounds.min.y + skinDetailSize.y * 0.405));
+    float herSlitY = abs(vHerSkinWorld.y - herSlitCenterY);
     float herSlit = (1.0 - smoothstep(0.0009, 0.0018, herSlitX)) *
                     (1.0 - smoothstep(0.010, 0.020, herSlitY)) * herFront;
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22, 0.055, 0.08), herSlit * 0.58);`);
