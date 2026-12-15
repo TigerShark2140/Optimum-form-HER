@@ -23,9 +23,9 @@ function smoothFemaleSkinSurface(skin, THREE) {
   const size = bounds.getSize(new THREE.Vector3());
   const center = bounds.getCenter(new THREE.Vector3());
   const halfWidth = size.x * 0.12;
-  const lowerY = bounds.min.y + size.y * 0.42;
-  const upperY = bounds.min.y + size.y * 0.52;
-  const flattenZ = bounds.max.z - size.z * 0.10;
+  const lowerY = bounds.min.y + size.y * 0.32;
+  const upperY = bounds.min.y + size.y * 0.45;
+  const flattenZ = bounds.max.z - size.z * 0.18;
   const edgeY = size.y * 0.018;
   const edgeZ = size.z * 0.035;
   const smooth = (a, b, value) => {
