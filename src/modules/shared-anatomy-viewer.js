@@ -312,12 +312,19 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
           while (structureNode.parent && structureNode.parent !== group) structureNode = structureNode.parent;
           object.userData.structureName = structureNode.name || object.name;
           if (kind === "muscle") object.userData.regionId = getMuscleRegionForStructure(object.userData.structureName);
-          object.material = materialList(object.material).map(material => {
+          const originalMaterial = object.material;
+          const layerMaterials = materialList(originalMaterial).map(material => {
             const copy = material.clone();
             copy.side = THREE.DoubleSide;
+            copy.visible = true;
+            copy.transparent = false;
+            copy.opacity = 1;
+            copy.depthWrite = true;
+            copy.needsUpdate = true;
             if (copy.emissive) copy.emissive.set("#000000");
             return copy;
           });
+          object.material = Array.isArray(originalMaterial) ? layerMaterials : layerMaterials[0];
           if (kind === "muscle") muscleMeshes.push(object);
           else skeletalMeshes.push(object);
         });
