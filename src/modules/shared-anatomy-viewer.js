@@ -442,6 +442,12 @@ const createSkinMicrotexture = THREE => {
           // its existing maps/vertex colours by a warm, natural skin base tint.
           // Keep this on the skin material only; the blue briefs use their own shader.
           copy.color.set("#d8a88d");
+          // The source GLB's vertex colors/base texture are near-black in the
+          // female reference asset. They multiply the material tint to black,
+          // hiding every anatomical detail in the browser preview. Use the
+          // explicit HER skin base tint and generated microtexture instead.
+          copy.vertexColors = false;
+          copy.map = null;
           // Localized, low-contrast external anatomy details belong to the skin
           // presentation only. The separate boxer-brief material replaces this shader.
           copy.onBeforeCompile = shader => {
