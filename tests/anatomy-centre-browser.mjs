@@ -50,6 +50,7 @@ try {
   assert.ok(initial.mappedMuscleMeshCount > 0, "female muscle groups should map to recovery regions: " + JSON.stringify(initial.muscleNames));
   assert.ok(initial.boneMeshCount > 0, "female bone meshes should be selectable");
   console.log("Initial female model state:", JSON.stringify(initial));
+  await page.screenshot({ path: "/tmp/her-anatomy-success.png", fullPage: true });
   assert.ok(initial.renderedTriangles > 0, "the female anatomy model must render visible geometry");
   assert.ok(initial.bodySize && initial.bodySize.y > 0, "female anatomy body bounds should be measurable");
   assert.equal(await page.locator("[data-layer]").count(), 6, "all six layer controls should be present");
