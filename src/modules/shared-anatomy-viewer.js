@@ -143,7 +143,7 @@ const createSkinMicrotexture = THREE => {
     if (skinPatch) {
       skinPatch.visible = !wearing;
       skinPatch.material.transparent = true;
-      skinPatch.material.opacity = translucent && !wearing ? 0.22 : 0.58;
+      skinPatch.material.opacity = translucent && !wearing ? 0.22 : 0.65;
       skinPatch.material.depthWrite = false;
       skinPatch.material.needsUpdate = true;
     }
@@ -444,15 +444,15 @@ const createSkinMicrotexture = THREE => {
       skin.traverse(object => { if (object.isMesh && !skinMeshForPatch) skinMeshForPatch = object; });
       if (skinMeshForPatch) {
         const slitShape = new THREE.Shape();
-        slitShape.moveTo(0, -0.025);
-        slitShape.bezierCurveTo(0.003, -0.012, 0.003, 0.012, 0, 0.025);
-        slitShape.bezierCurveTo(-0.003, 0.012, -0.003, -0.012, 0, -0.025);
+        slitShape.moveTo(0, -0.03);
+        slitShape.bezierCurveTo(0.0045, -0.015, 0.0045, 0.015, 0, 0.03);
+        slitShape.bezierCurveTo(-0.0045, 0.015, -0.0045, -0.015, 0, -0.03);
         const slitGeometry = new THREE.ShapeGeometry(slitShape, 24);
         const slitMaterial = new THREE.MeshBasicMaterial({
-          color: "#96535a",
+          color: "#8f4851",
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: 0.58,
+          opacity: 0.65,
           depthWrite: false,
           toneMapped: true
         });
