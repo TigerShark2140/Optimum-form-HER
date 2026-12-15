@@ -314,19 +314,15 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
           getState: () => ({ loaded, visibility: { ...visibility }, muscleMeshCount: muscleMeshes.length, boneMeshCount: skeletalMeshes.length, lastSelection }),
           pickPoint(layer) {
             const targets = layer === "skeleton" ? skeletalMeshes : muscleMeshes;
-            for (const mesh of targets) {
-              if (!mesh.geometry) continue;
-              if (layer !== "skeleton" && !mesh.userData.regionId) continue;
-              mesh.updateWorldMatrix(true, false);
-              if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
-              const point = mesh.geometry.boundingSphere.center.clone().applyMatrix4(mesh.matrixWorld).project(camera);
-              if (point.z < -1 || point.z > 1 || Math.abs(point.x) > 0.92 || Math.abs(point.y) > 0.92) continue;
-              pointer.set(point.x, point.y);
-              raycaster.setFromCamera(pointer, camera);
-              const hit = raycaster.intersectObjects(targets, true)[0];
-              if (!hit) continue;
-              const rect = renderer.domElement.getBoundingClientRect();
-              return { x: rect.left + (point.x + 1) * rect.width / 2, y: rect.top + (1 - point.y) * rect.height / 2, name: hit.object.name };
+            const rect = renderer.domElement.getBoundingClientRect();
+            for (let y = 0.65; y >= -0.65; y -= 0.1) {
+              for (let x = -0.55; x <= 0.55; x += 0.1) {
+                pointer.set(x, y);
+                raycaster.setFromCamera(pointer, camera);
+                const hits = raycaster.intersectObjects(targets, true);
+                const hit = hits.find(item => layer === "skeleton" || item.object.userData.regionId);
+                if (hit) return { x: rect.left + (x + 1) * rect.width / 2, y: rect.top + (1 - y) * rect.height / 2, name: hit.object.name };
+              }
             }
             return null;
           }
