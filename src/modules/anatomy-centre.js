@@ -101,6 +101,9 @@ export async function renderAnatomyCentre(root, options = {}) {
     recoveryHighlights = event.detail;
     if (viewerReady) viewerApi?.send({ type: "optimum-anatomy-recovery-highlights", ...recoveryHighlights });
   });
+  panelRoots.recovery.addEventListener("optimum-muscle-region-select", event => {
+    if (viewerReady && event.detail?.regionId) viewerApi?.selectRegion(event.detail.regionId);
+  });
 
   await Promise.all([
     renderMuscleRecovery(panelRoots.recovery, { sharedViewer: true }),
