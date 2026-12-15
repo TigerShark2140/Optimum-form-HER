@@ -1,5 +1,6 @@
 import { getAllRecords, getRecord, putRecord } from "../core/database.js";
 import { EXERCISES, EXPANDED_PROGRAM_EXERCISES } from "./workout.js";
+import { getRecoveryRecommendations } from "./anatomy-recommendations.js";
 
 const MODEL_URL = new URL("../../assets/anatomy/anatomy-female.glb", import.meta.url).href;
 const THREE_LOADER_URL = "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
@@ -9,20 +10,20 @@ const OVERRIDES_ID = "muscle-recovery-overrides";
 const DISPLAY_ID = "muscle-recovery-display";
 
 export const MUSCLE_REGIONS = Object.freeze([
-  {id:"chest",label:"Chest",baseHours:48,exercise:/chest|pectoral|pecs/i,mesh:/pectoral|serratus/i},
-  {id:"shoulders",label:"Shoulders",baseHours:42,exercise:/shoulder|deltoid/i,mesh:/deltoid|supraspinatus|infraspinatus|subscapularis|teres_minor|rotator/i},
+  {id:"chest",label:"Chest",baseHours:48,exercise:/chest|pectoral|pecs/i,mesh:/chest_muscles|pectoral|serratus/i},
+  {id:"shoulders",label:"Shoulders",baseHours:42,exercise:/shoulder|deltoid/i,mesh:/shoulder_muscles|shoulder_girdle|rotator_cuff|deltoid|supraspinatus|infraspinatus|subscapularis|teres_minor|rotator/i},
   {id:"triceps",label:"Triceps",baseHours:36,exercise:/triceps/i,mesh:/triceps/i},
   {id:"biceps",label:"Biceps",baseHours:36,exercise:/biceps/i,mesh:/biceps_brachii|brachialis/i},
-  {id:"forearms",label:"Forearms & grip",baseHours:30,exercise:/forearm|grip/i,mesh:/brachioradialis|flexor_carpi|flexor_digitorum|extensor_carpi|extensor_digitorum|pronator|supinator/i},
+  {id:"forearms",label:"Forearms & grip",baseHours:30,exercise:/forearm|grip/i,mesh:/forearm_muscles|hand_muscles|brachioradialis|flexor_carpi|flexor_digitorum|extensor_carpi|extensor_digitorum|pronator|supinator/i},
   {id:"lats",label:"Lats",baseHours:48,exercise:/\blats?\b|latissimus/i,mesh:/latissimus|teres_major/i},
-  {id:"upper-back",label:"Upper back",baseHours:48,exercise:/upper back|trapezius|rhomboid/i,mesh:/trapezius|rhomboid|levator_scapulae/i},
+  {id:"upper-back",label:"Upper back",baseHours:48,exercise:/upper back|trapezius|rhomboid/i,mesh:/back_muscles|trapezius|rhomboid|levator_scapulae/i},
   {id:"lower-back",label:"Lower back",baseHours:42,exercise:/lower back|erector spinae/i,mesh:/erector_spinae|longissimus|iliocostalis|quadratus_lumborum/i},
-  {id:"core",label:"Core & abdominals",baseHours:36,exercise:/core|abdom|trunk|stabiliz/i,mesh:/rectus_abdominis|oblique|transversus_abdominis|abdominal|multifidus/i},
-  {id:"glutes",label:"Glutes",baseHours:48,exercise:/glute|hip extens/i,mesh:/gluteus/i},
-  {id:"quadriceps",label:"Quadriceps",baseHours:48,exercise:/quadriceps|\bquads?\b/i,mesh:/rectus_femoris|vastus/i},
-  {id:"hamstrings",label:"Hamstrings",baseHours:48,exercise:/hamstring/i,mesh:/biceps_femoris|semitendinosus|semimembranosus/i},
+  {id:"core",label:"Core & abdominals",baseHours:36,exercise:/core|abdom|trunk|stabiliz/i,mesh:/abdominal_muscles|rectus_abdominis|oblique|transversus_abdominis|abdominal|multifidus/i},
+  {id:"glutes",label:"Glutes",baseHours:48,exercise:/glute|hip extens/i,mesh:/gluteal|gluteus/i},
+  {id:"quadriceps",label:"Quadriceps",baseHours:48,exercise:/quadriceps|\bquads?\b/i,mesh:/quadriceps|rectus_femoris|vastus/i},
+  {id:"hamstrings",label:"Hamstrings",baseHours:48,exercise:/hamstring/i,mesh:/hamstrings|biceps_femoris|semitendinosus|semimembranosus/i},
   {id:"adductors",label:"Inner thighs",baseHours:40,exercise:/adductor|inner thigh/i,mesh:/adductor/i},
-  {id:"calves",label:"Calves",baseHours:36,exercise:/calf|calves|gastrocnemius|soleus/i,mesh:/gastrocnemius|soleus|tibialis_posterior|fibularis/i}
+  {id:"calves",label:"Calves",baseHours:36,exercise:/calf|calves|gastrocnemius|soleus/i,mesh:/calf_|shin_muscles|gastrocnemius|soleus|tibialis_posterior|fibularis/i}
 ]);
 
 const STATUS = Object.freeze({
@@ -286,6 +287,78 @@ async function mountAnatomyViewer(root,getRegions,highlightEnabled,onSelect,onRe
   root.addEventListener("DOMNodeRemoved",dispose,{once:true});
 }
 
+
+async function renderSharedRecoveryPanel(root, sessions, overrides, displayRecord) {
+  let regions = calculateMuscleRecovery(sessions, Date.now(), overrides);
+  let highlightEnabled = displayRecord?.value?.highlights !== false;
+  let selectedRegionId = null;
+  const summary = root.querySelector("#muscle-recovery-summary");
+  const detail = root.querySelector("#muscle-selected-detail");
+  const list = root.querySelector("#muscle-region-list");
+  const toggle = root.querySelector("#muscle-highlights-toggle");
+  const publishHighlights = () => root.dispatchEvent(new CustomEvent("optimum-muscle-highlights-change", { detail: { enabled: highlightEnabled, regions } }));
+  const renderSummary = () => {
+    const totals = getStatusSummary(regions);
+    summary.innerHTML = '<span><i style="--muscle-status:'+STATUS.red.color+'"></i>'+totals.red+' recovering</span><span><i style="--muscle-status:'+STATUS.yellow.color+'"></i>'+totals.yellow+' partial</span><span><i style="--muscle-status:'+STATUS.green.color+'"></i>'+totals.green+' estimated recovered</span><span><i style="--muscle-status:'+STATUS.unknown.color+'"></i>'+totals.unknown+' no data</span>';
+    list.innerHTML = regions.map(region => regionMarkup(region, selectedRegionId)).join("");
+    list.querySelectorAll("[data-muscle-region]").forEach(button => button.addEventListener("click", () => {
+      const regionId = button.dataset.muscleRegion;
+      const region = regions.find(item => item.id === regionId);
+      if (!region) return;
+      updateDetail(region.label, regionId);
+      root.dispatchEvent(new CustomEvent("optimum-muscle-region-select", { detail: { regionId } }));
+    }));
+  };
+  const updateDetail = (name, regionId, structure = null) => {
+    const region = regions.find(item => item.id === regionId);
+    selectedRegionId = region ? regionId : null;
+    if (!region) {
+      detail.innerHTML = '<h4>'+escapeHtml(name || "Select a muscle")+'</h4><p class="muted">'+(structure?.kind === "bone" ? "This bone is selectable in the female anatomy model. Recovery estimates apply to tracked muscle groups." : "Select an individual muscle or choose a muscle group below to see its recovery estimate and suggestions.")+'</p>';
+    } else {
+      const recommendations = getRecoveryRecommendations(regionId, region.status);
+      detail.innerHTML = '<div class="muscle-detail-heading"><span class="muscle-status-dot" style="--muscle-status:'+region.color+'"></span><div><h4>'+escapeHtml(name || region.label)+'</h4><p class="muted small-copy">'+escapeHtml(region.label)+' · '+(region.manual?"Manually corrected":"Automatic estimate")+'</p></div></div>'+
+        '<p><strong>'+region.statusLabel+'</strong>'+(region.lastTrainedAt?' · '+Math.round(region.progress)+'% estimated recovery':'')+'</p>'+
+        '<p class="muted small-copy">Last trained: '+dateLabel(region.lastTrainedAt)+' · '+region.recentSets+' sets in the last 7 days.</p>'+
+        (region.lastTrainedAt?'<p class="muted small-copy">'+(region.hoursRemaining?region.hoursRemaining+' estimated hours remaining':'Estimated recovery window reached')+'</p>':'<p class="muted small-copy">No completed session has been recorded for this group.</p>')+
+        '<h5>Recommended recovery activities</h5><ul class="anatomy-recovery-list">'+recommendations.map(item=>'<li>'+escapeHtml(item)+'</li>').join("")+'</ul>'+
+        '<div class="muscle-manual-controls"><span class="small-copy muted">Correct this estimate</span><button type="button" class="button secondary" data-muscle-correct="red">Recovering</button><button type="button" class="button secondary" data-muscle-correct="yellow">Partial</button><button type="button" class="button secondary" data-muscle-correct="green">Recovered</button><button type="button" class="text-button" data-muscle-correct="auto">Use estimate</button></div>';
+      detail.querySelectorAll("[data-muscle-correct]").forEach(button => button.addEventListener("click", async () => {
+        const value = button.dataset.muscleCorrect;
+        const next = { ...overrides };
+        if (value === "auto") delete next[regionId];
+        else next[regionId] = { status: value, updatedAt: new Date().toISOString() };
+        try {
+          await putRecord("settings", { id: OVERRIDES_ID, value: next, updatedAt: new Date().toISOString() });
+          Object.keys(overrides).forEach(key => delete overrides[key]);
+          Object.assign(overrides, next);
+          regions = calculateMuscleRecovery(sessions, Date.now(), overrides);
+          renderSummary();
+          updateDetail(name, regionId);
+          publishHighlights();
+        } catch (error) {
+          detail.insertAdjacentHTML("beforeend", '<p class="muted small-copy" role="alert">Could not save this correction. Your previous estimate remains available.</p>');
+          console.error("Muscle recovery correction:", error);
+        }
+      }));
+    }
+    renderSummary();
+  };
+  toggle.addEventListener("click", async () => {
+    highlightEnabled = !highlightEnabled;
+    toggle.textContent = "Highlights: " + (highlightEnabled ? "On" : "Off");
+    toggle.setAttribute("aria-pressed", String(highlightEnabled));
+    publishHighlights();
+    try { await putRecord("settings", { id: DISPLAY_ID, value: { highlights: highlightEnabled }, updatedAt: new Date().toISOString() }); }
+    catch (error) { console.error("Muscle recovery display preference:", error); }
+  });
+  root.addEventListener("optimum-anatomy-selection", event => {
+    const structure = event.detail?.structure;
+    if (structure) updateDetail(structure.name, event.detail.regionId, structure);
+  });
+  updateDetail("Select a muscle", null);
+  publishHighlights();
+}
+
 export async function renderHomeMuscleRecoveryWidget(root) {
   if(!root)return;
   try{
@@ -301,14 +374,14 @@ export async function renderHomeMuscleRecoveryWidget(root) {
       '<span><i style="--muscle-status:'+STATUS.yellow.color+'"></i><strong>'+summary.yellow+'</strong><small>Partial</small></span>'+
       '<span><i style="--muscle-status:'+STATUS.green.color+'"></i><strong>'+summary.green+'</strong><small>Estimated recovered</small></span>'+
       '<span><i style="--muscle-status:'+STATUS.unknown.color+'"></i><strong>'+summary.unknown+'</strong><small>No data</small></span>'+
-    '</div><p class="muted small-copy">Your muscle recovery colours update from completed workout history as time passes.</p><button type="button" class="button primary" data-go="muscle-recovery">Open 3D Muscle Map</button>';
+    '</div><p class="muted small-copy">Your muscle recovery colours update from completed workout history as time passes.</p><button type="button" class="button primary" data-go="anatomy-atlas">Open Anatomy Centre</button>';
   }catch(error){
     root.innerHTML='<p class="muted small-copy">Your recovery snapshot could not be loaded. Open the full map to retry.</p>';
     console.error("Home muscle recovery widget:",error);
   }
 }
 
-export async function renderMuscleRecovery(root) {
+export async function renderMuscleRecovery(root, options = {}) {
   if(!root)return;
   const [sessions,overrideRecord,displayRecord]=await Promise.all([
     getAllRecords("workouts"),
@@ -319,6 +392,11 @@ export async function renderMuscleRecovery(root) {
   let highlightEnabled=displayRecord?.value?.highlights!==false;
   let regions=calculateMuscleRecovery(sessions,Date.now(),overrides);
   const summary=getStatusSummary(regions);
+  if (options.sharedViewer) {
+    root.innerHTML='<section class="muscle-recovery-panel"><p class="eyebrow">TRAINING LOAD &amp; RECOVERY</p><h3>Muscle Recovery</h3><p class="muted small-copy">Recovery estimates use your completed workout history. Select a muscle in the Atlas to see its estimate and suggested recovery activities.</p><div class="muscle-recovery-summary" id="muscle-recovery-summary"></div><div class="muscle-model-controls"><button type="button" class="button secondary" id="muscle-highlights-toggle" aria-pressed="'+highlightEnabled+'">Highlights: '+(highlightEnabled?"On":"Off")+'</button></div><section class="muscle-selected-detail" id="muscle-selected-detail" aria-live="polite"></section><section class="muscle-region-list"><h4>Tracked muscle groups</h4><div class="muscle-region-options" id="muscle-region-list"></div></section><p class="muted small-copy">Red means recovering, yellow means partially recovered and green means the estimated recovery window has passed. These are coaching estimates, not medical clearance.</p></section>';
+    await renderSharedRecoveryPanel(root,sessions,overrides,displayRecord);
+    return;
+  }
   let selectedRegionId="chest";
   let viewerApi=null;
   root.innerHTML=

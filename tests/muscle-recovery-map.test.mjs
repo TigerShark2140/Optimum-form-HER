@@ -69,12 +69,12 @@ test("status thresholds are stable and bounded",()=>{
 test("the Muscle Recovery Map is available from the home grid and its own screen",async()=>{
  const html=await read("../index.html");
  const app=await read("../src/app.js");
- assert.ok(html.includes('data-go="muscle-recovery"'));
- assert.ok(html.includes('data-template="muscle-recovery"'));
+ assert.ok(html.includes('data-go="anatomy-atlas"'));
+ assert.ok(html.includes('data-template="anatomy-atlas"'));
  assert.ok(html.includes('class="home-panel home-muscle-recovery-widget"'));
  assert.ok(html.includes('id="home-muscle-recovery-widget-root"'));
  assert.ok(app.includes('import { renderMuscleRecovery, renderHomeMuscleRecoveryWidget } from "./modules/muscle-recovery.js"'));
- assert.ok(app.includes('runSectionRenderer(renderMuscleRecovery'));
+ assert.ok(app.includes('runSectionRenderer(renderAnatomyCentre'));
  assert.ok(app.includes("renderHomeMuscleRecoveryWidget"));
  const layout=await read("../src/modules/layout.js");
  assert.ok(layout.includes(".home-grid, .home-panel"));
@@ -99,7 +99,7 @@ test("the female anatomical model is packaged locally for offline use and includ
  const module=await read("../src/modules/muscle-recovery.js");
  assert.ok(worker.includes("if (requestUrl.origin !== self.location.origin) return;"));
  assert.ok(!worker.includes("cdn.jsdelivr.net"));
- assert.ok(worker.includes("optimum-form-her-shell-v75"));
+ assert.ok(worker.includes("optimum-form-her-shell-v76"));
  assert.ok(module.includes('new URL("../../assets/anatomy/anatomy-female.glb", import.meta.url).href'));
  assert.ok(!module.includes("anatomy-male.glb"));
  assert.ok(module.includes("../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js"));
@@ -120,4 +120,30 @@ test("the 3D map derives estimates from completed workouts and allows manual cor
  assert.ok(module.includes("effortRating"));
  assert.ok(module.includes("OVERRIDES_ID"));
  assert.doesNotMatch(module,/soreness\s*\?\s*["']green["']/i);
+});
+
+
+test("HER has one top-level female Anatomy Centre with the approved six layer controls",async()=>{
+ const html=await read("../index.html");
+ const app=await read("../src/app.js");
+ const centre=await read("../src/modules/anatomy-centre.js");
+ const viewer=await read("../src/modules/shared-anatomy-viewer.js");
+ for(const layer of ["underwear","skin","fat","muscles","tendons","skeleton"])assert.ok(centre.includes('data-layer="'+layer+'"'),layer);
+ assert.ok(html.includes('data-go="anatomy-atlas"'));
+ assert.ok(html.includes('id="anatomy-centre-root"'));
+ assert.ok(app.includes('name==="anatomy-atlas"||name==="muscle-recovery"'));
+ assert.ok(centre.includes('data-anatomy-tab="recovery"'));
+ assert.ok(centre.includes('data-anatomy-tab="rehabilitation"'));
+ assert.ok(centre.includes('data-anatomy-tab="training"'));
+ assert.ok(viewer.includes('anatomy-female.glb'));
+ assert.ok(!viewer.includes('anatomy-male.glb'));
+ assert.ok(viewer.includes('getObjectByName("skin")'));
+ assert.ok(viewer.includes('getObjectByName("muscles")'));
+ assert.ok(viewer.includes('getObjectByName("skeleton")'));
+});
+
+test("female tendon layer reports missing source without loading the male body model",async()=>{
+ const viewer=await read("../src/modules/shared-anatomy-viewer.js");
+ assert.ok(viewer.includes("does not yet include a separate tendon/ligament mesh layer"));
+ assert.ok(!viewer.includes("anatomy-male.glb"));
 });

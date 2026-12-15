@@ -35,7 +35,7 @@ test("compact Start is styled between the title and collapse control", async () 
 test("the installed app receives the updated layout and stylesheet cache", async () => {
   const worker = await read("../service-worker.js");
   const html = await read("../index.html");
-  assert.ok(worker.includes('const CACHE_NAME = "optimum-form-her-shell-v75"'));
-  assert.ok(worker.includes("styles/app.css?v=119"));
-  assert.ok(html.includes("styles/app.css?v=119"));
+  assert.ok(worker.includes('const CACHE_NAME = "optimum-form-her-shell-v76"'));
+  assert.ok(worker.includes("styles/app.css?v=120"));
+  assert.ok(html.includes("styles/app.css?v=120"));
 });

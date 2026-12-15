@@ -17,10 +17,11 @@ import { renderAiCoach } from "./modules/ai-coach.js";
 import { renderSelfDefence } from "./modules/self-defence.js";
 import { renderRecoveryReadiness } from "./modules/recovery-readiness.js";
 import { renderMuscleRecovery, renderHomeMuscleRecoveryWidget } from "./modules/muscle-recovery.js";
+import { renderAnatomyCentre } from "./modules/anatomy-centre.js";
 
 const main = document.querySelector("#main-content");
 const nav = document.querySelector(".bottom-nav");
-const screens = ["home", "dashboard", "workout", "self-defence", "kegel", "aerobics", "yoga", "nutrition", "schedule", "recommendations", "goals", "progress", "settings", "ai-coach", "recovery-readiness", "muscle-recovery"];
+const screens = ["home", "dashboard", "workout", "self-defence", "kegel", "aerobics", "yoga", "nutrition", "schedule", "recommendations", "goals", "progress", "settings", "ai-coach", "recovery-readiness", "anatomy-atlas", "muscle-recovery"];
 
 let dashboardActivityTab = "today";
 let savedPreferences = {appearance:"dark",units:"metric",accentColor:"blue",audioCues:true,spokenCoaching:false,vibration:false,largeText:false,highContrast:false,reduceMotion:false,scheduleReminders:false};
@@ -365,10 +366,11 @@ function showScreen(name, options={}) {
   main.dataset.currentScreen=name;
   const backButton=document.querySelector("#screen-back");if(backButton)backButton.hidden=name==="home";
   nav.hidden = ["workout","kegel","aerobics","yoga"].includes(name);
-  main.innerHTML = document.querySelector(`template[data-template="${name}"]`)?.innerHTML || "";
+  const templateName = name === "muscle-recovery" ? "anatomy-atlas" : name;
+  main.innerHTML = document.querySelector(`template[data-template="${templateName}"]`)?.innerHTML || "";
   main.focus({preventScroll:true});
   const announcement=document.querySelector("#app-announcements");
-  const screenLabels={home:"Home",dashboard:"Dashboard",workout:"Workout Centre","recovery-readiness":"Recovery & Readiness Centre","muscle-recovery":"Muscle Recovery Map","self-defence":"Self-Defence & Martial Arts",kegel:"Kegel Training",aerobics:"Aerobics Centre",yoga:"Yoga Centre",goals:"Goals",nutrition:"Nutrition Centre",schedule:"My Schedule",progress:"My Progress",settings:"Settings", "ai-coach":"ChatGPT Coach Plan"};
+  const screenLabels={home:"Home",dashboard:"Dashboard",workout:"Workout Centre","recovery-readiness":"Recovery & Readiness Centre","anatomy-atlas":"Anatomy Centre","muscle-recovery":"Anatomy Centre","self-defence":"Self-Defence & Martial Arts",kegel:"Kegel Training",aerobics:"Aerobics Centre",yoga:"Yoga Centre",goals:"Goals",nutrition:"Nutrition Centre",schedule:"My Schedule",progress:"My Progress",settings:"Settings", "ai-coach":"ChatGPT Coach Plan"};
   if(announcement)announcement.textContent=screenLabels[name]||"Screen opened";
   document.querySelectorAll(".nav-item").forEach(item => {
     const selected=item.dataset.go===name;
@@ -386,7 +388,7 @@ function showScreen(name, options={}) {
   if(name==="workout") {const renderWorkoutWithLaunch=root=>renderWorkout(root,{planId:options.trainingLaunch?.planId,routinePlan:options.trainingLaunch?.routinePlan||null});runSectionRenderer(renderWorkoutWithLaunch,main.querySelector("#workout-root"),"Workout Centre","workout");}
   if(name==="self-defence") runSectionRenderer(renderSelfDefence,main.querySelector("#self-defence-root"),"Self-Defence & Martial Arts","self-defence");
   if(name==="recovery-readiness") runSectionRenderer(renderRecoveryReadiness,main.querySelector("#recovery-readiness-root"),"Recovery & Readiness Centre","recovery-readiness");
-  if(name==="muscle-recovery") runSectionRenderer(renderMuscleRecovery,main.querySelector("#muscle-recovery-root"),"Muscle Recovery Map");
+  if(name==="anatomy-atlas"||name==="muscle-recovery") runSectionRenderer(renderAnatomyCentre,main.querySelector("#anatomy-centre-root"),"Anatomy Centre");
   if(name==="kegel") {
     const kegelRoot=main.querySelector("#kegel-root");
     kegelRoot.__startMode=options.trainingLaunch?.startMode||null;

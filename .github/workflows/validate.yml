@@ -41,3 +41,31 @@ jobs:
           test -f dist/service-worker.js
           test -f dist/assets/app-icon.svg
           test -f dist/assets/apple-touch-icon.png
+
+      - name: Install Chromium for the female anatomy browser test
+        run: |
+          npm install --prefix /tmp/her-playwright playwright
+          /tmp/her-playwright/node_modules/.bin/playwright install chromium
+      - name: Test the female Anatomy Centre on a phone-sized viewport
+        run: |
+          python3 -m http.server 4173 --directory dist >/tmp/her-anatomy-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID' EXIT
+          sleep 2
+          PLAYWRIGHT_MODULE=/tmp/her-playwright/node_modules/playwright/index.mjs \
+            HER_TEST_URL=http://127.0.0.1:4173 \
+            node tests/anatomy-centre-browser.mjs
+      - name: Upload female anatomy screenshot when browser checks fail
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: her-anatomy-browser-failure
+          path: /tmp/her-anatomy-failure.png
+          if-no-files-found: ignore
+      - name: Upload female anatomy screenshot after successful browser checks
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: her-anatomy-browser-success
+          path: /tmp/her-anatomy-*.png
+          if-no-files-found: ignore
