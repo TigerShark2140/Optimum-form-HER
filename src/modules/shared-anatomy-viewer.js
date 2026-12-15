@@ -70,25 +70,26 @@ function smoothFemaleSkinSurface(skin, THREE) {
         world.z -= (world.z - flattenZ) * mask * 0.95;
         changed = true;
       }
-      world.applyMatrix4(inverse);
-      // Add modest, symmetrical forward fullness to the breast contours.
-      // These local-space centres match the nipple/areola shader landmarks below,
-      // so the colour stays centred as the breast surface becomes fuller.
-      const chestFront = smooth(0.005, 0.025, world.z);
+      const breastY = bounds.min.y + size.y * 0.70;
+      const breastOffsetX = size.x * 0.27;
+      const breastRadiusX = size.x * 0.20;
+      const breastRadiusY = size.y * 0.078;
+      const chestFront = smooth(center.z, center.z + size.z * 0.10, world.z);
       const leftBreast = Math.exp(-(
-        Math.pow((world.x + 0.13) / 0.092, 2) +
-        Math.pow((world.y - 0.47) / 0.078, 2)
-      ) * 1.45);
+        Math.pow((world.x - (center.x - breastOffsetX)) / breastRadiusX, 2) +
+        Math.pow((world.y - breastY) / breastRadiusY, 2)
+      ) * 1.35);
       const rightBreast = Math.exp(-(
-        Math.pow((world.x - 0.13) / 0.092, 2) +
-        Math.pow((world.y - 0.47) / 0.078, 2)
-      ) * 1.45);
+        Math.pow((world.x - (center.x + breastOffsetX)) / breastRadiusX, 2) +
+        Math.pow((world.y - breastY) / breastRadiusY, 2)
+      ) * 1.35);
       const breastFullness = (leftBreast + rightBreast) * chestFront;
       if (breastFullness > 0.001) {
-        world.z += 0.036 * breastFullness;
-        world.x += (world.x < 0 ? -1 : 1) * 0.007 * breastFullness;
+        world.z += size.y * 0.036 * breastFullness;
+        world.x += (world.x < center.x ? -1 : 1) * size.x * 0.012 * breastFullness;
         changed = true;
       }
+      world.applyMatrix4(inverse);
       if (changed) {
         modifiedVertices++;
         position.setXYZ(i, world.x, world.y, world.z);
@@ -374,6 +375,17 @@ const createSkinMicrotexture = THREE => {
         if (group) group.visible = false;
       }
       const skinMicrotexture = createSkinMicrotexture(THREE);
+      const skinDetailBounds = new THREE.Box3().setFromObject(skin);
+      const skinDetailSize = skinDetailBounds.getSize(new THREE.Vector3());
+      const breastLandmarks = {
+        centerX: (skinDetailBounds.min.x + skinDetailBounds.max.x) / 2,
+        centerY: skinDetailBounds.min.y + skinDetailSize.y * 0.70,
+        offsetX: skinDetailSize.x * 0.27,
+        radiusX: skinDetailSize.x * 0.20,
+        radiusY: skinDetailSize.y * 0.078,
+        frontZ: (skinDetailBounds.min.z + skinDetailBounds.max.z) / 2,
+        frontFade: skinDetailSize.z * 0.10
+      };
       skin.traverse(object => {
         object.visible = true;
         if (!object.isMesh) return;
@@ -393,35 +405,53 @@ const createSkinMicrotexture = THREE => {
           // Localized, low-contrast external anatomy details belong to the skin
           // presentation only. The separate boxer-brief material replaces this shader.
           copy.onBeforeCompile = shader => {
+            shader.uniforms.herBreastLandmarks = { value: new THREE.Vector4(
+              breastLandmarks.centerX, breastLandmarks.centerY,
+              breastLandmarks.radiusX, breastLandmarks.radiusY
+            ) };
+            shader.uniforms.herBreastOffsetX = { value: breastLandmarks.offsetX };
+            shader.uniforms.herFrontZ = { value: breastLandmarks.frontZ };
+            shader.uniforms.herFrontFade = { value: breastLandmarks.frontFade };
             shader.vertexShader = shader.vertexShader
-              .replace("#include <common>", "#include <common>\nvarying vec3 vHerSkinLocal;")
-              .replace("#include <begin_vertex>", "#include <begin_vertex>\nvHerSkinLocal = transformed;");
+              .replace("#include <common>", "#include <common>\\nvarying vec3 vHerSkinWorld;")
+              .replace("#include <begin_vertex>", "#include <begin_vertex>\\nvHerSkinWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;");
             shader.fragmentShader = shader.fragmentShader
-              .replace("#include <common>", "#include <common>\nvarying vec3 vHerSkinLocal;")
+              .replace("#include <common>", "#include <common>\\nvarying vec3 vHerSkinWorld;\\nuniform vec4 herBreastLandmarks;\\nuniform float herBreastOffsetX;\\nuniform float herFrontZ;\\nuniform float herFrontFade;")
               .replace("#include <color_fragment>", `#include <color_fragment>
-    float herNX = vHerSkinLocal.x * 0.5 + 0.5;
-    float herNY = vHerSkinLocal.y * 0.5 + 0.5;
-    float herFront = smoothstep(0.005, 0.025, vHerSkinLocal.z);
-
-    // Small, softly blended areolae with a slightly deeper central nipple tone.
-    float herAreolaL = length(vec2((herNX - 0.435) / 0.013, (herNY - 0.735) / 0.011));
-    float herAreolaR = length(vec2((herNX - 0.565) / 0.013, (herNY - 0.735) / 0.011));
+    float herFront = smoothstep(herFrontZ, herFrontZ + herFrontFade, vHerSkinWorld.z);
+    float herCenterX = herBreastLandmarks.x;
+    float herCenterY = herBreastLandmarks.y;
+    float herRadiusX = herBreastLandmarks.z;
+    float herRadiusY = herBreastLandmarks.w;
+    float herAreolaL = length(vec2(
+      (vHerSkinWorld.x - (herCenterX - herBreastOffsetX)) / (herRadiusX * 0.25),
+      (vHerSkinWorld.y - herCenterY) / (herRadiusY * 0.22)
+    ));
+    float herAreolaR = length(vec2(
+      (vHerSkinWorld.x - (herCenterX + herBreastOffsetX)) / (herRadiusX * 0.25),
+      (vHerSkinWorld.y - herCenterY) / (herRadiusY * 0.22)
+    ));
     float herAreola = (1.0 - smoothstep(0.78, 1.0, min(herAreolaL, herAreolaR))) * herFront;
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.60, 0.24, 0.29), herAreola * 0.40);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.60, 0.24, 0.29), herAreola * 0.46);
 
-    float herNippleL = length(vec2((herNX - 0.435) / 0.0045, (herNY - 0.735) / 0.004));
-    float herNippleR = length(vec2((herNX - 0.565) / 0.0045, (herNY - 0.735) / 0.004));
+    float herNippleL = length(vec2(
+      (vHerSkinWorld.x - (herCenterX - herBreastOffsetX)) / (herRadiusX * 0.075),
+      (vHerSkinWorld.y - herCenterY) / (herRadiusY * 0.075)
+    ));
+    float herNippleR = length(vec2(
+      (vHerSkinWorld.x - (herCenterX + herBreastOffsetX)) / (herRadiusX * 0.075),
+      (vHerSkinWorld.y - herCenterY) / (herRadiusY * 0.075)
+    ));
     float herNipple = (1.0 - smoothstep(0.62, 1.0, min(herNippleL, herNippleR))) * herFront;
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.48, 0.14, 0.19), herNipple * 0.48);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.48, 0.14, 0.19), herNipple * 0.62);
 
-    // A restrained midline vulvar landmark for clinical anatomy reference.
-    float herSlitX = abs(herNX - 0.5);
-    float herSlitY = abs(herNY - 0.405);
+    float herSlitX = abs(vHerSkinWorld.x - herCenterX);
+    float herSlitY = abs(vHerSkinWorld.y - (skinDetailBounds.min.y + skinDetailSize.y * 0.405));
     float herSlit = (1.0 - smoothstep(0.0009, 0.0018, herSlitX)) *
                     (1.0 - smoothstep(0.010, 0.020, herSlitY)) * herFront;
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22, 0.055, 0.08), herSlit * 0.58);`);
           };
-          copy.customProgramCacheKey = () => "optimum-her-natural-skin-details-v1";
+          copy.customProgramCacheKey = () => "optimum-her-natural-skin-details-chest-landmarks-v2";
           copy.roughness = 0.78;
           copy.metalness = 0;
           copy.bumpMap = skinMicrotexture;
