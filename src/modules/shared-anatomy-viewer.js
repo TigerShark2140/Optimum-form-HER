@@ -25,7 +25,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
   let controls = null, observer = null, frame = 0, modelRoot = null, center = null, bodySize = null;
   let skin = null, fat = null, muscles = null, skeleton = null, tendons = null;
   let muscleMeshes = [], skeletalMeshes = [], selectedMesh = null, selectionLayer = "muscles", lastSelection = null;
-  let autoRotate = false, explode = 0, lastPointerState = { down: false, up: false, selected: null };
+  let autoRotate = false, explode = 0, modelScale = 1, lastPointerState = { down: false, up: false, selected: null };
   const visibility = { underwear: true, skin: false, fat: false, muscles: false, tendons: false, skeleton: false };
   let recoveryRegions = [], recoveryEnabled = true;
 
@@ -120,7 +120,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
   const setExplode = value => {
     explode = Math.max(0, Math.min(100, Number(value) || 0)) / 100;
     if (!center || !bodySize) return;
-    const distance = bodySize.y * 0.16 * explode;
+    const distance = modelScale * 0.16 * explode;
     for (const [group, factor] of [[fat, 0.7], [muscles, 1.2], [tendons, 1.55], [skeleton, 1.9]]) {
       if (!group) continue;
       group.position.set(0, distance * factor, 0);
@@ -129,7 +129,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
   };
   const setView = view => {
     if (!camera || !controls || !center || !bodySize) return false;
-    const distance = bodySize.y * 2.05;
+    const distance = modelScale * 2.6;
     if (view === "front") camera.position.set(center.x, center.y, center.z + distance);
     else if (view === "back") camera.position.set(center.x, center.y, center.z - distance);
     else if (view === "side") camera.position.set(center.x + distance, center.y, center.z);
@@ -259,6 +259,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
         object.userData.herSkinMaterials = materialList(object.material).map(material => {
           const copy = material.clone();
           copy.side = THREE.DoubleSide;
+          copy.visible = true;
           return copy;
         });
         object.userData.herBriefMaterials = object.userData.herSkinMaterials.map(material => makeBriefMaterial(material, new THREE.Box3().setFromObject(skin), THREE));
@@ -311,16 +312,17 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
       const allBounds = new THREE.Box3().setFromObject(modelRoot);
       center = allBounds.getCenter(new THREE.Vector3());
       bodySize = allBounds.getSize(new THREE.Vector3());
-      camera.position.set(center.x + bodySize.x * 0.12, center.y + bodySize.y * 0.08, center.z + bodySize.y * 2.05);
-      camera.near = Math.max(0.001, bodySize.y / 1000);
-      camera.far = bodySize.y * 20;
+      modelScale = Math.max(bodySize.x, bodySize.y, bodySize.z, 0.1);
+      camera.position.set(center.x + modelScale * 0.12, center.y + modelScale * 0.08, center.z + modelScale * 2.6);
+      camera.near = Math.max(0.001, modelScale / 1000);
+      camera.far = modelScale * 20;
       camera.updateProjectionMatrix();
       controls = new OrbitControls(camera, renderer.domElement);
       controls.target.copy(center);
       controls.enableDamping = true;
       controls.dampingFactor = 0.075;
-      controls.minDistance = bodySize.y * 0.8;
-      controls.maxDistance = bodySize.y * 4.5;
+      controls.minDistance = modelScale * 0.8;
+      controls.maxDistance = modelScale * 4.5;
       controls.maxPolarAngle = Math.PI - 0.08;
       controls.update();
       const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
@@ -361,7 +363,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
       });
       if (new URLSearchParams(window.location.search).get("anatomy-test") === "1") {
         window.__herAnatomyDebug = {
-          getState: () => ({ loaded, visibility: { ...visibility }, skinVisible: skin?.visible, musclesVisible: muscles?.visible, skeletonVisible: skeleton?.visible, muscleMeshCount: muscleMeshes.length, mappedMuscleMeshCount: muscleMeshes.filter(mesh => mesh.userData.regionId).length, boneMeshCount: skeletalMeshes.length, visibleMuscleMeshCount: muscleMeshes.filter(mesh => mesh.visible).length, renderedTriangles: renderer?.info?.render?.triangles || 0, muscleNames: muscleMeshes.slice(0, 8).map(mesh => mesh.userData.structureName || mesh.name), lastSelection, lastPointerState: { ...lastPointerState } }),
+          getState: () => ({ loaded, visibility: { ...visibility }, skinVisible: skin?.visible, musclesVisible: muscles?.visible, skeletonVisible: skeleton?.visible, bodySize: bodySize ? { x: bodySize.x, y: bodySize.y, z: bodySize.z } : null, modelScale, center: center ? { x: center.x, y: center.y, z: center.z } : null, cameraPosition: camera ? { x: camera.position.x, y: camera.position.y, z: camera.position.z } : null, muscleMeshCount: muscleMeshes.length, mappedMuscleMeshCount: muscleMeshes.filter(mesh => mesh.userData.regionId).length, boneMeshCount: skeletalMeshes.length, visibleMuscleMeshCount: muscleMeshes.filter(mesh => mesh.visible).length, renderedTriangles: renderer?.info?.render?.triangles || 0, muscleNames: muscleMeshes.slice(0, 8).map(mesh => mesh.userData.structureName || mesh.name), lastSelection, lastPointerState: { ...lastPointerState } }),
           pickPoint(layer) {
             const targetGroup = layer === "skeleton" ? skeleton : muscles;
             const rect = renderer.domElement.getBoundingClientRect();
