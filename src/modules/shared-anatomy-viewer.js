@@ -356,6 +356,10 @@ const createSkinMicrotexture = THREE => {
           copy.transparent = false;
           copy.opacity = 1;
           copy.depthWrite = true;
+          // The source female reference mesh uses a neutral grey material. Multiply
+          // its existing maps/vertex colours by a warm, natural skin base tint.
+          // Keep this on the skin material only; the blue briefs use their own shader.
+          copy.color.set("#d8a88d");
           copy.roughness = 0.78;
           copy.metalness = 0;
           copy.bumpMap = skinMicrotexture;
