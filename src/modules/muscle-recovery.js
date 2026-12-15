@@ -11,17 +11,17 @@ const DISPLAY_ID = "muscle-recovery-display";
 
 export const MUSCLE_REGIONS = Object.freeze([
   {id:"chest",label:"Chest",baseHours:48,exercise:/chest|pectoral|pecs/i,mesh:/chest_muscles|pectoral|serratus/i},
-  {id:"shoulders",label:"Shoulders",baseHours:42,exercise:/shoulder|deltoid/i,mesh:/shoulder_muscles|rotator_cuff|deltoid|supraspinatus|infraspinatus|subscapularis|teres_minor|rotator/i},
+  {id:"shoulders",label:"Shoulders",baseHours:42,exercise:/shoulder|deltoid/i,mesh:/shoulder_muscles|shoulder_girdle|rotator_cuff|deltoid|supraspinatus|infraspinatus|subscapularis|teres_minor|rotator/i},
   {id:"triceps",label:"Triceps",baseHours:36,exercise:/triceps/i,mesh:/triceps/i},
   {id:"biceps",label:"Biceps",baseHours:36,exercise:/biceps/i,mesh:/biceps_brachii|brachialis/i},
-  {id:"forearms",label:"Forearms & grip",baseHours:30,exercise:/forearm|grip/i,mesh:/forearm_muscles|brachioradialis|flexor_carpi|flexor_digitorum|extensor_carpi|extensor_digitorum|pronator|supinator/i},
+  {id:"forearms",label:"Forearms & grip",baseHours:30,exercise:/forearm|grip/i,mesh:/forearm_muscles|hand_muscles|brachioradialis|flexor_carpi|flexor_digitorum|extensor_carpi|extensor_digitorum|pronator|supinator/i},
   {id:"lats",label:"Lats",baseHours:48,exercise:/\blats?\b|latissimus/i,mesh:/latissimus|teres_major/i},
   {id:"upper-back",label:"Upper back",baseHours:48,exercise:/upper back|trapezius|rhomboid/i,mesh:/back_muscles|trapezius|rhomboid|levator_scapulae/i},
   {id:"lower-back",label:"Lower back",baseHours:42,exercise:/lower back|erector spinae/i,mesh:/erector_spinae|longissimus|iliocostalis|quadratus_lumborum/i},
   {id:"core",label:"Core & abdominals",baseHours:36,exercise:/core|abdom|trunk|stabiliz/i,mesh:/abdominal_muscles|rectus_abdominis|oblique|transversus_abdominis|abdominal|multifidus/i},
   {id:"glutes",label:"Glutes",baseHours:48,exercise:/glute|hip extens/i,mesh:/gluteal|gluteus/i},
-  {id:"quadriceps",label:"Quadriceps",baseHours:48,exercise:/quadriceps|\bquads?\b/i,mesh:/rectus_femoris|vastus/i},
-  {id:"hamstrings",label:"Hamstrings",baseHours:48,exercise:/hamstring/i,mesh:/biceps_femoris|semitendinosus|semimembranosus/i},
+  {id:"quadriceps",label:"Quadriceps",baseHours:48,exercise:/quadriceps|\bquads?\b/i,mesh:/quadriceps|rectus_femoris|vastus/i},
+  {id:"hamstrings",label:"Hamstrings",baseHours:48,exercise:/hamstring/i,mesh:/hamstrings|biceps_femoris|semitendinosus|semimembranosus/i},
   {id:"adductors",label:"Inner thighs",baseHours:40,exercise:/adductor|inner thigh/i,mesh:/adductor/i},
   {id:"calves",label:"Calves",baseHours:36,exercise:/calf|calves|gastrocnemius|soleus/i,mesh:/calf_|shin_muscles|gastrocnemius|soleus|tibialis_posterior|fibularis/i}
 ]);
