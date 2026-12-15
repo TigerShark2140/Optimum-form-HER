@@ -85,8 +85,8 @@ function smoothFemaleSkinSurface(skin, THREE) {
       ) * 1.45);
       const breastFullness = (leftBreast + rightBreast) * chestFront;
       if (breastFullness > 0.001) {
-        world.z += 0.026 * breastFullness;
-        world.x += (world.x < 0 ? -1 : 1) * 0.005 * breastFullness;
+        world.z += 0.036 * breastFullness;
+        world.x += (world.x < 0 ? -1 : 1) * 0.007 * breastFullness;
         changed = true;
       }
       if (changed) {
