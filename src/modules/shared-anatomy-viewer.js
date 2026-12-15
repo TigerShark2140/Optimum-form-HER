@@ -417,7 +417,7 @@ const createSkinMicrotexture = THREE => {
               .replace("#include <common>", "#include <common>\nvarying vec3 vHerSkinWorld;")
               .replace("#include <begin_vertex>", "#include <begin_vertex>\nvHerSkinWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;");
             shader.fragmentShader = shader.fragmentShader
-              .replace("#include <common>", "#include <common>\nvarying vec3 vHerSkinWorld;\nuniform vec4 herBreastLandmarks;\nuniform float herBreastOffsetX;\nuniform float herFrontZ;\nuniform float herFrontFade;")
+              .replace("#include <common>", "#include <common>\nvarying vec3 vHerSkinWorld;\nuniform vec4 herBreastLandmarks;\nuniform float herBreastOffsetX;\nuniform float herFrontZ;\nuniform float herFrontFade;\nuniform float herSlitCenterY;")
               .replace("#include <color_fragment>", `#include <color_fragment>
     float herFront = smoothstep(herFrontZ, herFrontZ + herFrontFade, vHerSkinWorld.z);
     float herCenterX = herBreastLandmarks.x;
