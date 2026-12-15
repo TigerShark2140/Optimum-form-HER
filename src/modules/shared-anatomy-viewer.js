@@ -58,8 +58,8 @@ function smoothFemaleSkinSurface(skin, THREE) {
   // The previous broad Gaussian reached most of the torso and its diagnostics
   // misleadingly counted nearly every skin vertex as a breast vertex.
   const breastOffsetX = measuredChestWidth * 0.245;
-  const breastRadiusX = measuredChestWidth * 0.235;
-  const breastRadiusY = size.y * 0.058;
+  const breastRadiusX = measuredChestWidth * 0.255;
+  const breastRadiusY = size.y * 0.064;
   const breastY = bounds.min.y + size.y * 0.728;
   const diagnostics = [];
   let breastVertexCount = 0;
@@ -115,9 +115,9 @@ function smoothFemaleSkinSurface(skin, THREE) {
       ));
       const breastFullness = Math.max(leftBreast, rightBreast) * chestFront;
       if (breastFullness > 0.025) {
-        const forwardDisplacement = size.y * 0.085 * breastFullness;
+        const forwardDisplacement = size.y * 0.105 * breastFullness;
         world.z += forwardDisplacement;
-        world.x += (world.x < center.x ? -1 : 1) * measuredChestWidth * 0.032 * breastFullness;
+        world.x += (world.x < center.x ? -1 : 1) * measuredChestWidth * 0.040 * breastFullness;
         breastVertexCount++;
         maxBreastDisplacement = Math.max(maxBreastDisplacement, forwardDisplacement);
         changed = true;
