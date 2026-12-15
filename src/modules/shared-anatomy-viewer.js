@@ -274,6 +274,7 @@ const createSkinMicrotexture = THREE => {
         const group = modelRoot.getObjectByName(name);
         if (group) group.visible = false;
       }
+      const skinMicrotexture = createSkinMicrotexture(THREE);
       skin.traverse(object => {
         object.visible = true;
         if (!object.isMesh) return;
@@ -288,7 +289,7 @@ const createSkinMicrotexture = THREE => {
           copy.depthWrite = true;
           copy.roughness = 0.78;
           copy.metalness = 0;
-          copy.bumpMap = createSkinMicrotexture(THREE);
+          copy.bumpMap = skinMicrotexture;
           copy.bumpScale = 0.0045;
           if ("sheen" in copy) {
             copy.sheen = 0.16;
