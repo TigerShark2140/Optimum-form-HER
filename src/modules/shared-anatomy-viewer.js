@@ -80,7 +80,7 @@ function smoothFemaleSkinSurface(skin, THREE) {
       // and a gently tighter lower slope meet at the same central peak.
       const breastProfile = breastX => {
         const verticalOffset = world.y - breastY;
-        const verticalRadius = breastRadiusY * (verticalOffset >= 0 ? 1.18 : 0.92);
+        const verticalRadius = breastRadiusY * (verticalOffset >= 0 ? 1.48 : 0.88);
         return Math.exp(-(
           Math.pow((world.x - breastX) / breastRadiusX, 2) +
           Math.pow(verticalOffset / verticalRadius, 2)
