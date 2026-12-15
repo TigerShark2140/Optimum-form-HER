@@ -1,0 +1,353 @@
+import { getMuscleRegionForStructure } from "./muscle-recovery.js";
+
+const MODEL_URL = new URL("../../assets/anatomy/anatomy-female.glb", import.meta.url).href;
+const THREE_LOADER_URL = "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
+const ORBIT_CONTROLS_URL = "../../assets/vendor/three/examples/jsm/controls/OrbitControls.js";
+const MESHOPT_URL = "../../assets/vendor/three/examples/jsm/libs/meshopt_decoder.module.js";
+
+async function loadRuntime() {
+  const [THREE, loader, controls, decoder] = await Promise.all([
+    import("three"), import(THREE_LOADER_URL), import(ORBIT_CONTROLS_URL), import(MESHOPT_URL)
+  ]);
+  return { THREE, GLTFLoader: loader.GLTFLoader, OrbitControls: controls.OrbitControls, MeshoptDecoder: decoder.MeshoptDecoder };
+}
+
+const labelFor = value => String(value || "Anatomical structure")
+  .replace(/[_-]+/g, " ").replace(/\b\w/g, character => character.toUpperCase());
+
+export async function mountSharedAnatomyViewer(root, onSelect, onReady, options = {}) {
+  const host = root?.querySelector("#muscle-model-viewer");
+  const status = root?.querySelector("#muscle-model-status");
+  const loadButton = root?.querySelector("#muscle-model-load");
+  if (!host || !status || !loadButton) throw new Error("The Anatomy Centre viewer host is incomplete.");
+
+  let disposed = false, loaded = false, loading = false, renderer = null, scene = null, camera = null;
+  let controls = null, observer = null, frame = 0, modelRoot = null, center = null, bodySize = null;
+  let skin = null, fat = null, muscles = null, skeleton = null, tendons = null;
+  let muscleMeshes = [], skeletalMeshes = [], selectedMesh = null, selectionLayer = "muscles";
+  let autoRotate = false, explode = 0;
+  const visibility = { underwear: true, skin: false, fat: false, muscles: false, tendons: false, skeleton: false };
+  let recoveryRegions = [], recoveryEnabled = true;
+
+  const setStatus = message => { if (status && status.isConnected) status.textContent = message; };
+  const resize = () => {
+    if (disposed || !renderer || !host.isConnected) return;
+    const width = Math.max(1, host.clientWidth), height = Math.max(280, host.clientHeight);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height, false);
+    renderer.render(scene, camera);
+  };
+  const materialList = material => Array.isArray(material) ? material : [material];
+  const setSkinPresentation = () => {
+    if (!skin) return;
+    const wearing = visibility.underwear && !visibility.skin;
+    const translucent = visibility.skin && (visibility.fat || visibility.muscles || visibility.tendons || visibility.skeleton);
+    skin.traverse(object => {
+      if (!object.isMesh || !object.userData.herSkinMaterials) return;
+      object.material = wearing ? object.userData.herBriefMaterials : object.userData.herSkinMaterials;
+      for (const material of materialList(object.material)) {
+        material.transparent = translucent && !wearing;
+        material.opacity = translucent && !wearing ? 0.22 : 1;
+        material.depthWrite = !(translucent && !wearing);
+        material.needsUpdate = true;
+      }
+    });
+  };
+  const applyLayers = () => {
+    if (!skin) return;
+    skin.visible = Boolean(visibility.underwear || visibility.skin);
+    fat.visible = Boolean(visibility.fat);
+    muscles.visible = Boolean(visibility.muscles);
+    skeleton.visible = Boolean(visibility.skeleton);
+    tendons.visible = Boolean(visibility.tendons && tendons.children.length);
+    setSkinPresentation();
+    selectionLayer = visibility.skeleton ? "skeleton" : "muscles";
+    if (visibility.muscles && !visibility.skeleton) selectionLayer = "muscles";
+    if (visibility.skeleton && !visibility.muscles) selectionLayer = "skeleton";
+    if (!visibility.muscles && !visibility.skeleton) selectionLayer = visibility.skin ? "skin" : "muscles";
+    if (visibility.tendons && !tendons.children.length) setStatus("The female reference model does not yet include a separate tendon/ligament mesh layer. No male geometry is substituted.");
+    else if (loaded) setStatus("Female Anatomy Atlas ready. Tap an individual muscle or bone to inspect it.");
+    if (renderer) renderer.render(scene, camera);
+  };
+  const applyHighlights = () => {
+    const byRegion = new Map(recoveryRegions.map(region => [region.id, region]));
+    for (const mesh of muscleMeshes) {
+      const region = byRegion.get(mesh.userData.regionId);
+      const color = recoveryEnabled && region ? region.color : "#000000";
+      const selected = mesh === selectedMesh;
+      for (const material of materialList(mesh.material)) {
+        if (!material.emissive) continue;
+        material.emissive.set(color);
+        material.emissiveIntensity = recoveryEnabled && region ? (selected ? 0.9 : 0.48) : (selected ? 0.55 : 0);
+      }
+    }
+    if (renderer) renderer.render(scene, camera);
+  };
+  const select = mesh => {
+    if (!mesh) return false;
+    selectedMesh = mesh;
+    const layer = mesh.userData.layer || selectionLayer;
+    const kind = layer === "skeleton" ? "bone" : layer === "muscles" ? "muscle" : layer;
+    const regionId = kind === "muscle" ? mesh.userData.regionId || getMuscleRegionForStructure(mesh.name) : null;
+    const structure = {
+      name: labelFor(mesh.name),
+      kind,
+      layer: layer === "skeleton" ? "Skeletal" : labelFor(layer),
+      region: regionId || null
+    };
+    onSelect?.(structure.name, regionId, structure);
+    applyHighlights();
+    return true;
+  };
+  const resetView = () => {
+    if (!controls) return;
+    explode = 0;
+    for (const group of [skin, fat, muscles, tendons, skeleton]) if (group) group.position.set(0, 0, 0);
+    controls.reset();
+    controls.autoRotate = autoRotate;
+    renderer?.render(scene, camera);
+  };
+  const setExplode = value => {
+    explode = Math.max(0, Math.min(100, Number(value) || 0)) / 100;
+    if (!center || !bodySize) return;
+    const distance = bodySize.y * 0.16 * explode;
+    for (const [group, factor] of [[fat, 0.7], [muscles, 1.2], [tendons, 1.55], [skeleton, 1.9]]) {
+      if (!group) continue;
+      group.position.set(0, distance * factor, 0);
+    }
+    renderer?.render(scene, camera);
+  };
+  const setView = view => {
+    if (!camera || !controls || !center || !bodySize) return false;
+    const distance = bodySize.y * 2.05;
+    if (view === "front") camera.position.set(center.x, center.y, center.z + distance);
+    else if (view === "back") camera.position.set(center.x, center.y, center.z - distance);
+    else if (view === "side") camera.position.set(center.x + distance, center.y, center.z);
+    else camera.position.set(center.x + distance * 0.16, center.y + bodySize.y * 0.08, center.z + distance);
+    controls.target.copy(center);
+    controls.update();
+    renderer?.render(scene, camera);
+    return true;
+  };
+
+  const api = {
+    meshes: muscleMeshes,
+    selectRegion(regionId) {
+      const target = muscleMeshes.find(mesh => mesh.userData.regionId === regionId);
+      return target ? select(target) : false;
+    },
+    setLayer(layer, enabled) {
+      if (!(layer in visibility)) return false;
+      visibility[layer] = Boolean(enabled);
+      if (layer === "underwear" && enabled) visibility.skin = false;
+      if (layer === "skin" && enabled) visibility.underwear = false;
+      applyLayers();
+      return true;
+    },
+    setPreset(layer) {
+      if (!(layer in visibility)) return false;
+      for (const key of Object.keys(visibility)) visibility[key] = key === layer;
+      applyLayers();
+      return true;
+    },
+    showAllLayers() {
+      Object.assign(visibility, { underwear: false, skin: true, fat: true, muscles: true, tendons: true, skeleton: true });
+      applyLayers();
+      return true;
+    },
+    setView,
+    setAutoRotate(enabled) { autoRotate = Boolean(enabled); if (controls) controls.autoRotate = autoRotate; return true; },
+    setExplode,
+    resetView,
+    send(message) {
+      if (message?.type === "optimum-anatomy-recovery-highlights") {
+        recoveryEnabled = message.enabled !== false;
+        if (Array.isArray(message.regions)) recoveryRegions = message.regions;
+        applyHighlights();
+      }
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      if (frame) cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener("resize", resize);
+      controls?.dispose();
+      renderer?.dispose();
+      renderer?.domElement?.remove();
+      loadButton.removeEventListener("click", handleLoad);
+    }
+  };
+
+  const makeBriefMaterial = (source, bounds) => {
+    const material = source.clone();
+    material.onBeforeCompile = shader => {
+      shader.uniforms.herBriefs = { value: new (window.THREE?.Vector4 || Object)(0, 0, 0, 0) };
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying vec3 vHerBriefWorld;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvHerBriefWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", "#include <common>\nvarying vec3 vHerBriefWorld;\nuniform vec4 herBriefs;")
+        .replace("#include <color_fragment>", "#include <color_fragment>\nfloat herX = abs(vHerBriefWorld.x - herBriefs.x);\nfloat herWidth = herBriefs.y;\nfloat herBottom = herBriefs.z;\nfloat herTop = herBriefs.w;\nfloat herLegEdge = herBottom + 0.035 * smoothstep(herWidth * 0.48, herWidth, herX);\nfloat herMask = step(herX, herWidth) * step(herLegEdge, vHerBriefWorld.y) * step(vHerBriefWorld.y, herTop);\nvec3 herBlue = vec3(0.035, 0.19, 0.78);\ndiffuseColor.rgb = mix(diffuseColor.rgb, herBlue, herMask);");
+      const centerX = (bounds.min.x + bounds.max.x) / 2;
+      const width = (bounds.max.x - bounds.min.x) * 0.39;
+      const bottom = bounds.min.y + (bounds.max.y - bounds.min.y) * 0.365;
+      const top = bounds.min.y + (bounds.max.y - bounds.min.y) * 0.565;
+      material.userData.herBriefUniforms = [centerX, width, bottom, top];
+      material.customProgramCacheKey = () => "optimum-her-painted-blue-boxer-briefs-v1";
+      const previousCompile = material.onBeforeCompile;
+      material.onBeforeCompile = (compiled, renderer) => {
+        previousCompile(compiled, renderer);
+        compiled.uniforms.herBriefs.value.set(...material.userData.herBriefUniforms);
+      };
+    };
+    material.needsUpdate = true;
+    return material;
+  };
+
+  const handleLoad = async () => {
+    if (loading || loaded || disposed) return;
+    loading = true;
+    loadButton.disabled = true;
+    loadButton.textContent = "Loading anatomy…";
+    setStatus("Loading the female anatomy model…");
+    try {
+      const { THREE, GLTFLoader, OrbitControls, MeshoptDecoder } = await loadRuntime();
+      if (disposed || !host.isConnected) return;
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color("#080d16");
+      camera = new THREE.PerspectiveCamera(34, 1, 0.01, 100);
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "low-power" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.domElement.setAttribute("aria-label", "Interactive 3D female anatomy. Drag to rotate, pinch to zoom, and tap individual muscles or bones.");
+      renderer.domElement.style.cssText = "display:block;width:100%;height:100%;touch-action:none";
+      host.replaceChildren(renderer.domElement);
+      scene.add(new THREE.HemisphereLight(0xe8f1ff, 0x253247, 2));
+      const key = new THREE.DirectionalLight(0xffffff, 2.1); key.position.set(3, 4, 5); scene.add(key);
+      const fill = new THREE.DirectionalLight(0xffa9d5, 0.8); fill.position.set(-4, 2, -3); scene.add(fill);
+      const rim = new THREE.DirectionalLight(0xffffff, 1.1); rim.position.set(0, 2, -4); scene.add(rim);
+      setStatus("Downloading the female anatomy model…");
+      const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+      const gltf = await loader.loadAsync(MODEL_URL);
+      if (disposed || !host.isConnected) return;
+      modelRoot = gltf.scene;
+      skin = modelRoot.getObjectByName("skin");
+      muscles = modelRoot.getObjectByName("muscles");
+      skeleton = modelRoot.getObjectByName("skeleton");
+      if (!skin || !muscles || !skeleton) throw new Error("The female model is missing its skin, muscle or skeletal system.");
+      for (const name of ["organs", "vessels", "nerves"]) {
+        const group = modelRoot.getObjectByName(name);
+        if (group) group.visible = false;
+      }
+      skin.traverse(object => {
+        if (!object.isMesh) return;
+        object.userData.herSkinMaterials = materialList(object.material).map(material => material.clone());
+        object.userData.herBriefMaterials = object.userData.herSkinMaterials.map(material => makeBriefMaterial(material, new THREE.Box3().setFromObject(skin)));
+      });
+      const bounds = new THREE.Box3().setFromObject(skin);
+      center = bounds.getCenter(new THREE.Vector3());
+      bodySize = bounds.getSize(new THREE.Vector3());
+      fat = skin.clone(true);
+      fat.name = "her-fat-illustrative-shell";
+      fat.scale.setScalar(0.972);
+      fat.traverse(object => {
+        if (!object.isMesh) return;
+        object.material = materialList(object.material).map(material => {
+          const copy = material.clone();
+          copy.color = new THREE.Color("#dfbd83");
+          copy.emissive = new THREE.Color("#4a3218");
+          copy.emissiveIntensity = 0.06;
+          return copy;
+        });
+      });
+      tendons = modelRoot.getObjectByName("tendons") || new THREE.Group();
+      tendons.name = "her-female-tendons";
+      tendons.visible = false;
+      modelRoot.add(fat);
+      if (!modelRoot.getObjectByName("tendons")) modelRoot.add(tendons);
+      scene.add(modelRoot);
+      for (const [group, layer, kind] of [[muscles, "muscles", "muscle"], [skeleton, "skeleton", "bone"]]) {
+        group.traverse(object => {
+          if (!object.isMesh) return;
+          object.userData.layer = layer;
+          object.userData.kind = kind;
+          if (kind === "muscle") {
+            object.userData.regionId = getMuscleRegionForStructure(object.name);
+            object.material = materialList(object.material).map(material => {
+              const copy = material.clone();
+              if (copy.emissive) copy.emissive.set("#000000");
+              return copy;
+            });
+            muscleMeshes.push(object);
+          } else skeletalMeshes.push(object);
+        });
+      }
+      const allBounds = new THREE.Box3().setFromObject(modelRoot);
+      center = allBounds.getCenter(new THREE.Vector3());
+      bodySize = allBounds.getSize(new THREE.Vector3());
+      camera.position.set(center.x + bodySize.x * 0.12, center.y + bodySize.y * 0.08, center.z + bodySize.y * 2.05);
+      camera.near = Math.max(0.001, bodySize.y / 1000);
+      camera.far = bodySize.y * 20;
+      camera.updateProjectionMatrix();
+      controls = new OrbitControls(camera, renderer.domElement);
+      controls.target.copy(center);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.075;
+      controls.minDistance = bodySize.y * 0.8;
+      controls.maxDistance = bodySize.y * 4.5;
+      controls.maxPolarAngle = Math.PI - 0.08;
+      controls.update();
+      const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
+      let down = null;
+      renderer.domElement.addEventListener("pointerdown", event => { down = { x: event.clientX, y: event.clientY }; });
+      renderer.domElement.addEventListener("pointerup", event => {
+        if (!down || Math.hypot(event.clientX - down.x, event.clientY - down.y) > 7) { down = null; return; }
+        down = null;
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const targets = selectionLayer === "skeleton" ? skeletalMeshes : muscleMeshes;
+        const hit = raycaster.intersectObjects(targets, true)[0];
+        if (hit?.object) select(hit.object);
+      });
+      controls.addEventListener("change", () => renderer?.render(scene, camera));
+      visibility.underwear = true;
+      applyLayers();
+      applyHighlights();
+      controls.saveState();
+      resize();
+      if (typeof ResizeObserver !== "undefined") { observer = new ResizeObserver(resize); observer.observe(host); }
+      window.addEventListener("resize", resize);
+      loaded = true;
+      loadButton.hidden = true;
+      setStatus("Female Anatomy Atlas ready. Select Muscle or Skeletal, then tap an individual structure.");
+      onReady?.();
+      const animate = () => {
+        if (disposed) return;
+        if (!host.isConnected) { api.dispose(); return; }
+        controls.update();
+        renderer.render(scene, camera);
+        frame = requestAnimationFrame(animate);
+      };
+      frame = requestAnimationFrame(animate);
+    } catch (error) {
+      controls?.dispose(); controls = null;
+      renderer?.dispose(); renderer?.domElement?.remove(); renderer = null;
+      host.innerHTML = '<div class="muscle-model-placeholder"><strong>Female anatomy could not be loaded</strong><span>Check your connection, then try again.</span></div>';
+      const detail = String(error?.message || error || "Unknown error").slice(0, 220);
+      setStatus("Female anatomy failed to load: " + detail + ". Tap Try loading again.");
+      loadButton.textContent = "Try loading again";
+      loadButton.disabled = false;
+      loading = false;
+      return;
+    }
+    loading = false;
+  };
+  loadButton.addEventListener("click", handleLoad);
+  if (options.autoLoad) await handleLoad();
+  if (!loaded && !disposed) loadButton.disabled = false;
+  return api;
+}
