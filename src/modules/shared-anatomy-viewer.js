@@ -140,7 +140,13 @@ const createSkinMicrotexture = THREE => {
         material.needsUpdate = true;
       }
     });
-    if (skinPatch) skinPatch.visible = !wearing;
+    if (skinPatch) {
+      skinPatch.visible = !wearing;
+      skinPatch.material.transparent = translucent && !wearing;
+      skinPatch.material.opacity = translucent && !wearing ? 0.22 : 1;
+      skinPatch.material.depthWrite = !(translucent && !wearing);
+      skinPatch.material.needsUpdate = true;
+    }
   };
   const applyLayers = () => {
     if (!skin) return;
