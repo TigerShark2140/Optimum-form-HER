@@ -268,6 +268,8 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
       for (const [group, layer, kind] of [[muscles, "muscles", "muscle"], [skeleton, "skeleton", "bone"]]) {
         group.traverse(object => {
           if (!object.isMesh) return;
+          object.visible = true;
+          object.frustumCulled = false;
           object.userData.layer = layer;
           object.userData.kind = kind;
           let structureNode = object;
@@ -308,6 +310,8 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
         const rect = renderer.domElement.getBoundingClientRect();
         pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
         pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+        camera.updateMatrixWorld(true);
+        scene.updateMatrixWorld(true);
         raycaster.setFromCamera(pointer, camera);
         const targetGroup = selectionLayer === "skeleton" ? skeleton : muscles;
         const hit = raycaster.intersectObject(targetGroup, true)[0];
@@ -315,13 +319,15 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
       });
       if (new URLSearchParams(window.location.search).get("anatomy-test") === "1") {
         window.__herAnatomyDebug = {
-          getState: () => ({ loaded, visibility: { ...visibility }, skinVisible: skin?.visible, musclesVisible: muscles?.visible, skeletonVisible: skeleton?.visible, muscleMeshCount: muscleMeshes.length, mappedMuscleMeshCount: muscleMeshes.filter(mesh => mesh.userData.regionId).length, boneMeshCount: skeletalMeshes.length, muscleNames: muscleMeshes.slice(0, 8).map(mesh => mesh.userData.structureName || mesh.name), lastSelection }),
+          getState: () => ({ loaded, visibility: { ...visibility }, skinVisible: skin?.visible, musclesVisible: muscles?.visible, skeletonVisible: skeleton?.visible, muscleMeshCount: muscleMeshes.length, mappedMuscleMeshCount: muscleMeshes.filter(mesh => mesh.userData.regionId).length, boneMeshCount: skeletalMeshes.length, visibleMuscleMeshCount: muscleMeshes.filter(mesh => mesh.visible).length, muscleNames: muscleMeshes.slice(0, 8).map(mesh => mesh.userData.structureName || mesh.name), lastSelection }),
           pickPoint(layer) {
             const targetGroup = layer === "skeleton" ? skeleton : muscles;
             const rect = renderer.domElement.getBoundingClientRect();
             for (let y = 0.65; y >= -0.65; y -= 0.1) {
               for (let x = -0.55; x <= 0.55; x += 0.1) {
                 pointer.set(x, y);
+                camera.updateMatrixWorld(true);
+                scene.updateMatrixWorld(true);
                 raycaster.setFromCamera(pointer, camera);
                 const hits = raycaster.intersectObject(targetGroup, true);
                 const hit = hits.find(item => layer === "skeleton" || item.object.userData.regionId);
