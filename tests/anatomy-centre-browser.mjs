@@ -50,6 +50,7 @@ try {
   assert.ok(initial.mappedMuscleMeshCount > 0, "female muscle groups should map to recovery regions: " + JSON.stringify(initial.muscleNames));
   assert.ok(initial.boneMeshCount > 0, "female bone meshes should be selectable");
   console.log("Initial female model state:", JSON.stringify(initial));
+  assert.ok(initial.renderedTriangles > 0, "the female anatomy model must render visible geometry");
   assert.ok(initial.bodySize && initial.bodySize.y > 0, "female anatomy body bounds should be measurable");
   assert.equal(await page.locator("[data-layer]").count(), 6, "all six layer controls should be present");
   assert.ok(requests.some(url => url.includes("anatomy-female.glb")), "the female GLB should be requested");
@@ -75,10 +76,17 @@ try {
   const muscleSelection = await page.evaluate(() => window.__herAnatomyDebug.getState().lastSelection);
   assert.ok(muscleSelection.name, "muscle selection should include a structure name");
 
+  await page.locator('[data-anatomy-tab="rehabilitation"]').click();
+  await page.waitForFunction(() => document.querySelector("#rehab-selected-anatomy")?.textContent.includes("Recommended stretches"));
+  const rehabText = await page.locator("#rehab-selected-anatomy").textContent();
+  assert.ok(rehabText.includes(muscleSelection.name), "Rehab tab should show the selected muscle");
+  assert.ok(rehabText.includes("Recommended stretches"), "Rehab tab should show targeted gentle movement ideas");
+
   await page.locator('[data-anatomy-tab="recovery"]').click();
   await page.waitForFunction(() => document.querySelector("#muscle-selected-detail")?.textContent.includes("Last trained") || document.querySelector("#muscle-selected-detail")?.textContent.includes("No completed session"));
   await page.locator('[data-anatomy-tab="training"]').click();
-  assert.ok(await page.locator("#anatomy-panel-training #training-selected-label").first().textContent().then(value => value.includes(muscleSelection.name) || value.length > 0));
+  const trainingLabel = await page.locator("#anatomy-panel-training #training-selected-label").first().textContent();
+  assert.ok(trainingLabel.includes(muscleSelection.name), "Training tab should identify the selected muscle");
 
   await page.locator('[data-layer="muscles"]').uncheck();
   await page.locator('[data-layer="skeleton"]').check();
