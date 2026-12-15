@@ -944,3 +944,77 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .home-muscle-recovery-summary strong{font-size:1.15rem;font-variant-numeric:tabular-nums}
 .home-muscle-recovery-summary small{font-size:.62rem;line-height:1.2;color:var(--muted)}
 @media(max-width:380px){.muscle-region-options{grid-template-columns:1fr}.muscle-model-controls .button{min-width:calc(50% - 6px)}.muscle-model-stage{height:58vh;min-height:300px}.home-muscle-recovery-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.home-muscle-recovery-summary small{font-size:.7rem}}
+
+
+/* HER Interactive Anatomy Centre */
+.anatomy-centre{display:grid;gap:14px}
+.anatomy-centre>h2{margin:0}
+.anatomy-centre-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:5px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.anatomy-centre-tabs button{min-width:0;min-height:42px;padding:7px 3px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--muted);font-size:.78rem;font-weight:700;cursor:pointer}
+.anatomy-centre-tabs button[aria-selected=true]{border-color:#f044a5;background:#35142a;color:#ffb2d9;box-shadow:0 0 18px #d92c8a20}
+.anatomy-centre-model{display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,#171322,#0d111b)}
+.anatomy-centre-model .muscle-model-controls{margin:0}
+.anatomy-centre-model .muscle-model-stage{height:min(562px,70vh);min-height:min(562px,70vh);max-height:562px;border-color:#3c2940}
+.anatomy-centre-model .muscle-model-stage canvas{width:100%;height:100%;touch-action:none}
+.anatomy-centre-controls{display:grid;gap:12px;min-width:0}
+.anatomy-centre-controls>.panel{min-width:0;margin:0;padding:15px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.anatomy-centre-controls .panel-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.anatomy-centre-controls .panel-heading h3{margin:4px 0 0;font-size:1.05rem}
+.layer-always-visible{color:#ff9bd0;font-size:.68rem;font-weight:700}
+.layer-content,.tools-content{display:grid;gap:12px}
+.small-button{min-height:36px;padding:7px 11px;border:1px solid var(--line);border-radius:10px;background:var(--surface-raised);font-size:.78rem;font-weight:700;cursor:pointer}
+.all-layers-button{justify-self:start}
+.presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.presets button,.view-buttons button,.tool-row button{min-height:38px;padding:7px 5px;border:1px solid var(--line);border-radius:9px;background:var(--surface-raised);color:var(--muted);font-size:.76rem;font-weight:650;cursor:pointer}
+.presets button.active,.view-buttons button.active,.tool-row button.active{border-color:#f044a5;background:#35142a;color:#ffb2d9}
+.layer-list{display:grid;gap:7px}
+.layer-list label{display:flex;align-items:center;gap:10px;min-width:0;padding:9px;border:1px solid var(--line);border-radius:11px;background:var(--surface-raised);cursor:pointer}
+.layer-list input{width:18px;height:18px;accent-color:#ed4da5;flex:0 0 auto}
+.layer-list label>span:last-child{display:grid;gap:2px;min-width:0}
+.layer-list b{font-size:.82rem}
+.layer-list small{color:var(--muted);font-size:.7rem;line-height:1.35}
+.swatch{width:13px;height:13px;flex:0 0 auto;border-radius:4px;background:#b9a5a0}
+.swatch.underwear{background:#174fc0}.swatch.skin{background:#dfae98}.swatch.fat{background:#dfbd83}.swatch.muscle{background:#b5473a}.swatch.tendon{background:#e6dcc8}.swatch.bone{background:#e8dcc4}
+.panel-note,.gesture-hint{margin:0;color:var(--muted);font-size:.72rem;line-height:1.5}
+.view-buttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tool-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.explode-control{display:grid;gap:7px}
+.explode-control>div{display:flex;justify-content:space-between;gap:8px;font-size:.78rem}
+.explode-control input{width:100%;accent-color:#ed4da5}
+.anatomy-page-tools.collapsed .tools-content{display:none}
+.anatomy-centre-panel{display:grid;gap:12px;padding:15px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.anatomy-centre-panel[hidden]{display:none!important}
+.anatomy-centre-panel h3,.anatomy-centre-panel h4{margin:0}
+.anatomy-centre-panel>p{margin:0}
+#anatomy-centre-selection{display:grid;gap:5px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-raised)}
+#anatomy-centre-selection h4{margin:0}
+.anatomy-recovery-list{display:grid;gap:7px;padding-left:20px;color:var(--muted);font-size:.82rem;line-height:1.5}
+.anatomy-centre .muscle-region-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+.anatomy-centre .muscle-region-list{display:grid;gap:9px}
+.anatomy-centre .muscle-selected-detail{margin:0}
+.anatomy-centre .muscle-training-finder,.anatomy-centre .rehab-panel{display:grid;gap:12px}
+.muscle-training-results,.rehab-section,.rehab-selected-anatomy,.rehab-safety-note{display:grid;gap:9px;padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--surface-raised)}
+.muscle-training-heading,.rehab-section-heading,.rehab-card-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.muscle-training-heading h4,.rehab-section-heading h3{margin:3px 0}
+.muscle-training-filters{display:flex;flex-wrap:wrap;gap:6px}
+.muscle-training-filters button{min-height:34px;padding:6px 9px;border:1px solid var(--line);border-radius:9px;background:var(--surface);font-size:.72rem}
+.muscle-training-filters button.selected{border-color:#f044a5;background:#35142a;color:#ffb2d9}
+.muscle-training-exercise-list,.rehab-record-list,.rehab-checkin-list{display:grid;gap:9px}
+.muscle-training-exercise-card,.rehab-injury-card,.anatomy-recommendation-card{display:grid;gap:7px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.muscle-training-exercise-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.muscle-training-exercise-heading h5{margin:0}
+.muscle-training-exercise-heading span,.rehab-status{color:#ff9bd0;font-size:.7rem;font-weight:700}
+.muscle-training-exercise-card details{padding-top:6px;border-top:1px solid var(--line)}
+.muscle-training-exercise-card summary,.rehab-details summary{cursor:pointer;font-size:.8rem;font-weight:650}
+.muscle-training-exercise-card p,.rehab-injury-card p{margin:0;font-size:.8rem;line-height:1.5}
+.rehab-form{display:grid;gap:10px}
+.rehab-form .field{display:grid;gap:5px}
+.rehab-form-wide,.rehab-form-actions{grid-column:1/-1}
+.rehab-form-actions{display:flex;flex-wrap:wrap;gap:8px}
+.rehab-form input,.rehab-form select,.rehab-form textarea{width:100%}
+.rehab-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rehab-summary>*{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface-raised)}
+.anatomy-recommendation-card>div{display:flex;justify-content:space-between;gap:8px}
+.anatomy-recommendation-card span{color:#ff9bd0;font-size:.72rem}
+@media(min-width:600px){.anatomy-centre-controls{grid-template-columns:1fr 1fr}.rehab-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){.anatomy-centre .muscle-region-options{grid-template-columns:1fr}.anatomy-centre-model .muscle-model-stage{height:min(562px,70vh);min-height:min(562px,70vh)}.anatomy-centre-tabs button{font-size:.7rem}}
