@@ -30,6 +30,7 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
+      # Keep one Pages artifact per run; re-running the whole job duplicates this upload.
       - name: Upload static app
         uses: actions/upload-pages-artifact@v3
         with:
