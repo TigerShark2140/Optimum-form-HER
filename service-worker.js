@@ -1,15 +1,20 @@
-const CACHE_NAME = "optimum-form-her-shell-v75";
+const CACHE_NAME = "optimum-form-her-shell-v76";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./styles/app.css?v=119",
+  "./styles/app.css?v=120",
   "./src/app.js",
   "./src/modules/workout.js",
   "./src/modules/layout.js",
   "./src/modules/self-defence.js",
   "./src/modules/recovery-readiness.js",
   "./src/modules/muscle-recovery.js",
+  "./src/modules/shared-anatomy-viewer.js",
+  "./src/modules/anatomy-centre.js",
+  "./src/modules/anatomy-recommendations.js",
+  "./src/modules/muscle-training-finder.js",
+  "./src/modules/rehabilitation-centre.js",
   "./src/modules/intelligent-workout-adjustments.js",
   "./src/modules/ai-coach.js",
   "./src/modules/coach-plan-import.js",
