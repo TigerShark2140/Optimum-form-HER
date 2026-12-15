@@ -47,7 +47,7 @@ export async function renderAnatomyCentre(root, options = {}) {
       '<section class="anatomy-centre-panel" id="anatomy-panel-recovery" data-anatomy-panel="recovery" aria-labelledby="anatomy-tab-recovery" role="tabpanel" hidden><div id="anatomy-centre-recovery-root"><p class="muted">Loading recovery data…</p></div></section>' +
       '<section class="anatomy-centre-panel" id="anatomy-panel-rehabilitation" data-anatomy-panel="rehabilitation" aria-labelledby="anatomy-tab-rehabilitation" role="tabpanel" hidden><div id="anatomy-centre-rehabilitation-root"><p class="muted">Loading rehabilitation records…</p></div></section>' +
       '<section class="anatomy-centre-panel" id="anatomy-panel-training" data-anatomy-panel="training" aria-labelledby="anatomy-tab-training" role="tabpanel" hidden><div id="anatomy-centre-training-root"><p class="muted">Loading targeted exercise library…</p></div></section>' +
-      '<section class="anatomy-centre-panel" id="anatomy-panel-more" data-anatomy-panel="more" aria-labelledby="anatomy-tab-more" role="tabpanel" hidden><h3>More anatomy tools</h3><p class="muted">Additional anatomy, mobility and assessment tools can be added here without creating another 3D model.</p></section>' +
+      '<section class="anatomy-centre-panel" id="anatomy-panel-more" data-anatomy-panel="more" aria-labelledby="anatomy-tab-more" role="tabpanel" hidden><h3>Model credits &amp; limitations</h3><p class="muted small-copy">Female anatomy model: Open Anatomy 3D, adapted from BodyParts3D (Database Center for Life Science), the Human Reference Atlas / HuBMAP and MakeHuman. Model licence: Creative Commons Attribution 4.0. Source project: <a href="https://github.com/MervinR07/open-anatomy-3d" target="_blank" rel="noopener">Open Anatomy 3D</a>.</p><p class="muted small-copy">Viewer engine: Three.js (MIT); mesh decoder: meshoptimizer (MIT). The model is an educational reference, not a medical diagnostic tool.</p><p class="muted small-copy">The current female reference model includes skin, muscles and skeleton, but not a separate tendon/ligament mesh layer. HER does not substitute male geometry for missing female anatomy.</p></section>' +
     '</section>';
 
   const panelRoots = {
@@ -132,6 +132,8 @@ export async function renderAnatomyCentre(root, options = {}) {
   }));
   root.querySelector("#allLayers")?.addEventListener("click", () => {
     root.querySelectorAll("[data-layer]").forEach(input => { input.checked = true; });
+    const underwearLayer = root.querySelector('[data-layer="underwear"]');
+    if (underwearLayer) underwearLayer.checked = false;
     root.querySelectorAll("[data-preset]").forEach(button => button.classList.remove("active"));
     viewerApi?.showAllLayers();
   });
