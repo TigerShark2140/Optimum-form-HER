@@ -360,6 +360,38 @@ const createSkinMicrotexture = THREE => {
           // its existing maps/vertex colours by a warm, natural skin base tint.
           // Keep this on the skin material only; the blue briefs use their own shader.
           copy.color.set("#d8a88d");
+          // Localized, low-contrast external anatomy details belong to the skin
+          // presentation only. The separate boxer-brief material replaces this shader.
+          copy.onBeforeCompile = shader => {
+            shader.vertexShader = shader.vertexShader
+              .replace("#include <common>", "#include <common>\nvarying vec3 vHerSkinLocal;")
+              .replace("#include <begin_vertex>", "#include <begin_vertex>\nvHerSkinLocal = transformed;");
+            shader.fragmentShader = shader.fragmentShader
+              .replace("#include <common>", "#include <common>\nvarying vec3 vHerSkinLocal;")
+              .replace("#include <color_fragment>", `#include <color_fragment>
+    float herNX = vHerSkinLocal.x * 0.5 + 0.5;
+    float herNY = vHerSkinLocal.y * 0.5 + 0.5;
+    float herFront = smoothstep(0.018, 0.065, vHerSkinLocal.z);
+
+    // Small, softly blended areolae with a slightly deeper central nipple tone.
+    float herAreolaL = length(vec2((herNX - 0.455) / 0.025, (herNY - 0.735) / 0.009));
+    float herAreolaR = length(vec2((herNX - 0.545) / 0.025, (herNY - 0.735) / 0.009));
+    float herAreola = (1.0 - smoothstep(0.72, 1.0, min(herAreolaL, herAreolaR))) * herFront;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.52, 0.20, 0.23), herAreola * 0.34);
+
+    float herNippleL = length(vec2((herNX - 0.455) / 0.0055, (herNY - 0.735) / 0.003));
+    float herNippleR = length(vec2((herNX - 0.545) / 0.0055, (herNY - 0.735) / 0.003));
+    float herNipple = (1.0 - smoothstep(0.55, 1.0, min(herNippleL, herNippleR))) * herFront;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.38, 0.105, 0.14), herNipple * 0.42);
+
+    // A restrained midline vulvar landmark for clinical anatomy reference.
+    float herSlitX = abs(herNX - 0.5);
+    float herSlitY = abs(herNY - 0.405);
+    float herSlit = (1.0 - smoothstep(0.0022, 0.0048, herSlitX)) *
+                    (1.0 - smoothstep(0.010, 0.020, herSlitY)) * herFront;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.29, 0.095, 0.12), herSlit * 0.46);`);
+          };
+          copy.customProgramCacheKey = () => "optimum-her-natural-skin-details-v1";
           copy.roughness = 0.78;
           copy.metalness = 0;
           copy.bumpMap = skinMicrotexture;
