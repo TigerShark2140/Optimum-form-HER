@@ -66,7 +66,7 @@ self.addEventListener("fetch", (event) => {
 
   const isUpdateCritical =
     event.request.mode === "navigate" ||
-    /\\.(?:html|js|mjs)$/.test(requestUrl.pathname);
+    /\.(?:html|js|mjs)$/.test(requestUrl.pathname);
 
   const networkFetch = fetch(event.request).then((response) => {
     if (response && response.ok) {
