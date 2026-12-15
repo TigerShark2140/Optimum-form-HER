@@ -245,6 +245,8 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
       for (const child of [...gltfRoot.children]) modelRoot.add(child);
       modelRoot.visible = true;
       skin = modelRoot.getObjectByName("skin");
+      modelRoot.updateMatrixWorld(true);
+      smoothFemaleSkinSurface(skin, THREE);
       muscles = modelRoot.getObjectByName("muscles");
       skeleton = modelRoot.getObjectByName("skeleton");
       if (!skin || !muscles || !skeleton) throw new Error("The female model is missing its skin, muscle or skeletal system.");
