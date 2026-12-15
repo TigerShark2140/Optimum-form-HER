@@ -73,7 +73,6 @@ function smoothFemaleSkinSurface(skin, THREE) {
     }
     diagnostics.push({ name: object.name, type: object.type, isSkinnedMesh: Boolean(object.isSkinnedMesh), positionCount: position.count, minY, maxY, minZ, maxZ, centralFrontCount, bands, bandZMin, bandZMax });
     position.needsUpdate = true;
-    geometry.computeVertexNormals();
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
     object.geometry = geometry;
