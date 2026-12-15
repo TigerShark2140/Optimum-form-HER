@@ -75,14 +75,19 @@ function smoothFemaleSkinSurface(skin, THREE) {
       const breastRadiusX = size.x * 0.20;
       const breastRadiusY = size.y * 0.078;
       const chestFront = smooth(center.z, center.z + size.z * 0.10, world.z);
-      const leftBreast = Math.exp(-(
-        Math.pow((world.x - (center.x - breastOffsetX)) / breastRadiusX, 2) +
-        Math.pow((world.y - breastY) / breastRadiusY, 2)
-      ) * 1.35);
-      const rightBreast = Math.exp(-(
-        Math.pow((world.x - (center.x + breastOffsetX)) / breastRadiusX, 2) +
-        Math.pow((world.y - breastY) / breastRadiusY, 2)
-      ) * 1.35);
+      // Keep the existing breast projection and overall size, but redistribute
+      // the profile for a rounder upper pole: a slightly broader upper slope
+      // and a gently tighter lower slope meet at the same central peak.
+      const breastProfile = breastX => {
+        const verticalOffset = world.y - breastY;
+        const verticalRadius = breastRadiusY * (verticalOffset >= 0 ? 1.18 : 0.92);
+        return Math.exp(-(
+          Math.pow((world.x - breastX) / breastRadiusX, 2) +
+          Math.pow(verticalOffset / verticalRadius, 2)
+        ) * 1.35);
+      };
+      const leftBreast = breastProfile(center.x - breastOffsetX);
+      const rightBreast = breastProfile(center.x + breastOffsetX);
       const breastFullness = (leftBreast + rightBreast) * chestFront;
       if (breastFullness > 0.001) {
         world.z += size.y * 0.036 * breastFullness;
