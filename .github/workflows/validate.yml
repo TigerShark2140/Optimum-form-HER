@@ -62,3 +62,10 @@ jobs:
           name: her-anatomy-browser-failure
           path: /tmp/her-anatomy-failure.png
           if-no-files-found: ignore
+      - name: Upload female anatomy screenshot after successful browser checks
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: her-anatomy-browser-success
+          path: /tmp/her-anatomy-success.png
+          if-no-files-found: ignore
