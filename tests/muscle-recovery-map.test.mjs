@@ -66,10 +66,10 @@ test("status thresholds are stable and bounded",()=>{
 });
 
 
-test("the Muscle Recovery Map is available from the home grid and its own screen",async()=>{
+test("the HER Muscle Recovery Map portal is paused while its model work is deferred",async()=>{
  const html=await read("../index.html");
  const app=await read("../src/app.js");
- assert.ok(html.includes('data-go="anatomy-atlas"'));
+ assert.ok(!html.includes('data-go="anatomy-atlas"'),"HER must not expose the Atlas portal yet");
  assert.ok(html.includes('data-template="anatomy-atlas"'));
  assert.ok(html.includes('class="home-panel home-muscle-recovery-widget"'));
  assert.ok(html.includes('id="home-muscle-recovery-widget-root"'));
@@ -123,13 +123,13 @@ test("the 3D map derives estimates from completed workouts and allows manual cor
 });
 
 
-test("HER has one top-level female Anatomy Centre with the approved six layer controls",async()=>{
+test("HER retains the female Anatomy Centre implementation for later reactivation without exposing its portal",async()=>{
  const html=await read("../index.html");
  const app=await read("../src/app.js");
  const centre=await read("../src/modules/anatomy-centre.js");
  const viewer=await read("../src/modules/shared-anatomy-viewer.js");
  for(const layer of ["underwear","skin","fat","muscles","tendons","skeleton"])assert.ok(centre.includes('data-layer="'+layer+'"'),layer);
- assert.ok(html.includes('data-go="anatomy-atlas"'));
+ assert.ok(!html.includes('data-go="anatomy-atlas"'),"the Atlas portal must remain hidden in HER");
  assert.ok(html.includes('id="anatomy-centre-root"'));
  assert.ok(app.includes('name==="anatomy-atlas"||name==="muscle-recovery"'));
  assert.ok(centre.includes('data-anatomy-tab="recovery"'));
