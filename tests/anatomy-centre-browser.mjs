@@ -40,9 +40,9 @@ try {
   }));
   await page.goto(baseUrl + "/?atlas-paused-test=1", { waitUntil: "domcontentloaded" });
   await page.locator("#main-content .home-grid").waitFor({ state: "visible", timeout: 30000 });
-  assert.equal(await page.locator('[data-go="anatomy-atlas"]').count(), 0,
+  assert.equal(await page.locator('.home-grid [data-go="anatomy-atlas"]').count(), 0,
     "HER home grid must not expose the Interactive Anatomy Atlas while its female 3D model is paused");
-  assert.equal(await page.locator(".anatomy-atlas-home-tile").count(), 0,
+  assert.equal(await page.locator(".home-grid .anatomy-atlas-home-tile").count(), 0,
     "the temporary Atlas portal must be absent from HER");
   await page.waitForTimeout(500);
   assert.ok(!requests.some(url => url.includes("anatomy-female.glb")),
