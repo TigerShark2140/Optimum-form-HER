@@ -39,7 +39,7 @@ try {
     };
   }));
   await page.goto(baseUrl + "/?atlas-paused-test=1", { waitUntil: "domcontentloaded" });
-  await page.locator(".home-screen").waitFor({ state: "visible", timeout: 30000 });
+  await page.locator("#main-content .home-grid").waitFor({ state: "visible", timeout: 30000 });
   assert.equal(await page.locator('[data-go="anatomy-atlas"]').count(), 0,
     "HER home grid must not expose the Interactive Anatomy Atlas while its female 3D model is paused");
   assert.equal(await page.locator(".anatomy-atlas-home-tile").count(), 0,
