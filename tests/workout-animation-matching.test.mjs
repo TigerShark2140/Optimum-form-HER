@@ -4,7 +4,7 @@ import { matchOwnGymExercise } from "../src/modules/own-gym-guides.js";
 
 const exercises=[
  {name:"Bodyweight Squat",aliases:[],media:{gifs:{female:"gifs/female/squat.gif",male:"gifs/male/squat.gif"}}},
- {name:"Band Row",aliases:["Resistance Band Row"],media:{gifs:{female:"gifs/female/row.gif",male:"gifs/male/row.gif"}}},
+ {name:"Banded Row",aliases:[],media:{gifs:{female:"gifs/female/banded-row.gif",male:"gifs/male/banded-row.gif"}}},
  {name:"Cat-Cow Stretch",aliases:["Cat Cow"],media:{gifs:{female:"gifs/female/cat-cow.gif",male:"gifs/male/cat-cow.gif"}}},
  {name:"Wide-Grip Pull Up",aliases:[],media:{gifs:{female:"gifs/female/wide-pull.gif",male:"gifs/male/wide-pull.gif"}}},
  {name:"Bench Dip (Knees Bent)",aliases:[],media:{gifs:{female:"gifs/female/bench-dip.gif",male:"gifs/male/bench-dip.gif"}}},
@@ -22,7 +22,7 @@ const exercises=[
 
 test("workout movement aliases resolve to available animated guides",()=>{
  assert.equal(matchOwnGymExercise(exercises,"Bodyweight squat")?.name,"Bodyweight Squat");
- assert.equal(matchOwnGymExercise(exercises,"Resistance-band row")?.name,"Band Row");
+ assert.equal(matchOwnGymExercise(exercises,"Resistance-band row")?.name,"Banded Row");
  assert.equal(matchOwnGymExercise(exercises,"Cat-cow mobility")?.name,"Cat-Cow Stretch");
  assert.equal(matchOwnGymExercise(exercises,"Wide-grip pull-up")?.name,"Wide-Grip Pull Up");
  assert.equal(matchOwnGymExercise(exercises,"Bench dip")?.name,"Bench Dip (Knees Bent)");
