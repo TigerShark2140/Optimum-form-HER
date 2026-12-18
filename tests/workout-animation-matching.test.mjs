@@ -17,6 +17,7 @@ const exercises=[
  {name:"Feet-Elevated Pike Push-up",aliases:[],media:{gifs:{female:"gifs/female/feet-elevated-pike-push-up.gif",male:"gifs/male/feet-elevated-pike-push-up.gif"}}},
  {name:"One Leg Floor Calf Raise",aliases:[],media:{gifs:{female:"gifs/female/one-leg-floor-calf-raise.gif",male:"gifs/male/one-leg-floor-calf-raise.gif"}}},
  {name:"Superman Hold",aliases:[],media:{gifs:{female:"gifs/female/superman-hold.gif",male:"gifs/male/superman-hold.gif"}}},
+ {name:"Single-Leg Romanian Deadlift",aliases:[],media:{gifs:{female:"gifs/female/single-leg-romanian-deadlift.gif",male:"gifs/male/single-leg-romanian-deadlift.gif"}}},
  {name:"Seated Knee Tuck",aliases:[],media:{gifs:{female:"gifs/female/seated-knee-tuck.gif",male:"gifs/male/seated-knee-tuck.gif"}}}
 ];
 
