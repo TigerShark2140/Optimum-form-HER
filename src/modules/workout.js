@@ -793,8 +793,15 @@ async function showExerciseDetail(root,ex){
  const stages=guideSection?.querySelector(".exercise-guide-stages");
  if(femaleGuide&&stages&&!photoRecord){
   const figure=document.createElement("figure");figure.className="exercise-personal-photo exercise-female-animation";
-  const image=document.createElement("img");image.loading="lazy";image.decoding="async";image.src=femaleGuide.url;image.alt="Female animated demonstration of "+ex.name;figure.append(image);
-  const caption=document.createElement("figcaption");caption.textContent="FEMALE DEMONSTRATION · "+femaleGuide.credit;
+  const image=document.createElement("img");image.loading="lazy";image.decoding="async";image.src=femaleGuide.url;image.alt="Animated demonstration of "+ex.name;figure.append(image);
+  image.addEventListener("error",()=>{
+   if(femaleGuide.fallbackUrl&&image.dataset.fallbackTried!=="true"){
+    image.dataset.fallbackTried="true";image.src=femaleGuide.fallbackUrl;
+   }else{
+    figure.replaceWith(stages);
+   }
+  });
+  const caption=document.createElement("figcaption");caption.textContent="ANIMATED DEMONSTRATION · "+femaleGuide.credit;
   const link=document.createElement("a");link.href=femaleGuide.source;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Source & licence";caption.append(" · ",link);figure.append(caption);
   const muscles=document.createElement("div");muscles.className="exercise-photo-motion-notes";
   const primary=document.createElement("p");primary.textContent="Primary muscles: "+(femaleGuide.primary.join(", ")||ex.muscles);
