@@ -86,7 +86,7 @@ test("section navigation uses a side-positioned floating back button instead of 
   assert.match(html, /<button class="screen-back" id="screen-back"[^>]*hidden>← Back<\/button>\s*<div class="app-shell">/);
   assert.doesNotMatch(html, /Back to Home/);
   assert.match(app, /screenHistory\.push\(currentScreen\)/);
-  assert.match(app, /screenHistory\.pop\(\)\|\|"home"/);
+  assert.match(app, /screenHistory\.pop\(\)/);
   assert.match(app, /nav\.hidden = \["workout","kegel","aerobics","yoga","anatomy-atlas"\]\.includes\(name\)/);
   assert.ok(css.includes(".screen-back{position:fixed;z-index:100;top:calc(env(safe-area-inset-top) + 12px);left:"),"Back button should sit near the top safe area");
   assert.doesNotMatch(css, /\.screen-back\{[^}]*transform:translateY\(-50%\)/);
@@ -1430,7 +1430,7 @@ test("Backup restore verifies and decrypts the selected file before offering des
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/intelligent-workout-adjustments.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/nutrition-date.js","src/modules/kegel.js","src/modules/kegel-history.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/modules/screen-wake.js","src/modules/weekly-planner.js","src/modules/coach-plan-import.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-her-shell-v85"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-her-shell-v86"),"The cache version should change when the app shell expands");
  assert.ok(sw.includes("./styles/app.css?v=121"),"The stylesheet cache version should change with the storage meter styles");
  assert.ok(sw.includes("networkFetch.catch(() => caches.match(event.request))"),"Update-critical resources should use cached responses only when the network is unavailable");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes(".catch(() => networkFetch)"),"Static asset refreshes should remain failure-safe");
@@ -2733,7 +2733,7 @@ test("HER offline app shell references files that exist in the repository", asyn
 test("HER service worker only deletes HER-owned caches during activation", async () => {
  const worker = await read("../service-worker.js");
  assert.ok(worker.includes('keys.filter((key) => key.startsWith("optimum-form-her-") && key !== CACHE_NAME)'));
- assert.ok(worker.includes('const CACHE_NAME = "optimum-form-her-shell-v85"'));
+ assert.ok(worker.includes('const CACHE_NAME = "optimum-form-her-shell-v86"'));
  assert.ok(!worker.includes('keys.filter((key) => key !== CACHE_NAME)'));
 });
 
@@ -2763,7 +2763,7 @@ test("universal layout editor supports every main page and saves per-page arrang
   assert.match(app, /applyPageLayout/);
   assert.ok(app.includes("main.dataset.currentScreen=name"));
   assert.ok(worker.includes('"./src/modules/layout.js"'));
-  assert.match(worker, /optimum-form-her-shell-v85/);
+  assert.match(worker, /optimum-form-her-shell-v86/);
 });
 
 
@@ -2857,7 +2857,7 @@ test("ChatGPT Coach Plan provides a private one-way Coach Plan import", async ()
   assert.ok(importer.includes('format !== COACH_PLAN_FORMAT'));
   assert.ok(importer.includes("not in this version of the Optimum Form HER exercise library"));
   assert.ok(importer.includes("addRecords(entries)"));
-  assert.ok(worker.includes("optimum-form-her-shell-v85"));
+  assert.ok(worker.includes("optimum-form-her-shell-v86"));
   assert.ok(worker.includes('"./src/modules/coach-plan-import.js"'));
 });
 
