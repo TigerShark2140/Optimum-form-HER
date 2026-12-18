@@ -110,7 +110,8 @@ async function optimizeMovementPhoto(file){
 export async function renderMovementCentre(root,kind){
  if(!root||!LIBRARIES[kind])return;
  const data=LIBRARIES[kind];
- let filter="All",query="",routine=null,index=0,started=0,timer=null,running=false,lastTick=0,pausedTotal=0,pauseStarted=0,screenChangeHandler=null,photosLoaded=false;\n let femaleGuides={},femaleGuidesLoaded=false;
+ let filter="All",query="",routine=null,index=0,started=0,timer=null,running=false,lastTick=0,pausedTotal=0,pauseStarted=0,screenChangeHandler=null,photosLoaded=false;
+ let femaleGuides={},femaleGuidesLoaded=false;
  let remainingByIndex=[],completedMoves=new Set(),skippedMoves=new Set(),visibilityHandler=null,pageHideHandler=null,photoRecords={},videoRecords={},routineIndex=-1,activeMovementId="active-movement-"+kind;let pendingCompletionRecord=null;
  const history=async()=>(await getAllRecords("workouts")).filter(x=>x?.kind==="session"&&x.trainingStyle===kind&&Number.isFinite(new Date(x.completedAt).getTime())).sort((a,b)=>new Date(b.completedAt)-new Date(a.completedAt));
  const persistMovement=async()=>{
