@@ -33,7 +33,6 @@ const LIBRARIES={
    ["High-Energy Conditioning","Advanced",20,["Jumping Jacks","High Knees","Squat Jumps","Fast Feet","Skater Hops","Burpees"],"A challenging interval-style sequence. Use the listed low-impact modifications whenever needed."]
   ]
  },
-
  yoga:{
   title:"Yoga",filters:["All","Beginner","Intermediate","Advanced","Mobility","Balance","Strength","Flexibility","Restorative"],
   moves:[
