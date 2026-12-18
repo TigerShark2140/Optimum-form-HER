@@ -35,6 +35,6 @@ test("service worker caches externally hosted yoga photos after first online use
   assert.ok(worker.includes("https://upload.wikimedia.org"));
   assert.ok(worker.includes("https://raw.githubusercontent.com"));
   assert.ok(worker.includes("https://owngym-assets.pages.dev"));
-  assert.ok(worker.includes("gifs/female"));
+  assert.ok(worker.includes("isOwnGymResource"));
   assert.ok(worker.includes("cache.put(event.request, response.clone())"));
 });
