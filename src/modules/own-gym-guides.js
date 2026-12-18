@@ -32,7 +32,7 @@ const OWN_GYM_ALIASES={
  "reverse lunge":["Reverse Lunge"],
  "pull up":["Pull-up","Pull Up"],
  "dead bug":["Dead Bug"],
- "resistance band row":["Band Row","Resistance Band Row"],
+ "resistance band row":["Banded Row"],
  "dumbbell row":["Dumbbell Row","One-Arm Dumbbell Row","Single Arm Dumbbell Row"],
  "glute bridge":["Glute Bridge"],
  "hip hinge drill":["Hip Hinge","Hip Hinge Drill"],
@@ -51,7 +51,7 @@ const OWN_GYM_ALIASES={
  "bicycle crunch":["Bicycle Crunch","Air Bike"],
  "bird dog":["Bird Dog"],
  "walking lunge":["Walking Lunge"],
- "split squat":["Split Squat","Bulgarian Split Squat"],
+ "split squat":["Split Squats"],
  "single leg glute bridge":["Single-Leg Glute Bridge","Single Leg Glute Bridge"],
  "donkey kick":["Donkey Kick"],
  "hamstring walkout":["Hamstring Walkout","Lying Hamstring Walkout","Walkout"],
@@ -67,7 +67,7 @@ const OWN_GYM_ALIASES={
  "inverted row":["Inverted Row"],
  "scapular pull up":["Scapular Pull-up","Scapular Pull Up"],
  "reverse snow angel":["Reverse Snow Angel"],
- "modified superman hold":["Superman Hold","Modified Superman"],
+ "modified superman hold":["Superman Hold"],
  "hanging knee raise":["Hanging Knee Raise","Hanging Knee Raises"],
  "march reach":["Marching in Place","March in Place","March"],
  "step touch":["Side Step","Lateral Step"],
@@ -115,16 +115,11 @@ export async function findOwnGymExercise(name,aliases=[]){
   const match=matchOwnGymExercise(exercises,name,aliases);
   if(!match)return null;
   const femaleGif=match.media?.gifs?.female;
-  const maleGif=match.media?.gifs?.male;
-  const validGif=(path,gender)=>typeof path==="string"&&path.startsWith("gifs/"+gender+"/")&&path.endsWith(".gif")&&!path.includes("..");
-  const femaleValid=validGif(femaleGif,"female"),maleValid=validGif(maleGif,"male");
-  const gender=femaleValid?"female":maleValid?"male":null;
-  if(!gender)return null;
-  const gif=gender==="female"?femaleGif:maleGif;
-  const fallbackGender=gender==="female"?(maleValid?"male":null):(femaleValid?"female":null);
-  const fallbackPath=fallbackGender==="male"?maleGif:fallbackGender==="female"?femaleGif:null;
-  // Keep the provider's canonical GIF paths unchanged. Version query strings
-  // caused the hosted animation URLs to fail in the live iOS app.
-  return {name:match.name,primary:Array.isArray(match.primary)?match.primary:[],secondary:Array.isArray(match.secondary)?match.secondary:[],url:OWN_GYM_BASE+gif,fallbackUrl:fallbackPath?OWN_GYM_BASE+fallbackPath:null,gender,credit:"OwnGym exercise library · CC BY 4.0",source:"https://assets.owngym.app/"};
+  const validFemale=typeof femaleGif==="string"&&femaleGif.startsWith("gifs/female/")&&femaleGif.endsWith(".gif")&&!femaleGif.includes("..");
+  // HER must never silently substitute a male figure. Every selected guide is
+  // the exact female animation listed by the provider's catalogue.
+  if(!validFemale)return null;
+  return {name:match.name,primary:Array.isArray(match.primary)?match.primary:[],secondary:Array.isArray(match.secondary)?match.secondary:[],url:OWN_GYM_BASE+femaleGif,gender:"female",credit:"OwnGym exercise library · CC BY 4.0",source:"https://assets.owngym.app/"};
+
  }catch(error){return null;}
 }
