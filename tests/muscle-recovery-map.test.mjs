@@ -97,9 +97,9 @@ test("the 3D anatomy viewer supports orbit, zoom, named muscle selection and a h
 test("the female anatomical model is packaged locally for offline use and includes required credit",async()=>{
  const worker=await read("../service-worker.js");
  const module=await read("../src/modules/muscle-recovery.js");
- assert.ok(worker.includes("if (requestUrl.origin !== self.location.origin) return;"));
+ assert.ok(worker.includes("requestUrl.origin !== self.location.origin && !isYogaReferenceImage"));
  assert.ok(!worker.includes("cdn.jsdelivr.net"));
- assert.ok(worker.includes("optimum-form-her-shell-v86"));
+ assert.ok(worker.includes("optimum-form-her-shell-v87"));
  assert.ok(module.includes('new URL("../../assets/anatomy/anatomy-female.glb", import.meta.url).href'));
  assert.ok(!module.includes("anatomy-male.glb"));
  assert.ok(module.includes("../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js"));
