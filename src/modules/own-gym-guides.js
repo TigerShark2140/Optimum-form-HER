@@ -123,9 +123,8 @@ export async function findOwnGymExercise(name,aliases=[]){
   const gif=gender==="female"?femaleGif:maleGif;
   const fallbackGender=gender==="female"?(maleValid?"male":null):(femaleValid?"female":null);
   const fallbackPath=fallbackGender==="male"?maleGif:fallbackGender==="female"?femaleGif:null;
-  const version=match.media?.versions?.[gender];
-  const fallbackVersion=fallbackGender?match.media?.versions?.[fallbackGender]:null;
-  const cacheSuffix=value=>typeof value==="string"&&/^[a-f0-9]{6,32}$/i.test(value)?"?v="+encodeURIComponent(value):"";
-  return {name:match.name,primary:Array.isArray(match.primary)?match.primary:[],secondary:Array.isArray(match.secondary)?match.secondary:[],url:OWN_GYM_BASE+gif+cacheSuffix(version),fallbackUrl:fallbackPath?OWN_GYM_BASE+fallbackPath+cacheSuffix(fallbackVersion):null,gender,credit:"OwnGym exercise library · CC BY 4.0",source:"https://assets.owngym.app/"};
+  // Keep the provider's canonical GIF paths unchanged. Version query strings
+  // caused the hosted animation URLs to fail in the live iOS app.
+  return {name:match.name,primary:Array.isArray(match.primary)?match.primary:[],secondary:Array.isArray(match.secondary)?match.secondary:[],url:OWN_GYM_BASE+gif,fallbackUrl:fallbackPath?OWN_GYM_BASE+fallbackPath:null,gender,credit:"OwnGym exercise library · CC BY 4.0",source:"https://assets.owngym.app/"};
  }catch(error){return null;}
 }
