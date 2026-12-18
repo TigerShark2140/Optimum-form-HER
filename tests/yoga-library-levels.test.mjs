@@ -29,10 +29,12 @@ test("Yoga pose cards display credited reference photos and preserve user photo 
 
 test("service worker caches externally hosted yoga photos after first online use", async () => {
   const worker = await readFile(new URL("../service-worker.js", import.meta.url), "utf8");
-  assert.ok(worker.includes("optimum-form-her-shell-v87"));
+  assert.ok(worker.includes("optimum-form-her-shell-v88"));
   assert.ok(worker.includes("isYogaReferenceImage"));
   assert.ok(worker.includes("https://commons.wikimedia.org"));
   assert.ok(worker.includes("https://upload.wikimedia.org"));
   assert.ok(worker.includes("https://raw.githubusercontent.com"));
+  assert.ok(worker.includes("https://owngym-assets.pages.dev"));
+  assert.ok(worker.includes("gifs/female"));
   assert.ok(worker.includes("cache.put(event.request, response.clone())"));
 });
