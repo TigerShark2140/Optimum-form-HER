@@ -48,4 +48,5 @@ test("unsupported variations do not borrow a visually similar but incorrect guid
  assert.equal(matchOwnGymExercise(exercises,"Diamond push-up"),null);
  assert.equal(matchOwnGymExercise(exercises,"Tuck crunch"),null);
  assert.equal(matchOwnGymExercise(exercises,"Underhand inverted row"),null);
+ assert.equal(matchOwnGymExercise(exercises,"Single-leg hip hinge"),null);
 });
