@@ -1,4 +1,4 @@
-const CACHE_NAME = "optimum-form-her-shell-v87";
+const CACHE_NAME = "optimum-form-her-shell-v88";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -34,6 +34,7 @@ const APP_SHELL = [
   "./src/modules/aerobics.js",
   "./src/modules/yoga.js",
   "./src/modules/movement-centre.js",
+  "./src/modules/own-gym-guides.js",
   "./src/modules/progress.js",
   "./src/modules/backup.js",
   "./src/modules/training-cues.js",
@@ -64,9 +65,11 @@ self.addEventListener("fetch", (event) => {
   const requestUrl = new URL(event.request.url);
   const isYogaReferenceImage = event.request.destination === "image" &&
     ["https://commons.wikimedia.org", "https://upload.wikimedia.org", "https://raw.githubusercontent.com"].includes(requestUrl.origin);
-  if (requestUrl.origin !== self.location.origin && !isYogaReferenceImage) return;
+  const isOwnGymResource = requestUrl.origin === "https://owngym-assets.pages.dev" &&
+    (requestUrl.pathname === "/exercises.json" || /^\/gifs\/female\/[A-Za-z0-9_-]+\.gif$/.test(requestUrl.pathname));
+  if (requestUrl.origin !== self.location.origin && !isYogaReferenceImage && !isOwnGymResource) return;
 
-  if (isYogaReferenceImage) {
+  if (isYogaReferenceImage || isOwnGymResource) {
     event.respondWith(
       caches.match(event.request).then((cached) => cached || fetch(event.request).then((response) => {
         if (!response || (!response.ok && response.type !== "opaque")) return response;
