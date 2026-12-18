@@ -1,4 +1,4 @@
-const CACHE_NAME = "optimum-form-her-shell-v86";
+const CACHE_NAME = "optimum-form-her-shell-v87";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -62,7 +62,21 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const requestUrl = new URL(event.request.url);
-  if (requestUrl.origin !== self.location.origin) return;
+  const isYogaReferenceImage = event.request.destination === "image" &&
+    ["https://commons.wikimedia.org", "https://upload.wikimedia.org", "https://raw.githubusercontent.com"].includes(requestUrl.origin);
+  if (requestUrl.origin !== self.location.origin && !isYogaReferenceImage) return;
+
+  if (isYogaReferenceImage) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => cached || fetch(event.request).then((response) => {
+        if (!response || (!response.ok && response.type !== "opaque")) return response;
+        return caches.open(CACHE_NAME)
+          .then((cache) => cache.put(event.request, response.clone()).then(() => response))
+          .catch(() => response);
+      }))
+    );
+    return;
+  }
 
   const isUpdateCritical =
     event.request.mode === "navigate" ||
