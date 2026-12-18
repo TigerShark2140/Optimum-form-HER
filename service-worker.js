@@ -1,4 +1,4 @@
-const CACHE_NAME = "optimum-form-her-shell-v88";
+const CACHE_NAME = "optimum-form-her-shell-v89";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -65,11 +65,14 @@ self.addEventListener("fetch", (event) => {
   const requestUrl = new URL(event.request.url);
   const isYogaReferenceImage = event.request.destination === "image" &&
     ["https://commons.wikimedia.org", "https://upload.wikimedia.org", "https://raw.githubusercontent.com"].includes(requestUrl.origin);
-  const isOwnGymResource = requestUrl.origin === "https://owngym-assets.pages.dev" &&
-    (requestUrl.pathname === "/exercises.json" || /^\/gifs\/female\/[A-Za-z0-9_-]+\.gif$/.test(requestUrl.pathname));
-  if (requestUrl.origin !== self.location.origin && !isYogaReferenceImage && !isOwnGymResource) return;
+  const isOwnGymCatalogue = requestUrl.origin === "https://owngym-assets.pages.dev" &&
+    requestUrl.pathname === "/exercises.json";
+  // Do not cache cross-origin GIF image requests here. Safari exposes them as
+  // opaque responses in no-cors mode, so even an opaque 404 can be cached and
+  // make every later attempt display as a missing animation.
+  if (requestUrl.origin !== self.location.origin && !isYogaReferenceImage && !isOwnGymCatalogue) return;
 
-  if (isYogaReferenceImage || isOwnGymResource) {
+  if (isYogaReferenceImage || isOwnGymCatalogue) {
     event.respondWith(
       caches.match(event.request).then((cached) => cached || fetch(event.request).then((response) => {
         if (!response || (!response.ok && response.type !== "opaque")) return response;
