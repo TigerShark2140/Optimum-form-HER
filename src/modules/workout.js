@@ -3,6 +3,7 @@ import { playTrainingCue, prepareTrainingAudio } from "./training-cues.js";
 import { keepScreenAwake, allowScreenToSleep } from "./screen-wake.js";
 import { renderWeeklyPlanner } from "./weekly-planner.js";
 import { buildIntelligentWorkoutAdjustment } from "./intelligent-workout-adjustments.js";
+import { findOwnGymExercise } from "./own-gym-guides.js";
 
 export const EXERCISES = [
 {id:"push-up",name:"Push-up",category:"Calisthenics",muscles:"Chest, triceps, shoulders, core",technique:"Hands slightly wider than shoulders. Keep head, hips and heels aligned. Lower under control and press the floor away.",breathing:"Inhale lowering; exhale pressing up.",mistakes:"Sagging hips, flared elbows, shortened range.",safety:"Use a pain-free range. Stop for sharp wrist, shoulder or back pain.",easier:"Wall or elevated push-up.",harder:"Feet-elevated or slow-tempo push-up."},
@@ -786,7 +787,20 @@ async function showExerciseDetail(root,ex){
  const rows=[["Muscles worked",ex.muscles],["Technique",ex.technique],["Breathing",ex.breathing],["Common mistakes",ex.mistakes],["Safety",ex.safety],["Easier variation",ex.easier],["Harder variation",ex.harder]];
  let photoRecord=null;
  try{photoRecord=await getRecord("progress",exercisePhotoRecordId(ex.id));}catch(error){console.warn("Exercise photo lookup:",error);}
+ const femaleGuide=await findOwnGymExercise(ex.name,[ex.id]);
  overlay.innerHTML='<div class="detail-sheet-inner exercise-detail-inner" role="dialog" aria-modal="true" aria-label="'+esc(ex.name)+' exercise guide"><button class="detail-close" aria-label="Close">×</button><h3>'+esc(ex.name)+'</h3><div class="field exercise-library-field"><label for="exercise-library-'+esc(ex.id)+'">Training library</label><select id="exercise-library-'+esc(ex.id)+'" data-exercise-library="'+esc(ex.id)+'">'+TRAINING_LIBRARIES.map(value=>'<option value="'+esc(value)+'" '+(exerciseTrainingLibrary(ex)===value?'selected':'')+'>'+esc(value)+'</option>').join("")+'</select><p class="muted small-copy">Choose which training library this exercise belongs to. Your choice is saved on this device.</p></div>'+exerciseGuideMarkup(ex,photoRecord)+rows.map(x=>'<h4>'+esc(x[0])+'</h4><p>'+esc(x[1])+'</p>').join("")+'</div>';
+ const guideSection=overlay.querySelector(".exercise-guide");
+ const stages=guideSection?.querySelector(".exercise-guide-stages");
+ if(femaleGuide&&stages&&!photoRecord){
+  const figure=document.createElement("figure");figure.className="exercise-personal-photo exercise-female-animation";
+  const image=document.createElement("img");image.loading="lazy";image.decoding="async";image.src=femaleGuide.url;image.alt="Female animated demonstration of "+ex.name;figure.append(image);
+  const caption=document.createElement("figcaption");caption.textContent="FEMALE DEMONSTRATION · "+femaleGuide.credit;
+  const link=document.createElement("a");link.href=femaleGuide.source;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Source & licence";caption.append(" · ",link);figure.append(caption);
+  const muscles=document.createElement("div");muscles.className="exercise-photo-motion-notes";
+  const primary=document.createElement("p");primary.textContent="Primary muscles: "+(femaleGuide.primary.join(", ")||ex.muscles);
+  const secondary=document.createElement("p");secondary.textContent="Supporting muscles: "+(femaleGuide.secondary.join(", ")||"See exercise details");muscles.append(primary,secondary);
+  stages.replaceWith(figure,muscles);
+ }
  root.append(overlay);
  const close=()=>overlay.remove();
  const librarySelect=overlay.querySelector("[data-exercise-library]");
