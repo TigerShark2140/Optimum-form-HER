@@ -55,7 +55,7 @@ const OWN_GYM_ALIASES={
  "single leg glute bridge":["Single-Leg Glute Bridge","Single Leg Glute Bridge"],
  "donkey kick":["Donkey Kick"],
  "hamstring walkout":["Hamstring Walkout","Lying Hamstring Walkout","Walkout"],
- "single leg hip hinge":["Single-Leg Romanian Deadlift","Single Leg Hip Hinge"],
+ "single leg hip hinge":["Single Leg Hip Hinge"],
  "standing calf raise":["Standing Calf Raise","Bodyweight Standing Calf Raise","Calf Raise"],
  "single leg calf raise":["Single-Leg Calf Raise","Dumbbell Single Leg Calf Raise","One Leg Floor Calf Raise"],
  "feet elevated push up":["Decline Push-up","Feet-Elevated Push-up"],
