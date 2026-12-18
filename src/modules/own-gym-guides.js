@@ -57,8 +57,12 @@ export async function findOwnGymExercise(name,aliases=[]){
   const wanted=[name,...aliases,...(OWN_GYM_ALIASES[normalizeOwnGymName(name)]||[])].map(normalizeOwnGymName).filter(Boolean);
   const match=exercises.find(item=>[item.name,...(Array.isArray(item.aliases)?item.aliases:[])].some(value=>wanted.includes(normalizeOwnGymName(value))));
   if(!match)return null;
-  const gif=match.media?.gifs?.female;
-  if(typeof gif!=="string"||!gif.startsWith("gifs/female/")||!gif.endsWith(".gif")||gif.includes(".."))return null;
-  return {name:match.name,primary:Array.isArray(match.primary)?match.primary:[],secondary:Array.isArray(match.secondary)?match.secondary:[],url:OWN_GYM_BASE+gif,credit:"OwnGym exercise library · CC BY 4.0",source:"https://assets.owngym.app/"};
+  const femaleGif=match.media?.gifs?.female;
+  const maleGif=match.media?.gifs?.male;
+  const validGif=(path,gender)=>typeof path==="string"&&path.startsWith("gifs/"+gender+"/")&&path.endsWith(".gif")&&!path.includes("..");
+  const gender=validGif(femaleGif,"female")?"female":validGif(maleGif,"male")?"male":null;
+  if(!gender)return null;
+  const gif=gender==="female"?femaleGif:maleGif;
+  return {name:match.name,primary:Array.isArray(match.primary)?match.primary:[],secondary:Array.isArray(match.secondary)?match.secondary:[],url:OWN_GYM_BASE+gif,gender,credit:"OwnGym exercise library · CC BY 4.0",source:"https://assets.owngym.app/"};
  }catch(error){return null;}
 }
