@@ -361,10 +361,16 @@ function runSectionRenderer(renderer,root,label,page) {
 function showScreen(name, options={}) {
   if(currentScreen==="progress"&&name!=="progress")lockProgressPhotoLibrary(main);
   if(currentScreen&&currentScreen!==name)window.dispatchEvent(new CustomEvent("optimum-form-screen-change",{detail:{screen:name,previous:currentScreen}}));
-  if(!options.fromBack&&currentScreen&&currentScreen!==name)screenHistory.push(currentScreen);
+  if(name==="home"){
+    // Home is the navigation root. Returning Home starts a fresh history.
+    screenHistory.length=0;
+  }else if(!options.fromBack&&currentScreen&&currentScreen!==name){
+    screenHistory.push(currentScreen);
+  }
   currentScreen=name;
   main.dataset.currentScreen=name;
-  const backButton=document.querySelector("#screen-back");if(backButton)backButton.hidden=name==="home";
+  const backButton=document.querySelector("#screen-back");
+  if(backButton)backButton.hidden=name==="home"||screenHistory.length===0;
   nav.hidden = ["workout","kegel","aerobics","yoga","anatomy-atlas"].includes(name);
   const templateName = name === "muscle-recovery" ? "anatomy-atlas" : name;
   main.innerHTML = document.querySelector(`template[data-template="${templateName}"]`)?.innerHTML || "";
@@ -417,7 +423,13 @@ function showScreen(name, options={}) {
 }
 document.addEventListener("click", event => {
   const back=event.target.closest("#screen-back");
-  if(back){event.preventDefault();const previous=screenHistory.pop()||"home";showScreen(previous,{fromBack:true});return;}
+  if(back){
+    event.preventDefault();
+    const previous=screenHistory.pop();
+    if(previous)showScreen(previous,{fromBack:true});
+    else back.hidden=true;
+    return;
+  }
   const trainingButton=event.target.closest("[data-dashboard-training]");
   if(trainingButton){event.preventDefault();const category=trainingButton.dataset.dashboardTraining;showScreen(["aerobics","yoga"].includes(category)?category:category==="kegel"?"kegel":"workout",{trainingLaunch:{startMode:category==="kegel"?"strength":null}});return;}
   const scheduledTraining=event.target.closest("[data-dashboard-open-training]");
